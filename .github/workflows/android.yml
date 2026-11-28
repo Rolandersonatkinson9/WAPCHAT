@@ -21,6 +21,9 @@ jobs:
         run: |
           npm install
           npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/push-notifications
+          mkdir -p www
+          cp index.html www/index.html || true
+          cp -r *.js *.css *.png *.jpg www/ 2>/dev/null || true
           npx cap init WAPCHAT com.wapchat.app --web-dir=www
           npx cap add android
           cp google-services.json android/app/google-services.json
