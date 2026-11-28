@@ -42,6 +42,7 @@ jobs:
               <uses-permission android:name=\"android.permission.INTERNET\" />
               <uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\" />
               <uses-permission android:name=\"android.permission.RECORD_AUDIO\" />
+              <uses-permission android:name=\"android.permission.MODIFY_AUDIO_SETTINGS\" />
               <uses-permission android:name=\"android.permission.CAMERA\" />
               <uses-permission android:name=\"android.permission.READ_MEDIA_IMAGES\" />
               <uses-permission android:name=\"android.permission.READ_MEDIA_VIDEO\" />
@@ -54,6 +55,27 @@ jobs:
               t = t.replace('<application', perms + '    <application')
               p.write_text(t)
           print('permissions added')
+          "
+          python3 -c "
+          import pathlib
+          p = pathlib.Path('android/app/src/main/java/com/wapchat/app/MainActivity.java')
+          t = p.read_text()
+          if 'onPermissionRequest' not in t:
+              t = t.replace('import com.getcapacitor.BridgeActivity;', 'import com.getcapacitor.BridgeActivity;\nimport android.webkit.PermissionRequest;\nimport android.webkit.WebChromeClient;\nimport android.webkit.WebView;')
+              t = t.replace('public class MainActivity extends BridgeActivity {', '''public class MainActivity extends BridgeActivity {
+              @Override
+              public void onStart() {
+                  super.onStart();
+                  WebView wv = getBridge().getWebView();
+                  wv.setWebChromeClient(new WebChromeClient() {
+                      @Override
+                      public void onPermissionRequest(PermissionRequest request) {
+                          runOnUiThread(() -> request.grant(request.getResources()));
+                      }
+                  });
+              }''')
+              p.write_text(t)
+          print('webview fix added')
           "
           cd android && ./gradlew assembleDebug
       - name: Upload APK
