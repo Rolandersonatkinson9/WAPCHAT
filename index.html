@@ -109,4 +109,4 @@ window.endCall=function(){if(pc)pc.close();if(localS)localS.getTracks().forEach(
 var authDone=false;
 auth.onAuthStateChanged(function(u){authDone=true;$("loadingScreen").classList.add("hidden");if(u){localStorage.setItem('wapchat_uid',u.uid);$("auth").classList.add("hidden");$("main").classList.remove("hidden");ensureUser(u);loadFriends();loadAll();listenCalls();setupNativePush();}else{$("auth").classList.remove("hidden");$("main").classList.add("hidden");}});
 setTimeout(function(){if(!authDone){$("loadingScreen").classList.add("hidden");$("auth").classList.remove("hidden");console.log("Fallback: pinilit mag-open");}},5000);
-</script></body></html>
+</script></body></html> 
