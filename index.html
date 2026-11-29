@@ -36,6 +36,17 @@ input,textarea{width:100%;padding:12px;border-radius:12px;border:1px solid #2e23
 </div>
 <div id="callOverlay" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.95);z-index:9999;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;text-align:center"><div style="font-size:60px">📞</div><h2>May Tumatawag!</h2><h1 id="callFrom">Unknown</h1><p id="callFromStatus">Incoming call...</p><button type="button" class="btn" style="background:#22c55e" onclick="if(window._incomingCall) answerCall(window._incomingCall.callId, true)">✅ ANSWER</button><button type="button" class="btn" style="background:#ef4444" onclick="if(window._incomingCall) declineCall(window._incomingCall.callId)">❌ DECLINE</button></div>
 <audio id="ringtone" loop></audio>
+<script>
+ // EMERGENCY - Kahit masira si Firebase, mag-oopen pa rin!
+ setTimeout(function(){
+   var l=document.getElementById("loadingScreen");
+   var a=document.getElementById("auth");
+   if(l && !l.classList.contains("hidden")){
+     l.classList.add("hidden");
+     if(a) a.classList.remove("hidden");
+   }
+ }, 3000);
+</script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged,setPersistence,browserLocalPersistence} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -93,4 +104,5 @@ let authDone=false;
 onAuthStateChanged(auth,async(u)=>{authDone=true;$("loadingScreen").classList.add("hidden");if(u){localStorage.setItem('wapchat_uid',u.uid);$("auth").classList.add("hidden");$("main").classList.remove("hidden");await ensureUser(u);loadFriends();loadAll();listenCalls();setupNativePush();}else{$("auth").classList.remove("hidden");$("main").classList.add("hidden");}});
 setTimeout(()=>{if(!authDone){$("loadingScreen").classList.add("hidden");$("auth").classList.remove("hidden");console.log("Fallback: pinilit mag-open kasi mabagal si Firebase");}},5000);
 </script></body></html>
+
   
