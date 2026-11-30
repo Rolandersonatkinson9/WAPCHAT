@@ -130,7 +130,8 @@ $("debug").textContent="App loaded! Ready!";
 var myUser=null,myFriends=[],curChat=null,unsub=null,newPic="",newCover="",curGroup=null,curGroupData=null,unsubG=null,pc=null,localS=null,curCall=null,usingFront=true,callInProgress=false,currentViewEmail=null,currentMedia={type:"",email:"",likes:[]},picMenuType="profile";
 
 // FIXED #15 - PWA SERVICE WORKER FOR BACKGROUND
-if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
+// SW DISABLED MUNA - firebase-messaging-sw.js lang gagamitin
+// if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
 
 // FIXED #9 - PLAY SOUND HELPER
 function playMsgSound(){ try{ var a=$("msgSound"); if(a){ a.currentTime=0; a.play().catch(function(){}); } }catch(e){} }
