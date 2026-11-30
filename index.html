@@ -26,6 +26,14 @@ input,textarea{width:100%;padding:12px;border-radius:12px;border:1px solid #2e23
 .small{font-size:11px;color:#c4b5fd;margin-top:5px}
 .unsendBtn{margin-left:6px;padding:4px 8px;background:#ef4444;color:#fff;border:none;border-radius:8px;font-size:11px;cursor:pointer}
 .closeBtn{float:right;background:#ef4444;color:#fff;border:none;padding:5px 12px;border-radius:10px;font-weight:bold;cursor:pointer}
+.feedBtn{padding:6px 12px;border:none;border-radius:20px;background:#1c1533;color:#fff;font-size:12px;font-weight:700;cursor:pointer;margin-right:6px;margin-bottom:6px;border:1px solid #2e2350}
+.feedBtn.liked{background:#ec4899;border-color:#ec4899}
+.feedBtn.del{background:#ef4444}
+.feedBtn.dl{background:#22c55e}
+.commentBox{background:#08060f;border:1px solid #2e2350;border-radius:12px;padding:10px;margin-top:10px}
+.comment{background:#1c1533;border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:13px}
+.comment b{font-size:12px}
+.reply{margin-left:18px;border-left:2px solid #8b5cf6;padding-left:8px}
 </style></head><body>
 <div class="top">WAPCHAT</div>
 <div id="loadingScreen" class="box" style="text-align:center;padding:40px"><h2>Loading WAPCHAT...</h2><p style="color:#a78bfa;font-size:13px;margin-top:8px">Checking kung naka-login ka pa...</p></div>
@@ -35,7 +43,7 @@ input,textarea{width:100%;padding:12px;border-radius:12px;border:1px solid #2e23
 <div class="tabs"><button type="button" id="tChat" class="on">Chats</button><button type="button" id="tFriend">Friends</button><button type="button" id="tFeed">Feed</button><button type="button" id="tCall">Calls</button><button type="button" id="tGroup">Group</button><button type="button" id="tProfile">Profile</button></div>
 <div id="pChat"><div class="card"><b>Private Chat by Username</b><input id="chatUser" placeholder="Username ng friend"><button type="button" class="btn" id="openChatBtn">Open Chat</button></div><div id="chatList"></div><div id="chatBox" class="card hidden"><b id="chatTitle">Chat</b><div id="msgs" style="max-height:320px;overflow:auto;margin:10px 0"></div><input id="chatInput" placeholder="Type..."><button type="button" class="btn" id="sendBtn">Send</button><p style="font-size:11px;color:#a78bfa">Pindutin Unsend kung gusto burahin.</p></div></div>
 <div id="pFriend" class="hidden"><div class="card"><b>Add Friend by Username</b><input id="friendUser" placeholder="Username"><button type="button" class="btn" id="addFriendBtn">Add Friend</button><div id="fMsg" style="font-size:12px;color:#fda4af"></div></div><div class="card"><b>Requests</b><div id="reqList"></div></div><div class="card"><b>My Friends</b><div id="friendList"></div></div></div>
-<div id="pFeed" class="hidden"><div class="card"><textarea id="caption" placeholder="Caption - friends only"></textarea><button type="button" class="btn" id="postBtn">Post to Friends Only 🔒</button></div><div id="feedList"></div></div>
+<div id="pFeed" class="hidden"><div class="card"><b>Post sa Friends Only 🔒</b><textarea id="caption" placeholder="Anong iniisip mo? Friends lang makakakita..."></textarea><button type="button" class="btn" id="postBtn">Post to Friends Only 🔒</button></div><div id="feedList"></div></div>
 <div id="pCall" class="hidden"><div class="card"><b>Video / Audio Call</b><input id="callUser" placeholder="Username ng friend"><button type="button" class="btn" id="videoBtn">📹 Video Call</button><button type="button" class="btn btn2" id="audioBtn">🎤 Audio Call</button><div id="callMsg" style="font-size:12px;color:#fda4af"></div></div><div class="card"><b>Incoming Calls</b><div id="incomingList">No calls</div></div><div class="card" id="callBox" style="display:none"><b id="callStatus">Calling...</b><video id="localV" autoplay muted playsinline style="width:100%;border-radius:12px;background:#000"></video><video id="remoteV" autoplay playsinline style="width:100%;border-radius:12px;background:#000;margin-top:8px"></video><button type="button" class="btn" id="flipBtn" onclick="flipCamera()">🔄 Flip Camera</button><button type="button" class="btn" style="background:#ef4444;margin-top:10px" onclick="endCall()">End Call</button></div></div>
 <div id="pGroup" class="hidden"><div class="card"><b>Create Group</b><input id="groupName" placeholder="Group Name"><input id="groupMembers" placeholder="Usernames, comma: wapo, mrroot"><button type="button" class="btn" id="createGroupBtn">Create Group</button></div><div class="card"><b>My Groups</b><div id="groupList"></div></div><div id="groupBox" class="card hidden"><b id="groupTitle">Group</b><div id="gMsgs" style="max-height:300px;overflow:auto;margin:10px 0"></div><input id="gInput" placeholder="Type..."><button type="button" class="btn" id="gSendBtn">Send to Group</button></div></div>
 <div id="pProfile" class="hidden"><div class="card"><b>Edit Profile</b><input id="editName" placeholder="Username"><input id="editBio" placeholder="Bio"><input type="file" id="picFile" accept="image/*"><button type="button" class="btn" id="saveBtn">Save Profile</button><div id="pMsg" style="font-size:12px;color:#4ade80"></div></div><button type="button" class="btn btn2" id="logoutBtn">Logout</button></div>
@@ -51,6 +59,7 @@ var $=function(id){return document.getElementById(id)};
 $("debug").textContent="App loaded! Ready! - COMPAT MODE";
 var myUser=null,myFriends=[],curChat=null,unsub=null,newPic="",curGroup=null,unsubG=null,pc=null,localS=null,curCall=null,usingFront=true;
 function fmtDate(t){if(!t)return "";var d=t.toDate?t.toDate():new Date(t);if(isNaN(d.getTime()))return "";return d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})+" - "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});}
+function getTime(t){if(!t) return 0; try{ var d=t.toDate?t.toDate():new Date(t); var n=d.getTime(); return isNaN(n)?0:n; }catch(e){ return 0; } }
 function checkInput(){var e=$("email").value.trim();var p=$("password").value;if(!e){$("msg").textContent="Lagay mo muna Email!";return null}if(!p){$("msg").textContent="Lagay mo muna Password!";return null}if(p.length<6){$("msg").textContent="Password dapat 6 letters pataas!";return null}if(!navigator.onLine){$("msg").textContent="Walang internet! I-on mo data/wifi!";return null}return {e:e,p:p}}
 $("loginBtn").onclick=function(){var v=checkInput();if(!v)return;$("msg").textContent="Logging in... Paki-hintay...";auth.signInWithEmailAndPassword(v.e,v.p).then(function(){$("msg").textContent="Login success!";}).catch(function(e){var m=e.message;if(m.indexOf("invalid-credential")!==-1)m="Mali Email o Password! O hindi pa nagawa account. Pindutin Create Account muna!";if(m.indexOf("user-not-found")!==-1)m="Walang ganitong account! Pindutin Create Account muna!";if(m.indexOf("wrong-password")!==-1)m="Mali Password!";if(m.indexOf("network")!==-1)m="Mahina internet! Try ulit!";$("msg").textContent=m;});};
 $("signupBtn").onclick=function(){var v=checkInput();if(!v)return;$("msg").textContent="Creating... Paki-hintay...";auth.createUserWithEmailAndPassword(v.e,v.p).then(function(){$("msg").textContent="Account created! Pwede ka na mag-Login!";}).catch(function(e){var m=e.message;if(m.indexOf("email-already-in-use")!==-1)m="May account na sa Email na to! Pindutin Login!";if(m.indexOf("invalid-email")!==-1)m="Mali format ng Email! Dapat may @";if(m.indexOf("weak-password")!==-1)m="Password mahina! Gawin 6+ letters!";if(m.indexOf("network")!==-1)m="Mahina internet! Try ulit!";$("msg").textContent=m;});};
@@ -75,19 +84,23 @@ function openChat(email,name){
   $("chatBox").classList.remove("hidden");
   $("chatTitle").innerHTML='Chat with '+name+' <button onclick="closeChat()" class="closeBtn">X</button>';
   if(unsub)unsub();
-  unsub=db.collection("messages").where("chatId","==",curChat).orderBy("createdAt","asc").onSnapshot(function(snap){
+  unsub=db.collection("messages").where("chatId","==",curChat).onSnapshot(function(snap){
     var box=$("msgs"); box.innerHTML="";
-    snap.forEach(function(d){
-      var m=d.data(); var isMe=m.email===auth.currentUser.email;
+    var arr=[];
+    snap.forEach(function(d){ var m=d.data(); m._id=d.id; arr.push(m); });
+    arr.sort(function(a,b){ return getTime(a.createdAt)-getTime(b.createdAt); });
+    if(arr.length===0){ box.innerHTML="<p style='text-align:center;color:#a78bfa;font-size:13px;padding:20px'>Walang message pa. Ikaw una mag-chat kay "+name+"!</p>"; return; }
+    arr.forEach(function(m){
+      var isMe=m.email===auth.currentUser.email;
       var div=document.createElement("div"); div.className="bubble"+(isMe?" me":"");
-      var html="<b>"+(isMe?"You: ":m.username+": ")+"</b>";
+      var html="<b>"+(isMe?"You: ":(m.username||"Friend")+": ")+"</b>";
       if(m.text)html+="<div>"+m.text+"</div>";
       html+='<div class="small">📅 '+fmtDate(m.createdAt)+'</div>';
-      if(isMe)html+='<button class="unsendBtn" onclick="unsendMsg(\'messages\',\''+d.id+'\')">🗑 Unsend</button>';
-      div.innerHTML=html; box.appendChild(div)
+      if(isMe)html+='<button class="unsendBtn" onclick="unsendMsg(\'messages\',\''+m._id+'\')">🗑 Unsend</button>';
+      div.innerHTML=html; box.appendChild(div);
     });
     box.scrollTop=box.scrollHeight;
-  });
+  }, function(err){ $("msgs").innerHTML="<p style='color:#fda4af'>Error loading chat: "+err.message+"</p>"; });
 }
 function closeChat(){ if(unsub)unsub(); unsub=null; curChat=null; $("chatBox").classList.add("hidden"); $("msgs").innerHTML=""; }
 $("sendBtn").onclick=function(){
@@ -99,12 +112,94 @@ $("sendBtn").onclick=function(){
 $("postBtn").onclick=function(){
   var caption=$("caption").value.trim();
   if(!caption) return alert("Lagay ka muna ng caption!");
-  db.collection("posts").add({email:auth.currentUser.email,username:myUser.username,profilePic:myUser.profilePic,caption:caption,createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){ $("caption").value=""; alert("Posted! Friends only"); });
+  db.collection("posts").add({email:auth.currentUser.email,username:myUser.username,profilePic:myUser.profilePic||"",caption:caption,likes:[],createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){ $("caption").value=""; alert("Posted! Friends only"); });
 };
-function loadFeed(users){db.collection("posts").orderBy("createdAt","desc").onSnapshot(function(snap){var allowed=myFriends.concat([auth.currentUser.email]);$("feedList").innerHTML="";snap.forEach(function(d){var p=d.data();if(allowed.indexOf(p.email)===-1)return;var div=document.createElement("div");div.className="card";div.innerHTML='<b>'+(p.username||"Friend")+'</b><small> • Friends only 🔒</small><div class="small">📅 '+fmtDate(p.createdAt)+'</div><p>'+(p.caption||"")+'</p>';$("feedList").appendChild(div)});});}
+window.toggleLike=function(postId){
+  var ref=db.collection("posts").doc(postId);
+  ref.get().then(function(doc){
+    var data=doc.data(); var likes=data.likes||[]; var me=auth.currentUser.email;
+    if(likes.indexOf(me)!==-1){ likes=likes.filter(function(e){return e!==me}); }else{ likes.push(me); }
+    return ref.update({likes:likes});
+  });
+};
+window.deletePost=function(postId, ownerEmail){
+  if(ownerEmail!==auth.currentUser.email) return alert("Hindi mo post yan!");
+  if(!confirm("I-delete mo yung post mo?")) return;
+  db.collection("posts").doc(postId).collection("comments").get().then(function(snap){
+    var batch=db.batch(); snap.forEach(function(d){ batch.delete(d.ref); }); return batch.commit();
+  }).then(function(){ return db.collection("posts").doc(postId).delete(); }).then(function(){ alert("Deleted!"); });
+};
+window.downloadPost=function(postId, username, caption, dateStr){
+  var text="WAPCHAT POST\n\nBy: "+username+"\nDate: "+dateStr+"\n\n"+caption+"\n\n- Friends Only -";
+  var blob=new Blob([text],{type:"text/plain"}); var url=URL.createObjectURL(blob);
+  var a=document.createElement("a"); a.href=url; a.download="wapchat-post-"+postId+".txt"; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+};
+window.toggleComments=function(postId){
+  var el=document.getElementById("comments-"+postId); if(!el) return;
+  if(el.style.display==="none"){ el.style.display="block"; loadComments(postId); } else el.style.display="none";
+};
+function loadComments(postId){
+  var box=document.getElementById("commentList-"+postId); if(!box) return;
+  db.collection("posts").doc(postId).collection("comments").onSnapshot(function(snap){
+    var arr=[]; snap.forEach(function(d){ var c=d.data(); c._id=d.id; arr.push(c); });
+    arr.sort(function(a,b){ return getTime(a.createdAt)-getTime(b.createdAt); });
+    box.innerHTML="";
+    if(arr.length===0){ box.innerHTML="<p style='font-size:12px;color:#a78bfa'>Walang comment. Ikaw una mag-comment!</p>"; return; }
+    arr.forEach(function(c){
+      var div=document.createElement("div"); div.className="comment"+(c.replyTo?" reply":"");
+      var replyHtml=c.replyTo? "<small style='color:#a78bfa'>↳ Reply kay "+c.replyTo+"</small><br>":"";
+      div.innerHTML=replyHtml+"<b>"+(c.username||"Friend")+":</b> "+c.text+"<div class='small'>📅 "+fmtDate(c.createdAt)+" • <span style='color:#8b5cf6;cursor:pointer' onclick=\"setReply('"+postId+"','"+c._id+"','"+c.username+"')\">Reply</span></div>";
+      box.appendChild(div);
+    });
+  });
+}
+window.setReply=function(postId, commentId, username){
+  var input=document.getElementById("commentInput-"+postId); var hidden=document.getElementById("replyTo-"+postId);
+  if(input && hidden){ hidden.value=username; input.placeholder="Reply kay "+username+"..."; input.focus(); document.getElementById("replyLabel-"+postId).textContent="Replying kay "+username+" - pindutin Cancel Reply para i-cancel"; document.getElementById("replyLabel-"+postId).style.display="block"; }
+};
+window.cancelReply=function(postId){
+  document.getElementById("replyTo-"+postId).value=""; document.getElementById("commentInput-"+postId).placeholder="Mag-comment..."; document.getElementById("replyLabel-"+postId).style.display="none";
+};
+window.addComment=function(postId){
+  var input=document.getElementById("commentInput-"+postId); var replyTo=document.getElementById("replyTo-"+postId).value||""; var text=input.value.trim(); if(!text) return;
+  db.collection("posts").doc(postId).collection("comments").add({text:text,email:auth.currentUser.email,username:myUser.username,replyTo:replyTo,createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){ input.value=""; cancelReply(postId); });
+};
+function loadFeed(users){
+  db.collection("posts").onSnapshot(function(snap){
+    var allowed=myFriends.concat([auth.currentUser.email]); var list=$("feedList"); list.innerHTML="";
+    var arr=[]; snap.forEach(function(d){ var p=d.data(); p._id=d.id; arr.push(p); });
+    arr.sort(function(a,b){ return getTime(b.createdAt)-getTime(a.createdAt); });
+    if(arr.length===0){ list.innerHTML="<div class='card'>Walang post. Ikaw una mag-post!</div>"; return; }
+    var found=false;
+    arr.forEach(function(p){
+      if(allowed.indexOf(p.email)===-1) return; found=true;
+      var isMe=p.email===auth.currentUser.email; var likes=p.likes||[]; var isLiked=likes.indexOf(auth.currentUser.email)!==-1; var dateStr=fmtDate(p.createdAt);
+      var safeCaption=(p.caption||"").replace(/'/g,"\\'").replace(/\n/g," ");
+      var div=document.createElement("div"); div.className="card";
+      div.innerHTML=
+        '<div style="display:flex;gap:10px;align-items:center"><div class="avatar" style="width:36px;height:36px;font-size:14px">'+(p.profilePic?'<img src="'+p.profilePic+'">':(p.username||"F")[0].toUpperCase())+'</div><div><b>'+(p.username||"Friend")+'</b><div class="small">📅 '+dateStr+' • Friends only 🔒</div></div></div>'+
+        '<p style="margin:10px 0;white-space:pre-wrap">'+(p.caption||"")+'</p>'+
+        '<div style="margin-top:8px">'+
+          '<button class="feedBtn '+(isLiked?"liked":"")+'" onclick="toggleLike(\''+p._id+'\')">'+(isLiked?"❤️":"🤍")+' Like ('+likes.length+')</button>'+
+          '<button class="feedBtn" onclick="toggleComments(\''+p._id+'\')">💬 Comment</button>'+
+          '<button class="feedBtn dl" onclick="downloadPost(\''+p._id+'\',\''+(p.username||"Friend")+'\',\''+safeCaption+'\',\''+dateStr+'\')">⬇ Download</button>'+
+          (isMe?'<button class="feedBtn del" onclick="deletePost(\''+p._id+'\',\''+p.email+'\')">🗑 Delete</button>':"")+
+        '</div>'+
+        '<div id="comments-'+p._id+'" class="commentBox" style="display:none">'+
+          '<div id="replyLabel-'+p._id+'" style="display:none;font-size:12px;color:#a78bfa;margin-bottom:6px"></div>'+
+          '<input type="hidden" id="replyTo-'+p._id+'" value="">'+
+          '<div id="commentList-'+p._id+'"></div>'+
+          '<div style="display:flex;gap:6px;margin-top:8px"><input id="commentInput-'+p._id+'" placeholder="Mag-comment..." style="margin:0"><button class="feedBtn" style="background:#8b5cf6;white-space:nowrap" onclick="addComment(\''+p._id+'\')">Send</button></div>'+
+          '<button class="feedBtn" style="margin-top:6px" onclick="cancelReply(\''+p._id+'\')">Cancel Reply</button>'+
+        '</div>';
+      list.appendChild(div);
+    });
+    if(!found) list.innerHTML="<div class='card'>Walang post from friends. Ikaw una mag-post!</div>";
+  });
+}
 $("createGroupBtn").onclick=function(){var name=$("groupName").value.trim();var names=$("groupMembers").value.split(",").map(function(s){return s.trim()}).filter(Boolean);var members=[auth.currentUser.email];var promises=names.map(function(n){return findUser(n).then(function(u){if(u)members.push(u.email)});});Promise.all(promises).then(function(){return db.collection("groups").add({name:name,members:members,createdBy:auth.currentUser.email,createdAt:firebase.firestore.FieldValue.serverTimestamp()});}).then(function(){alert("Group created!");loadGroups();});};
 function loadGroups(){db.collection("groups").where("members","array-contains",auth.currentUser.email).onSnapshot(function(snap){$("groupList").innerHTML="";snap.forEach(function(d){var g=d.data();var div=document.createElement("div");div.className="item";div.innerHTML='<b>'+g.name+'</b><button type="button" onclick="openGroup(\''+d.id+'\',\''+g.name+'\')">Open</button>';$("groupList").appendChild(div)});if(snap.empty)$("groupList").innerHTML="No groups";});}
-window.openGroup=function(id,name){curGroup=id;$("groupBox").classList.remove("hidden");$("groupTitle").innerHTML=name+' <button onclick="closeGroup()" class="closeBtn">X</button>';if(unsubG)unsubG();unsubG=db.collection("groupMessages").where("groupId","==",id).orderBy("createdAt","asc").onSnapshot(function(snap){var box=$("gMsgs");box.innerHTML="";snap.forEach(function(d){var m=d.data();var isMe=m.email===auth.currentUser.email;var div=document.createElement("div");div.className="bubble"+(isMe?" me":"");var html="<b>"+(isMe?"You: ":m.username+": ")+"</b>";if(m.text)html+="<div>"+m.text+"</div>";html+='<div class="small">📅 '+fmtDate(m.createdAt)+'</div>';if(isMe)html+='<button class="unsendBtn" onclick="unsendMsg(\'groupMessages\',\''+d.id+'\')">🗑 Unsend</button>';div.innerHTML=html;box.appendChild(div)});box.scrollTop=box.scrollHeight;});};
+window.openGroup=function(id,name){curGroup=id;$("groupBox").classList.remove("hidden");$("groupTitle").innerHTML=name+' <button onclick="closeGroup()" class="closeBtn">X</button>';if(unsubG)unsubG();unsubG=db.collection("groupMessages").where("groupId","==",id).onSnapshot(function(snap){var box=$("gMsgs");box.innerHTML="";var arr=[];snap.forEach(function(d){var m=d.data();m._id=d.id;arr.push(m);});arr.sort(function(a,b){return getTime(a.createdAt)-getTime(b.createdAt);});if(arr.length===0){box.innerHTML="<p style='text-align:center;color:#a78bfa;font-size:13px;padding:20px'>Walang message pa.</p>";return;}arr.forEach(function(m){var isMe=m.email===auth.currentUser.email;var div=document.createElement("div");div.className="bubble"+(isMe?" me":"");var html="<b>"+(isMe?"You: ":(m.username||"Friend")+": ")+"</b>";if(m.text)html+="<div>"+m.text+"</div>";html+='<div class="small">📅 '+fmtDate(m.createdAt)+'</div>';if(isMe)html+='<button class="unsendBtn" onclick="unsendMsg(\'groupMessages\',\''+m._id+'\')">🗑 Unsend</button>';div.innerHTML=html;box.appendChild(div)});box.scrollTop=box.scrollHeight;});};
 function closeGroup(){ if(unsubG)unsubG(); unsubG=null; curGroup=null; $("groupBox").classList.add("hidden"); $("gMsgs").innerHTML=""; }
 $("gSendBtn").onclick=function(){
   var t=$("gInput").value.trim();
@@ -149,5 +244,4 @@ auth.onAuthStateChanged(function(u){authDone=true;$("loadingScreen").classList.a
 setTimeout(function(){if(!authDone){$("loadingScreen").classList.add("hidden");$("auth").classList.remove("hidden");console.log("Fallback: pinilit mag-open");}},5000);
 </script>
 </body>
-</html>
-  
+</html>  
