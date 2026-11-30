@@ -192,7 +192,7 @@ function loadFeed(users){
           '<button class="feedBtn '+(isLiked?"liked":"")+'" onclick="toggleLike(\''+p._id+'\')">'+(isLiked?"❤️":"🤍")+' Like ('+likes.length+')</button>'+
           '<button class="feedBtn" onclick="toggleComments(\''+p._id+'\')">💬 Comment ('+(p.commentCount||0)+')</button>'+
           '<input type="hidden" id="postOwner-'+p._id+'" value="'+p.email+'">'+
-          '<button class="feedBtn dl" onclick="downloadPost(\''+p._id+'\',\''+(p.username||"Friend")+'\',\''+safeCaption+'\',\''+dateStr+'\')">⬇ Download</button>'+
+          
           (isMe?'<button class="feedBtn del" onclick="deletePost(\''+p._id+'\',\''+p.email+'\')">🗑 Delete</button>':"")+
         '</div>'+
         '<div id="comments-'+p._id+'" class="commentBox" style="display:none">'+
