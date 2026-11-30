@@ -526,5 +526,14 @@ auth.onAuthStateChanged(function(user){
  else{ $("auth").classList.remove("hidden"); $("main").classList.add("hidden"); }
 });
 </script>
+<script>
+setTimeout(function(){
+  var a = document.getElementById('auth');
+  if(a){ a.style.display='flex'; a.style.visibility='visible'; a.style.opacity='1'; }
+}, 500);
+</script>
+<style>
+#auth{ display:flex !important; visibility:visible !important; opacity:1 !important; }
+</style>
 </body>
 </html>  
