@@ -521,7 +521,7 @@ window.endCall=function(){
 setTimeout(function(){ var l=$("loadingScreen"); if(l) l.classList.add("hidden"); }, 3000);
 
 auth.onAuthStateChanged(function(user){
- $("loadingScreen").classList.add("hidden");
+// tinanggal na loading
  if(user){ $("auth").classList.add("hidden"); $("main").classList.remove("hidden"); ensureUser(user); loadFriends(); loadAll(); listenCalls(); listenUnread(); showTab("pChat"); }
  else{ $("auth").classList.remove("hidden"); $("main").classList.add("hidden"); }
 });
