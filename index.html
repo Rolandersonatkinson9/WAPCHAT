@@ -65,7 +65,7 @@ $("loginBtn").onclick=function(){var v=checkInput();if(!v)return;$("msg").textCo
 $("signupBtn").onclick=function(){var v=checkInput();if(!v)return;$("msg").textContent="Creating... Paki-hintay...";auth.createUserWithEmailAndPassword(v.e,v.p).then(function(){$("msg").textContent="Account created! Pwede ka na mag-Login!";}).catch(function(e){var m=e.message;if(m.indexOf("email-already-in-use")!==-1)m="May account na sa Email na to! Pindutin Login!";if(m.indexOf("invalid-email")!==-1)m="Mali format ng Email! Dapat may @";if(m.indexOf("weak-password")!==-1)m="Password mahina! Gawin 6+ letters!";if(m.indexOf("network")!==-1)m="Mahina internet! Try ulit!";$("msg").textContent=m;});};
 $("logoutBtn").onclick=function(){localStorage.removeItem('wapchat_uid');auth.signOut();};
 function showTab(t){["pChat","pFriend","pFeed","pProfile","pCall","pGroup"].forEach(function(x){$(x).classList.add("hidden")});$(t).classList.remove("hidden");["tChat","tFriend","tFeed","tProfile","tCall","tGroup"].forEach(function(x){$(x).classList.remove("on")});var m={pChat:"tChat",pFriend:"tFriend",pFeed:"tFeed",pProfile:"tProfile",pCall:"tCall",pGroup:"tGroup"};$(m[t]).classList.add("on");}
-$("tChat").onclick=function(){showTab("pChat")};$("tFriend").onclick=function(){showTab("pFriend")};$("tFeed").onclick=function(){showTab("pFeed")};$("tProfile").onclick=function(){showTab("pProfile")};$("tCall").onclick=function(){showTab("pCall")};$("tGroup").onclick=function(){showTab("pGroup")};
+$("tChat").onclick=function(){showTab("pChat")};$("tFriend").onclick=function(){showTab("pFriend")};$("tFeed").onclick=function(){showTab("pFeed")};$("tProfile").onclick=function(){showTab("pProfile")};$("tCall").onclick=function(){showTab("pCall")};$("tGroup").onclick=function(){showTab("pGroup")};  
 function ensureUser(u){myUser={email:u.email,username:u.email.split("@")[0],bio:"",profilePic:""};updateProfileUI();var ref=db.collection("users").doc(u.email);ref.get().then(function(s){if(!s.exists){return ref.set({email:u.email,username:u.email.split("@")[0],bio:"",profilePic:"",createdAt:firebase.firestore.FieldValue.serverTimestamp()});}}).then(function(){return ref.get()}).then(function(d){var data=d.data();if(data&&data.username){myUser=data;updateProfileUI();}}).catch(function(e){});}
 function updateProfileUI(){$("myName").textContent=myUser.username;$("myEmailShow").textContent="🔒 "+myUser.email;$("myAvatar").innerHTML=myUser.profilePic?'<img src="'+myUser.profilePic+'">':myUser.username[0].toUpperCase();$("editName").value=myUser.username;$("editBio").value=myUser.bio||"";}
 $("picFile").onchange=function(e){var f=e.target.files[0];if(!f)return;if(f.size>800000)return alert("Masyadong malaki! Pili ka ng mas maliit na picture!");var r=new FileReader();r.onload=function(){newPic=r.result};r.readAsDataURL(f)};
@@ -112,7 +112,7 @@ $("sendBtn").onclick=function(){
 $("postBtn").onclick=function(){
   var caption=$("caption").value.trim();
   if(!caption) return alert("Lagay ka muna ng caption!");
-  db.collection("posts").add({email:auth.currentUser.email,username:myUser.username,profilePic:myUser.profilePic||"",caption:caption,likes:[],createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){ $("caption").value=""; alert("Posted! Friends only"); });
+  db.collection("posts").add({email:auth.currentUser.email,username:myUser.username,profilePic:myUser.profilePic||"",caption:caption,likes:[],commentCount:0,createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){ $("caption").value=""; alert("Posted! Friends only"); });
 };
 window.toggleLike=function(postId){
   var ref=db.collection("posts").doc(postId);
@@ -148,7 +148,8 @@ function loadComments(postId){
     arr.forEach(function(c){
       var div=document.createElement("div"); div.className="comment"+(c.replyTo?" reply":"");
       var replyHtml=c.replyTo? "<small style='color:#a78bfa'>↳ Reply kay "+c.replyTo+"</small><br>":"";
-      div.innerHTML=replyHtml+"<b>"+(c.username||"Friend")+":</b> "+c.text+"<div class='small'>📅 "+fmtDate(c.createdAt)+" • <span style='color:#8b5cf6;cursor:pointer' onclick=\"setReply('"+postId+"','"+c._id+"','"+c.username+"')\">Reply</span></div>";
+      var postOwner = document.getElementById("postOwner-"+postId) ? document.getElementById("postOwner-"+postId).value : "";
+      div.innerHTML=replyHtml+"<b>"+(c.username||"Friend")+":</b> "+c.text+"<div class='small'>📅 "+fmtDate(c.createdAt)+" • <span style='color:#8b5cf6;cursor:pointer' onclick=\"setReply('"+postId+"','"+c._id+"','"+c.username+"')\">Reply</span> • <span style='color:#ef4444;cursor:pointer' onclick=\"deleteComment('"+postId+"','"+c._id+"','"+c.email+"','"+postOwner+"')\">Delete</span></div>";
       box.appendChild(div);
     });
   });
@@ -160,9 +161,17 @@ window.setReply=function(postId, commentId, username){
 window.cancelReply=function(postId){
   document.getElementById("replyTo-"+postId).value=""; document.getElementById("commentInput-"+postId).placeholder="Mag-comment..."; document.getElementById("replyLabel-"+postId).style.display="none";
 };
+window.deleteComment=function(postId, commentId, commentOwner, postOwner){
+  var me=auth.currentUser.email;
+  if(me!==commentOwner && me!==postOwner) return alert("Hindi mo comment yan!");
+  if(!confirm("I-delete mo yung comment?")) return;
+  db.collection("posts").doc(postId).collection("comments").doc(commentId).delete().then(function(){
+    db.collection("posts").doc(postId).update({commentCount:firebase.firestore.FieldValue.increment(-1)});
+  });
+};
 window.addComment=function(postId){
   var input=document.getElementById("commentInput-"+postId); var replyTo=document.getElementById("replyTo-"+postId).value||""; var text=input.value.trim(); if(!text) return;
-  db.collection("posts").doc(postId).collection("comments").add({text:text,email:auth.currentUser.email,username:myUser.username,replyTo:replyTo,createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){ input.value=""; cancelReply(postId); });
+  db.collection("posts").doc(postId).collection("comments").add({text:text,email:auth.currentUser.email,username:myUser.username,replyTo:replyTo,createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){ input.value=""; cancelReply(postId); db.collection("posts").doc(postId).update({commentCount:firebase.firestore.FieldValue.increment(1)}); });
 };
 function loadFeed(users){
   db.collection("posts").onSnapshot(function(snap){
@@ -181,7 +190,8 @@ function loadFeed(users){
         '<p style="margin:10px 0;white-space:pre-wrap">'+(p.caption||"")+'</p>'+
         '<div style="margin-top:8px">'+
           '<button class="feedBtn '+(isLiked?"liked":"")+'" onclick="toggleLike(\''+p._id+'\')">'+(isLiked?"❤️":"🤍")+' Like ('+likes.length+')</button>'+
-          '<button class="feedBtn" onclick="toggleComments(\''+p._id+'\')">💬 Comment</button>'+
+          '<button class="feedBtn" onclick="toggleComments(\''+p._id+'\')">💬 Comment ('+(p.commentCount||0)+')</button>'+
+          '<input type="hidden" id="postOwner-'+p._id+'" value="'+p.email+'">'+
           '<button class="feedBtn dl" onclick="downloadPost(\''+p._id+'\',\''+(p.username||"Friend")+'\',\''+safeCaption+'\',\''+dateStr+'\')">⬇ Download</button>'+
           (isMe?'<button class="feedBtn del" onclick="deletePost(\''+p._id+'\',\''+p.email+'\')">🗑 Delete</button>':"")+
         '</div>'+
