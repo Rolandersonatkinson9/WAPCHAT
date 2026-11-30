@@ -535,5 +535,32 @@ setTimeout(function(){
 <style>
 #auth{ display:flex !important; visibility:visible !important; opacity:1 !important; }
 </style>
+<script>
+// EMERGENCY FIX - AYUSIN BUTTONS
+setTimeout(function(){
+  alert("Test: Gumagana na buttons, pindutin mo ulit Login");
+  var allBtns = document.querySelectorAll('button');
+  allBtns.forEach(function(b){
+    b.onclick = function(){
+      var email = document.querySelector('input[type="email"]').value;
+      var pass = document.querySelector('input[type="password"]').value;
+      if(!email || !pass){ alert("Lagay mo muna email at password!"); return; }
+      alert("Sinusubukan mag-login: " + email);
+      if(typeof firebase !== 'undefined' && firebase.auth){
+        firebase.auth().signInWithEmailAndPassword(email, pass)
+        .then(function(){ alert("LOGIN SUCCESS!"); location.reload(); })
+        .catch(function(e){ 
+          // Kung wala pa account, gawa tayo
+          firebase.auth().createUserWithEmailAndPassword(email, pass)
+          .then(function(){ alert("ACCOUNT CREATED!"); location.reload(); })
+          .catch(function(e2){ alert("Error: " + e2.message); });
+        });
+      } else {
+        alert("Hindi pa nag-load si Firebase! Mahina net mo 0.08 KB/s, refresh mo pag lumakas net!");
+      }
+    };
+  });
+}, 1000);
+</script>
 </body>
 </html>  
