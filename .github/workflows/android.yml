@@ -20,7 +20,7 @@ jobs:
       - name: Build Android APK
         run: |
           npm install
-          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/push-notifications
+          npm install @capacitor/core@7.4.0 @capacitor/cli@7.4.0 @capacitor/android@7.4.0 @capacitor/push-notifications@7.0.0
           mkdir -p www
           cp index.html www/index.html || true
           cp -r *.js *.css *.png *.jpg www/ 2>/dev/null || true
@@ -38,22 +38,20 @@ jobs:
           import pathlib
           p = pathlib.Path('android/app/src/main/AndroidManifest.xml')
           t = p.read_text()
-          perms = '''
-              <uses-permission android:name=\"android.permission.INTERNET\" />
-              <uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\" />
-              <uses-permission android:name=\"android.permission.RECORD_AUDIO\" />
-              <uses-permission android:name=\"android.permission.MODIFY_AUDIO_SETTINGS\" />
-              <uses-permission android:name=\"android.permission.CAMERA\" />
-              <uses-permission android:name=\"android.permission.READ_MEDIA_IMAGES\" />
-              <uses-permission android:name=\"android.permission.READ_MEDIA_VIDEO\" />
-              <uses-permission android:name=\"android.permission.READ_MEDIA_AUDIO\" />
-              <uses-permission android:name=\"android.permission.FOREGROUND_SERVICE\" />
-              <uses-permission android:name=\"android.permission.WAKE_LOCK\" />
-              <uses-permission android:name=\"android.permission.RECEIVE_BOOT_COMPLETED\" />
-          '''
+          perms = ''' <uses-permission android:name=\"android.permission.INTERNET\" />
+          <uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\" />
+          <uses-permission android:name=\"android.permission.RECORD_AUDIO\" />
+          <uses-permission android:name=\"android.permission.MODIFY_AUDIO_SETTINGS\" />
+          <uses-permission android:name=\"android.permission.CAMERA\" />
+          <uses-permission android:name=\"android.permission.READ_MEDIA_IMAGES\" />
+          <uses-permission android:name=\"android.permission.READ_MEDIA_VIDEO\" />
+          <uses-permission android:name=\"android.permission.READ_MEDIA_AUDIO\" />
+          <uses-permission android:name=\"android.permission.FOREGROUND_SERVICE\" />
+          <uses-permission android:name=\"android.permission.WAKE_LOCK\" />
+          <uses-permission android:name=\"android.permission.RECEIVE_BOOT_COMPLETED\" /> '''
           if 'POST_NOTIFICATIONS' not in t:
-              t = t.replace('<application', perms + '    <application')
-              p.write_text(t)
+              t = t.replace('<application', perms + ' <application')
+          p.write_text(t)
           print('permissions added')
           "
           python3 -c "
@@ -62,19 +60,8 @@ jobs:
           t = p.read_text()
           if 'onPermissionRequest' not in t:
               t = t.replace('import com.getcapacitor.BridgeActivity;', 'import com.getcapacitor.BridgeActivity;\nimport android.webkit.PermissionRequest;\nimport android.webkit.WebChromeClient;\nimport android.webkit.WebView;')
-              t = t.replace('public class MainActivity extends BridgeActivity {', '''public class MainActivity extends BridgeActivity {
-              @Override
-              public void onStart() {
-                  super.onStart();
-                  WebView wv = getBridge().getWebView();
-                  wv.setWebChromeClient(new WebChromeClient() {
-                      @Override
-                      public void onPermissionRequest(PermissionRequest request) {
-                          runOnUiThread(() -> request.grant(request.getResources()));
-                      }
-                  });
-              }''')
-              p.write_text(t)
+              t = t.replace('public class MainActivity extends BridgeActivity {', '''public class MainActivity extends BridgeActivity { @Override public void onStart() { super.onStart(); WebView wv = getBridge().getWebView(); wv.setWebChromeClient(new WebChromeClient() { @Override public void onPermissionRequest(PermissionRequest request) { runOnUiThread(() -> request.grant(request.getResources())); } }); }''')
+          p.write_text(t)
           print('webview fix added')
           "
           cd android && ./gradlew assembleDebug
