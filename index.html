@@ -517,6 +517,9 @@ window.endCall=function(){
  if(pc) pc.close(); if(localS) localS.getTracks().forEach(function(t){t.stop();}); pc=null; localS=null; callInProgress=false; $("callBox").style.display="none"; stopRingtone(); if(curCall) db.collection("calls").doc(curCall).update({status:"ended"}).catch(function(){}); curCall=null;
 };
 // AUTO LOGIN - MABILIS NA, WALANG 3 SECONDS NA LOADING!
+// EMERGENCY FIX - KAHIT MAG-ERROR, MAWAWALA ANG LOADING
+setTimeout(function(){ var l=$("loadingScreen"); if(l) l.classList.add("hidden"); }, 3000);
+
 auth.onAuthStateChanged(function(user){
  $("loadingScreen").classList.add("hidden");
  if(user){ $("auth").classList.add("hidden"); $("main").classList.remove("hidden"); ensureUser(user); loadFriends(); loadAll(); listenCalls(); listenUnread(); showTab("pChat"); }
