@@ -562,5 +562,8 @@ setTimeout(function(){
   });
 }, 1000);
 </script>
+<script>
+setTimeout(function(){ alert("Firebase check: " + typeof firebase + " | Auth: " + (firebase && firebase.auth ? "OK" : "WALA")); }, 2000);
+</script>
 </body>
 </html>  
