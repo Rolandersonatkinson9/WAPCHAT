@@ -64,7 +64,7 @@ jobs:
           p.write_text(t)
           print('webview fix added')
           "
-          cd android && ./gradlew assembleDebug
+          cd android && for i in 1 2 3 4 5; do echo "=== TRY $i ==="; ./gradlew assembleDebug --stacktrace && break || echo "429, retry in 60s..."; sleep 60; done
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
