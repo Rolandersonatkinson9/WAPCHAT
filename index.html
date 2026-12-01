@@ -1062,6 +1062,83 @@ if(q) searchUsers(q);
 document.body.appendChild(s);
 };
 setInterval(window.restoreSearchHomeOnly, 1000);
+// CLEANUP - TANGGALIN LAHAT NG KALAT NA CHOOSE FILE + FLIP
+setInterval(function(){
+ // 1. Itago LAHAT ng lumang Choose File - yan yung kalat sa screenshot mo
+ document.querySelectorAll('input[type="file"]').forEach(function(inp){
+   // Wag itago yung ginagawa natin ngayon lang, yung luma lang
+   if(!inp.dataset.myPicker){
+     inp.style.display = "none";
+     // Itago din yung buong box na naglalaman sa kanya
+     var parent = inp.parentElement;
+     if(parent && parent.innerText.includes("No file chosen")){
+       parent.style.display = "none";
+     }
+   }
+ });
+ // 2. Tanggalin Flip pag hindi ka tumatawag
+ var isInCall = document.body.innerText.includes("Waiting for answer") || document.body.innerText.includes("PUSIT") && document.body.innerText.includes("End Call");
+ var flipBtn = document.getElementById("btnFlipCam");
+ if(!isInCall && flipBtn) flipBtn.remove();
+}, 500);
+
+// 3. ISANG BUTTON LANG PARA SA PHOTO - yung totoong gagana
+function openRealPicker(){
+  var input = document.createElement("input");
+  input.type = "file";
+  input.accept = "image/*";
+  input.dataset.myPicker = "1";
+  // Wag ipakita sa screen, pero wag din i-display:none kasi binablock ng Android
+  input.style.cssText = "position:fixed;top:-100px;left:-100px;opacity:0;width:1px;height:1px;";
+  document.body.appendChild(input);
+  input.click();
+  input.onchange = function(){
+    var file = input.files[0];
+    if(!file){ input.remove(); return; }
+    alert("Napili mo: " + file.name + " - sine-save ko na...");
+    var reader = new FileReader();
+    reader.onload = function(e){
+      var img = new Image();
+      img.onload = function(){
+        var canvas = document.createElement("canvas");
+        var max = 300;
+        var scale = Math.min(1, max / Math.max(img.width, img.height));
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        var small = canvas.toDataURL("image/jpeg", 0.6);
+        var me = auth.currentUser.email;
+        // Save sa Firestore + sa phone
+        localStorage.setItem("wap_photo", small);
+        db.collection("users").doc(me).set({photoURL: small}, {merge:true}).then(function(){
+          // Palitan yung W circle ng photo mo
+          document.querySelectorAll("div").forEach(function(d){
+            if(d.innerText.trim() === "W" && d.style.borderRadius === "50%"){
+              d.style.backgroundImage = "url("+small+")";
+              d.style.backgroundSize = "cover";
+              d.innerText = "";
+            }
+          });
+          alert("SAVED NA! Profile photo mo na-update na. I-refresh mo para makita sa ibang CP.");
+        });
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+    setTimeout(function(){ input.remove(); }, 2000);
+  };
+}
+
+// Ikabit sa + button at sa W circle
+setInterval(function(){
+  document.querySelectorAll("div").forEach(function(d){
+    if(d.innerText === "+" && !d.dataset.realPhoto){
+      d.dataset.realPhoto = "1";
+      d.style.cursor = "pointer";
+      d.onclick = function(e){ e.stopPropagation(); openRealPicker(); };
+    }
+  });
+}, 1000);
 </script></body></html>
 
  
