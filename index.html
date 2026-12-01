@@ -252,36 +252,37 @@ $("picFile").onchange=function(e){ handlePicFile(e.target.files[0], false); e.ta
 $("coverFile").onchange=function(e){ handlePicFile(e.target.files[0], true); e.target.value=""; };
 $("saveBtn").onclick=function(){
 if(!myUser) return;
-var name=$("editName").value.trim() || safeName(myUser);
+var name=$("editName").value.trim() || "Friend";
 var data={username:name,usernameLower:name.toLowerCase(),bio:$("editBio").value.trim()};
 if(newPic) data.profilePic=newPic;
 if(newCover) data.coverPic=newCover;
-db.collection("users").doc(auth.currentUser.email).update(data).then(function(){
-myUser.username=name; myUser.bio=$("editBio").value.trim();
+db.collection("users").doc(auth.currentUser.email).set(data,{merge:true}).then(function(){
+myUser.username=name; myUser.usernameLower=name.toLowerCase(); myUser.bio=$("editBio").value.trim();
 if(newPic) myUser.profilePic=newPic;
 if(newCover) myUser.coverPic=newCover;
-newPic=""; newCover=""; updateProfileUI(); $("pMsg").textContent="Saved!";
-}).catch(function(e){$("pMsg").textContent=e.message})
+newPic=""; newCover=""; updateProfileUI(); $("pMsg").textContent="Saved! "+name;
+alert("Saved! Username mo na: "+name);
+}).catch(function(e){ $("pMsg").textContent="Save failed: "+e.message; alert("Save failed: "+e.message); });
 };
-function findUser(name){return db.collection("users").where("username","==",name).get().then(function(s){if(s.empty)return null;var d=s.docs[0];var v=d.data();v.email=d.id;return v;});}
 
 // FIX #3 - Simplified Add Friend, walang scan ng lahat ng pending
 function sendFriendRequest(toEmail,toName){
 if(toEmail===auth.currentUser.email) return alert("That's you!");
 if(myFriends.indexOf(toEmail)!==-1) return alert("You are already friends!");
 var me=auth.currentUser.email;
-// Check lang yung dalawang tao, hindi buong collection
-return db.collection("friendRequests").where("from","==",me).where("to","==",toEmail).get().then(function(mine){
-if(!mine.empty){ var st=mine.docs[0].data().status; if(st==="pending") return alert("You already have a pending request!"); if(st==="accepted") return alert("You are already friends!"); }
-return db.collection("friendRequests").where("from","==",toEmail).where("to","==",me).get();
-}).then(function(theirs){
-if(theirs && !theirs.empty){
-var d=theirs.docs[0];
-if(d.data().status==="pending"){ return db.collection("friendRequests").doc(d.id).update({status:"accepted"}).then(function(){ alert("You are now friends! They added you!"); loadFriends(); }); }
-if(d.data().status==="accepted") return alert("You are already friends!");
+var reqId=[me,toEmail].sort().join("_")+"_req";
+var ref=db.collection("friendRequests").doc(reqId);
+return ref.get().then(function(d){
+if(d.exists()){
+var st=d.data().status;
+if(st==="pending"){
+if(d.data().from===toEmail) return ref.update({status:"accepted"}).then(function(){ alert("You are now friends!"); loadFriends(); });
+return alert("You already have a pending request!");
 }
-return db.collection("friendRequests").add({from:me,fromName:safeName(myUser),to:toEmail,toName:toName,status:"pending",createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){ showToast("Friend Request Sent!"); });
-});
+if(st==="accepted") return alert("You are already friends!");
+}
+return ref.set({from:me,fromName:safeName(myUser),to:toEmail,toName:toName,status:"pending",createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){ showToast("Friend Request Sent!"); });
+}).catch(function(e){ alert("Cannot add: "+e.message); });
 }
 window.addFriend=function(email){ db.collection("users").doc(email).get().then(function(d){ if(d.exists()) sendFriendRequest(email, safeName(d.data())); }); };
 window.acceptReq=function(id){db.collection("friendRequests").doc(id).update({status:"accepted"}).then(function(){ showToast("You are now Friends!"); });};
