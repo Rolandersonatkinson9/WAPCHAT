@@ -637,6 +637,68 @@ reader.readAsDataURL(file);
 };
 inp.click();
 };
+// ADD FRIEND -> CANCEL REQUEST
+window.cancelFriendRequest = function(email, btn){
+var me = auth.currentUser.email;
+var reqId = [me, email].sort().join("_") + "_req";
+db.collection("friendRequests").doc(reqId).delete().then(function(){
+if(btn){ btn.innerHTML = "➕ Add Friend"; btn.onclick = function(){ window.addFriend(email, btn); }; }
+localStorage.removeItem("wap_req_" + email);
+alert("Request ni-cancel mo na");
+});
+};
+
+// Bagong Add Friend na nagiging Cancel Request
+window.addFriend = function(email, btn){
+var me = auth.currentUser.email;
+var reqId = [me, email].sort().join("_") + "_req";
+db.collection("users").doc(email).get().then(function(d){
+var toName = (d.data()||{}).username || "Friend";
+return db.collection("friendRequests").doc(reqId).set({from:me, fromName:(myUser?myUser.username:"Friend"), to:email, toName:toName, status:"pending", createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){ return toName; });
+}).then(function(toName){
+localStorage.setItem("wap_req_" + email, "pending");
+// palitan agad yung button
+if(btn){ btn.innerHTML = "❌ Cancel Request"; btn.onclick = function(){ window.cancelFriendRequest(email, btn); }; }
+else{
+var allBtns = document.querySelectorAll("button");
+allBtns.forEach(function(b){ if(b.innerText.includes("Add Friend")){ b.innerHTML="❌ Cancel Request"; b.onclick=function(){ window.cancelFriendRequest(email, b); }; } });
+}
+alert("Friend Request SENT kay " + toName);
+});
+};
+
+// Pag binuksan mo ulit profile ni Carlo, check kung naka-request ka na
+window.checkReqStatus = function(email){
+var btns = document.querySelectorAll("button");
+btns.forEach(function(b){
+if(b.innerText.includes("Add Friend") || b.innerText.includes("Cancel Request")){
+// 1. check sa phone muna - mabilis
+if(localStorage.getItem("wap_req_" + email) === "pending"){
+b.innerHTML = "❌ Cancel Request";
+b.onclick = function(){ window.cancelFriendRequest(email, b); };
+return;
+}
+// 2. check sa server
+var me = auth.currentUser.email;
+var reqId = [me, email].sort().join("_") + "_req";
+db.collection("friendRequests").doc(reqId).get().then(function(d){
+if(d.exists && d.data().status === "pending"){
+b.innerHTML = "❌ Cancel Request";
+b.onclick = function(){ window.cancelFriendRequest(email, b); };
+localStorage.setItem("wap_req_" + email, "pending");
+}
+});
+}
+});
+};
+
+// Auto-check tuwing magbabago yung page
+setInterval(function(){
+var profileName = document.querySelector("#profileView h2, #userProfileName");
+if(profileName && window.currentProfileEmail){
+window.checkReqStatus(window.currentProfileEmail);
+}
+}, 1000);
 </script></body></html>
 
  
