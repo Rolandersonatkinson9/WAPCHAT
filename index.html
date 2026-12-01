@@ -468,18 +468,10 @@ window.sendGroupMessage=function(){ var inp=$("chatInput"); if(!inp) return; var
 // FIX #6 - loadChats: galing diretso sa Firestore kung walang myFriends sa memory
 function loadChats(){
 if(!auth.currentUser) return;
-db.collection("users").doc(auth.currentUser.email).get().then(function(doc){
-var friendsList=(doc.exists() && doc.data().friends) ? doc.data().friends : [];
-if(myFriends && myFriends.length) friendsList=[...new Set(friendsList.concat(myFriends))];
-if(!friendsList.length){
-return db.collection("friendRequests").where("status","==","accepted").get().then(function(snap){
-snap.forEach(function(d){ var r=d.data(); if(r.from===auth.currentUser.email) friendsList.push(r.to); if(r.to===auth.currentUser.email) friendsList.push(r.from); });
-friendsList=[...new Set(friendsList)]; myFriends=friendsList; renderChatList(friendsList);
-});
-}
-myFriends=friendsList; renderChatList(friendsList);
-});
-function renderChatList(list){
+db.collection("friendRequests").where("status","==","accepted").onSnapshot(function(snap){
+var list=[];
+snap.forEach(function(d){ var r=d.data(); if(r.from===auth.currentUser.email) list.push(r.to); if(r.to===auth.currentUser.email) list.push(r.from); });
+list=[...new Set(list)]; myFriends=list;
 db.collection("users").get().then(function(all){
 var users={}; all.forEach(function(d){ users[d.id]=d.data(); });
 var listEl=$("chatList"); if(!listEl) return; listEl.innerHTML="";
@@ -491,10 +483,11 @@ div.innerHTML='<div class="avatar" onclick="event.stopPropagation();viewProfile(
 listEl.appendChild(div);
 });
 });
-}
+});
 db.collection("messages").where("seen","==",false).onSnapshot(function(snap){ var c=0; snap.forEach(function(d){ if(d.data().email!==auth.currentUser.email) c++; }); updateBadge("badgeChat", c); });
 }
 window.loadChats=loadChats;
+
 window.startCall=async function(type){
 var s=$("callScreen"); s.classList.add("open"); s.style.display="flex";
 $("callName").innerText=currentChatName || currentChatEmail || "Group Call";
