@@ -699,6 +699,100 @@ if(profileName && window.currentProfileEmail){
 window.checkReqStatus(window.currentProfileEmail);
 }
 }, 1000);
+// FIX CALL - NOTIFY + FLIP + SOUND - LAHAT NA
+var _ringAudio = null;
+var _currentFacing = "user"; // user = harap, environment = likod
+
+// 1. TUNOG - Ringtone gamit phone mismo
+function playRing(){
+try{
+if(_ringAudio) return;
+_ringAudio = new Audio("https://actions.google.com/sounds/v1/alarms/phone_ringing.ogg");
+_ringAudio.loop = true;
+_ringAudio.play().catch(function(){});
+if(navigator.vibrate) navigator.vibrate([500,300,500]);
+}catch(e){}
+}
+function stopRing(){
+if(_ringAudio){ _ringAudio.pause(); _ringAudio = null; }
+if(navigator.vibrate) navigator.vibrate(0);
+}
+
+// 2. PAG MAY TUMATAWAG SAYO - LALABAS NA TALAGA
+function listenForCalls(){
+var me = auth.currentUser.email;
+db.collection("calls").where("to","==",me).where("status","==","ringing").onSnapshot(function(snap){
+snap.docChanges().forEach(function(ch){
+if(ch.type === "added"){
+var call = ch.doc.data();
+var callId = ch.doc.id;
+playRing();
+// Ipakita yung Incoming UI kahit saan ka sa app
+var old = document.getElementById("incomingCallDiv");
+if(old) old.remove();
+var div = document.createElement("div");
+div.id = "incomingCallDiv";
+div.style.cssText = "position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.9);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;color:white;";
+div.innerHTML = '<h2 style="font-size:28px;">📞 '+(call.fromName||call.from||"Someone")+'</h2><p>Incoming Video Call...</p><div style="display:flex;gap:20px;margin-top:30px;"><button id="btnAcceptCall" style="width:70px;height:70px;border-radius:50%;background:green;font-size:30px;border:none;">📞</button><button id="btnDeclineCall" style="width:70px;height:70px;border-radius:50%;background:red;font-size:30px;border:none;">✖️</button></div>';
+document.body.appendChild(div);
+document.getElementById("btnAcceptCall").onclick = function(){
+stopRing(); div.remove();
+if(window.answerCall) window.answerCall(callId, call);
+else if(window.acceptCall) window.acceptCall(callId);
+else alert("Sasagutin na - pero walang answerCall function, send mo sa akin yung call code mo");
+};
+document.getElementById("btnDeclineCall").onclick = function(){
+stopRing(); div.remove();
+db.collection("calls").doc(callId).update({status:"declined"});
+};
+}
+});
+});
+}
+// Tawagin pag naka-login na
+setTimeout(listenForCalls, 2000);
+
+// 3. FLIP CAMERA - harap / likod
+window.flipCamera = function(){
+if(!window.localStream && !window.myStream) { alert("Wala pang camera na naka-on"); return; }
+var stream = window.localStream || window.myStream;
+var videoTrack = stream.getVideoTracks()[0];
+if(!videoTrack) return;
+_currentFacing = (_currentFacing === "user" ? "environment" : "user");
+videoTrack.stop();
+navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:_currentFacing}}, audio:true}).then(function(newStream){
+var newTrack = newStream.getVideoTracks()[0];
+var sender = window.peerConnection ? window.peerConnection.getSenders().find(function(s){ return s.track && s.track.kind === "video"; }) : null;
+if(sender) sender.replaceTrack(newTrack);
+stream.removeTrack(videoTrack);
+stream.addTrack(newTrack);
+var localVid = document.getElementById("localVideo") || document.querySelector("video");
+if(localVid) localVid.srcObject = stream;
+window.localStream = stream;
+alert("Flip na! Ngayon: " + (_currentFacing === "user" ? "Harap" : "Likod"));
+}).catch(function(e){ alert("Hindi ma-flip, isa lang camera ng phone mo: " + e.message); _currentFacing = "user"; });
+};
+
+// 4. LAGYAN NG FLIP BUTTON YUNG CALL SCREEN MO
+setInterval(function(){
+// hanapin yung call screen - yung may "Waiting for answer"
+if(document.body.innerHTML.includes("Waiting for answer") || document.body.innerHTML.includes("PUSIT")){
+if(!document.getElementById("btnFlipCam")){
+var btn = document.createElement("button");
+btn.id = "btnFlipCam";
+btn.innerHTML = "🔄 Flip";
+btn.style.cssText = "position:fixed;top:15px;right:15px;z-index:9999;background:white;color:black;padding:10px 14px;border-radius:20px;border:none;font-weight:bold;";
+btn.onclick = window.flipCamera;
+document.body.appendChild(btn);
+}
+// Ayusin yung tunog - i-unmute lahat ng video
+document.querySelectorAll("video").forEach(function(v){
+v.muted = false;
+v.volume = 1;
+v.play().catch(function(){});
+});
+}
+}, 1000);
 </script></body></html>
 
  
