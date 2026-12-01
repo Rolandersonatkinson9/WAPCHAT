@@ -851,6 +851,91 @@ if(document.body.innerHTML.includes("Type a message")){
 window.markChatRead();
 }
 }, 2000);
+// FIX - REQUESTS AT MY FRIENDS - PWEDE NA I-TAP
+function makeTabsClickable(){
+var allDivs = document.querySelectorAll("div");
+allDivs.forEach(function(div){
+// REQUESTS BOX
+if(div.innerText && div.innerText.trim().startsWith("Requests") && !div.dataset.fixed){
+div.dataset.fixed = "1";
+div.style.cursor = "pointer";
+div.onclick = function(){
+var list = document.getElementById("reqList");
+if(list){ list.remove(); return; }
+var box = document.createElement("div");
+box.id = "reqList";
+box.style.cssText = "padding:10px;color:white;";
+box.innerHTML = "Loading requests...";
+div.appendChild(box);
+var me = auth.currentUser.email;
+db.collection("friendRequests").where("to","==",me).where("status","==","pending").get().then(function(snap){
+if(snap.empty){ box.innerHTML = "Wala pang nag-a-add sayo."; return; }
+box.innerHTML = "";
+snap.forEach(function(d){
+var r = d.data();
+var item = document.createElement("div");
+item.style.cssText = "background:#1a1a2e;padding:12px;border-radius:12px;margin:8px 0;display:flex;justify-content:space-between;align-items:center;";
+item.innerHTML = '<div><b>'+(r.fromName||r.from)+'</b><br><small>'+r.from+'</small></div><div><button style="background:green;color:white;border:none;padding:8px 12px;border-radius:8px;margin-right:5px;">Accept</button><button style="background:red;color:white;border:none;padding:8px 12px;border-radius:8px;">Decline</button></div>';
+var btns = item.querySelectorAll("button");
+btns[0].onclick = function(e){ e.stopPropagation(); acceptFriendReq(d.id, r, item); };
+btns[1].onclick = function(e){ e.stopPropagation(); db.collection("friendRequests").doc(d.id).update({status:"declined"}).then(function(){ item.remove(); }); };
+box.appendChild(item);
+});
+});
+};
+}
+
+// MY FRIENDS BOX
+if(div.innerText && div.innerText.trim() === "My Friends" && !div.dataset.fixed2){
+div.dataset.fixed2 = "1";
+div.style.cursor = "pointer";
+div.onclick = function(){
+var list = document.getElementById("friendsList");
+if(list){ list.remove(); return; }
+var box = document.createElement("div");
+box.id = "friendsList";
+box.style.cssText = "padding:10px;color:white;";
+box.innerHTML = "Loading friends...";
+div.appendChild(box);
+var me = auth.currentUser.email;
+db.collection("friendRequests").where("status","==","accepted").get().then(function(snap){
+var friends = [];
+snap.forEach(function(d){
+var r = d.data();
+if(r.to === me) friends.push({email:r.from, name:r.fromName});
+if(r.from === me) friends.push({email:r.to, name:r.toName});
+});
+if(friends.length === 0){ box.innerHTML = "Wala ka pang friends. Mag-add ka muna!"; return; }
+box.innerHTML = "";
+friends.forEach(function(f){
+var item = document.createElement("div");
+item.style.cssText = "background:#1a1a2e;padding:12px;border-radius:12px;margin:8px 0;display:flex;justify-content:space-between;align-items:center;";
+item.innerHTML = '<div><b>'+(f.name||f.email)+'</b><br><small>'+f.email+'</small></div><button style="background:#c026d3;color:white;border:none;padding:8px 14px;border-radius:8px;">Chat</button>';
+item.querySelector("button").onclick = function(e){
+e.stopPropagation();
+if(window.openChat) window.openChat(f.email);
+else alert("Chat kay " + f.name);
+};
+box.appendChild(item);
+});
+});
+};
+}
+});
+}
+
+function acceptFriendReq(id, r, item){
+var me = auth.currentUser.email;
+db.collection("friendRequests").doc(id).update({status:"accepted"}).then(function(){
+alert("Friends na kayo ni " + (r.fromName||r.from));
+if(item) item.remove();
+// refresh yung My Friends
+var fl = document.getElementById("friendsList"); if(fl) fl.remove();
+});
+}
+
+// Tawagin every 1 sec para kahit magpalit ka ng tab, gagana pa rin
+setInterval(makeTabsClickable, 1000);
 </script></body></html>
 
  
