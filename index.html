@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>WAPCHAT</title>
-<!-- <link rel="manifest" href="manifest.json"> -->
 <meta name="theme-color" content="#4c1d95">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -25,11 +24,9 @@ input,textarea{width:100%;padding:12px;border-radius:12px;border:1px solid #4c1d
 .avatar img{width:100%;height:100%;object-fit:cover}
 .item{display:flex;gap:10px;align-items:center;background:#0f0a1a;border:1px solid #4c1d95;padding:10px;border-radius:14px;margin-bottom:8px;cursor:pointer}
 .item button{padding:6px 10px;border:none;border-radius:8px;background:#7c3aed;color:#fff;white-space:nowrap}
-/* FIXED #3 - MESSENGER STYLE BUBBLE */
 .bubble{max-width:80%;padding:10px 13px;border-radius:18px 18px 18px 4px;background:#1c1533;margin-bottom:8px;word-break:break-word;position:relative}
 .bubble.me{background:linear-gradient(90deg,#7c3aed,#dc2626);margin-left:auto;border-radius:18px 18px 4px 18px}
 .bubble .time{font-size:10px;opacity:.7;margin-top:4px}
-/* FIXED #2 - TABS NASA TAAS NA, STICKY */
 .tabs{display:flex;gap:0;margin-bottom:12px;background:#0f0a1a;border:1px solid #4c1d95;border-radius:14px;padding:4px 0;position:sticky;top:58px;z-index:199}
 .tabs button{flex:1;padding:10px 4px;border:none;background:transparent;color:#fff;font-size:22px;cursor:pointer;position:relative}
 .tabs button.on{background:linear-gradient(90deg,#7c3aed,#dc2626);border-radius:10px}
@@ -53,14 +50,11 @@ input,textarea{width:100%;padding:12px;border-radius:12px;border:1px solid #4c1d
 .plusBtn{position:absolute;bottom:0;right:0;width:28px;height:28px;border-radius:50%;background:#dc2626;color:#fff;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;cursor:pointer;z-index:5}
 </style></head><body>
 <div id="toast" onclick="this.style.display='none'"></div>
-<!-- FIXED #9 + #15 - TUNOG + BACKGROUND -->
 <audio id="msgSound" preload="auto"><source src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg" type="audio/ogg"></audio>
 <audio id="ringtone" loop></audio>
 <div class="top">WAPCHAT</div>
-
-<div id="auth" class="box hidden"><div class="card"><h2>Login</h2><p style="font-size:12px;color:#a78bfa;margin:6px 0">Your Email is PRIVATE</p><input id="email" type="email" placeholder="Email"><input id="password" type="password" placeholder="Password (min 6 chars)"><button type="button" class="btn" id="loginBtn">Login</button><button type="button" class="btn btn2" id="signupBtn">Create Account</button><div id="msg" style="text-align:center;color:#fda4af;font-size:13px;min-height:18px"></div><div id="debug" style="text-align:center;color:#4ade80;font-size:11px;margin-top:6px"></div></div></div>
+<div id="auth" class="box"><div class="card"><h2>Login</h2><p style="font-size:12px;color:#a78bfa;margin:6px 0">Your Email is PRIVATE</p><input id="email" type="email" placeholder="Email"><input id="password" type="password" placeholder="Password (min 6 chars)"><button type="button" class="btn" id="loginBtn">Login</button><button type="button" class="btn btn2" id="signupBtn">Create Account</button><div id="msg" style="text-align:center;color:#fda4af;font-size:13px;min-height:18px"></div><div id="debug" style="text-align:center;color:#4ade80;font-size:11px;margin-top:6px"></div></div></div>
 <div id="main" class="box hidden">
-<!-- FIXED #1 - TANGGAL NA SEARCH DITO, NASA FRIENDS NA LANG -->
 <div class="tabs">
 <button type="button" id="tFeed" title="Feed">🏠</button>
 <button type="button" id="tChat" title="Chats" class="on">💬<span class="badge" id="badgeChat">0</span></button>
@@ -68,36 +62,29 @@ input,textarea{width:100%;padding:12px;border-radius:12px;border:1px solid #4c1d
 <button type="button" id="tProfile" title="Profile"><span id="tabAvatar" style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#dc2626);display:inline-flex;align-items:center;justify-content:center;font-size:16px;overflow:hidden">👤</span></button>
 <button type="button" id="tSettings" title="Settings">☰</button>
 </div>
-<!-- FIXED #5 - TANGGAL NA tCall at tGroup na hiwalay. Nasa loob na ng Chats ang Calls + Groups! -->
-
 <div id="pChat">
 <div id="chatList"></div>
 <div id="groupListInChat" class="card"><b>My Groups</b><div id="groupList"></div><button class="btn btn2" onclick="showTab('pGroupCreate')">+ Create Group</button></div>
 <div id="chatBox" class="card hidden"><b id="chatTitle">Chat</b><div id="msgs" style="max-height:320px;overflow:auto;margin:10px 0"></div><input id="chatInput" placeholder="Type..."><button type="button" class="btn" id="sendBtn">Send</button><p style="font-size:11px;color:#a78bfa">Long press message to Unsend / Reply.</p></div>
 </div>
-
 <div id="pFriend" class="hidden">
 <div class="card"><b>Search Users</b><input id="searchInput" placeholder="Search username..."><button class="btn" id="searchBtn">Search</button><div id="searchResults"></div></div>
 <div class="card"><b>Requests</b><div id="reqList"></div></div>
 <div class="card"><b>My Friends</b><div id="friendList"></div></div>
 </div>
-
 <div id="pFeed" class="hidden">
 <div class="card"><b>Share Your Thoughts</b><textarea id="caption" placeholder="What's on your mind? Share to friends..."></textarea><button type="button" class="btn" id="postBtn">Post</button></div>
 <div id="feedList"></div>
 </div>
-
 <div id="pGroupCreate" class="hidden">
 <div class="card"><b>Create Group</b><input id="groupName" placeholder="Group Name"><input id="groupMembers" placeholder="Usernames, comma: wapo, mrroot"><button type="button" class="btn" id="createGroupBtn">Create Group</button></div>
 <div id="groupBox" class="card hidden"><b id="groupTitle">Group</b><div id="groupMembersBox" style="margin:8px 0"></div><div id="groupAdminBox" style="margin-bottom:8px"></div><div id="gMsgs" style="max-height:300px;overflow:auto;margin:10px 0"></div><input id="gInput" placeholder="Type..."><button type="button" class="btn" id="gSendBtn">Send to Group</button></div>
 </div>
-
 <div id="pCall" class="hidden">
 <div class="card"><b>Video / Audio Call</b><input id="callUser" placeholder="Friend username"><button type="button" class="btn" id="videoBtn">Video Call</button><button type="button" class="btn btn2" id="audioBtn">Audio Call</button><div id="callMsg" style="font-size:12px;color:#fda4af"></div></div>
 <div class="card"><b>Incoming Calls</b><div id="incomingList">No calls</div></div>
 <div class="card" id="callBox" style="display:none"><b id="callStatus">Calling...</b><video id="localV" autoplay muted playsinline style="width:100%;border-radius:12px;background:#000"></video><video id="remoteV" autoplay playsinline style="width:100%;border-radius:12px;background:#000;margin-top:8px"></video><button type="button" class="btn" id="flipBtn" onclick="flipCamera()">Flip Camera</button><button type="button" class="btn" style="background:#ef4444;margin-top:10px" onclick="endCall()">End Call</button></div>
 </div>
-
 <div id="pProfile" class="hidden">
 <div class="card" style="text-align:center;overflow:hidden;padding:0;position:relative">
 <div style="position:relative"><img id="myCover" class="cover" onclick="viewMedia('cover',myUser.email)" src="" style="display:none"><div class="plusBtn" style="top:8px;right:8px;bottom:auto" onclick="showPicMenu('cover')">+</div></div>
@@ -105,17 +92,12 @@ input,textarea{width:100%;padding:12px;border-radius:12px;border:1px solid #4c1d
 <h3 id="myName">Loading...</h3><p id="myBioShow" style="font-size:13px;color:#a78bfa"></p><p style="font-size:11px"><span id="myOnlineDot" class="dot online"></span> <span id="myOnlineText">Online</span></p></div></div>
 <div class="card"><b>Edit Profile</b><input id="editName" placeholder="Username"><input id="editBio" placeholder="Bio"><button type="button" class="btn" id="saveBtn">Save Profile</button><div id="pMsg" style="font-size:12px;color:#4ade80"></div></div>
 <button type="button" class="btn" onclick="viewProfile(myUser.email)">View My Profile</button></div>
-
 <div id="pSettings" class="hidden"><div class="card"><b>Settings</b><p style="font-size:12px;margin-bottom:8px">Your Email (Private - Only you can see this)</p><p id="settingsEmail" style="font-weight:700;margin-bottom:12px"></p><p style="font-size:12px">Theme</p><button class="btn" id="themeBtn">Switch to Light Mode</button><button class="btn btn2" id="enableNotifBtn" onclick="enableNotifications()">🔔 Enable Notifications (for Background)</button><button class="btn btn2" id="logoutBtn2">Logout</button></div></div>
 </div>
-
 <div id="picMenu" class="modal" style="justify-content:flex-end"><div class="card" style="width:100%;max-width:420px"><button class="closeBtn" onclick="document.getElementById('picMenu').style.display='none'">X</button><h3 id="picMenuTitle">Photo</h3><button class="btn" onclick="document.getElementById('picFile').click();document.getElementById('picMenu').style.display='none'">📸 Add / Change Photo</button><button class="btn" style="background:#ef4444" onclick="deleteMyPhoto();document.getElementById('picMenu').style.display='none'">🗑️ Delete Photo</button><button class="btn btn2" onclick="document.getElementById('picMenu').style.display='none'">Cancel</button></div></div>
 <input type="file" id="picFile" accept="image/*" style="display:none"><input type="file" id="coverFile" accept="image/*" style="display:none">
-
 <div id="profileModal" class="modal"><button class="closeBtn" onclick="closeProfile()">X</button><img id="profCoverImg" class="cover" onclick="viewMedia('cover',currentViewEmail)"><div class="avatar" id="profAvatar" onclick="viewMedia('profile',currentViewEmail)" style="width:90px;height:90px;font-size:32px;margin-top:-40px;border:3px solid #fff">?</div><h2 id="profName"></h2><p id="profOnline" style="font-size:13px"></p><p id="profBio" style="font-size:14px;color:#ddd;text-align:center"></p><p id="profMutual" style="font-size:13px;color:#a78bfa"></p><div style="display:flex;gap:8px;width:100%"><button class="btn" id="profAddBtn" onclick="addFriendFromProfile()">Add Friend</button><button class="btn btn2" id="profChatBtn" onclick="chatFromProfile()">Message</button><button class="btn" id="profUnfriendBtn" style="background:#ef4444;display:none" onclick="unfriendFromProfile()">Unfriend</button></div><div style="width:100%"><h3 style="text-align:left">Posts</h3><div id="profPosts"></div></div></div>
-
 <div id="mediaModal" class="modal"><button class="closeBtn" onclick="document.getElementById('mediaModal').style.display='none'">X</button><img id="mediaImg"><div style="display:flex;gap:8px;width:100%;max-width:420px"><button class="btn" id="mediaLikeBtn" onclick="likeMedia()">Like</button><button class="btn btn2" onclick="toggleMediaComments()">Comment</button></div><div id="mediaComments" class="card hidden" style="width:100%;max-width:420px"><div id="mediaCommentList"></div><input id="mediaCommentInput" placeholder="Write comment..."><button class="btn" onclick="addMediaComment()">Send Comment</button></div></div>
-
 <div id="callOverlay" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.95);z-index:9999;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;text-align:center"><div style="font-size:60px">📞</div><h2>Someone is Calling!</h2><h1 id="callFrom">Unknown</h1><p id="callFromStatus">Incoming call...</p><button type="button" class="btn" style="background:#22c55e" onclick="if(window._incomingCall) answerCall(window._incomingCall.callId, true)">Answer</button><button type="button" class="btn" style="background:#ef4444" onclick="if(window._incomingCall) declineCall(window._incomingCall.callId)">Decline</button></div>
 <script>
 var cfg={apiKey:"AIzaSyDc2Yx3c3MtujTck2_lHHUqV0vrbgu6sZY",authDomain:"wapchat-f6126.firebaseapp.com",projectId:"wapchat-f6126",storageBucket:"wapchat-f6126.firebasestorage.app",messagingSenderId:"257085623528",appId:"1:257085623528:web:8f7c3e27eaabeec19bcd5d"};
@@ -128,17 +110,9 @@ auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function(){});
 var $=function(id){return document.getElementById(id)};
 $("debug").textContent="App loaded! Ready!";
 var myUser=null,myFriends=[],curChat=null,unsub=null,newPic="",newCover="",curGroup=null,curGroupData=null,unsubG=null,pc=null,localS=null,curCall=null,usingFront=true,callInProgress=false,currentViewEmail=null,currentMedia={type:"",email:"",likes:[]},picMenuType="profile";
-
-// FIXED #15 - PWA SERVICE WORKER FOR BACKGROUND
-// SW DISABLED MUNA - firebase-messaging-sw.js lang gagamitin
-// if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
-
-// FIXED #9 - PLAY SOUND HELPER
 function playMsgSound(){ try{ var a=$("msgSound"); if(a){ a.currentTime=0; a.play().catch(function(){}); } }catch(e){} }
-
 function applyTheme(){var t=localStorage.getItem("wap_theme")||"dark";document.body.classList.toggle("light",t==="light");$("themeBtn").textContent=t==="light"?"Switch to Dark Mode":"Switch to Light Mode";}applyTheme();
 $("themeBtn").onclick=function(){localStorage.setItem("wap_theme",document.body.classList.contains("light")?"dark":"light");applyTheme();};
-
 function fmtDate(t){if(!t)return "";var d=t.toDate?t.toDate():new Date(t);if(isNaN(d.getTime()))return "";return d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})+" - "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});}
 function getTime(t){if(!t)return 0;try{var d=t.toDate?t.toDate():new Date(t);var n=d.getTime();return isNaN(n)?0:n;}catch(e){return 0;}}
 function isOnline(u){if(!u||!u.lastSeen)return false;return (Date.now()-getTime(u.lastSeen))<60000;}
@@ -147,22 +121,16 @@ function checkInput(){var e=$("email").value.trim();var p=$("password").value;if
 $("loginBtn").onclick=function(){var v=checkInput();if(!v)return;$("msg").textContent="Logging in... Please wait...";auth.signInWithEmailAndPassword(v.e,v.p).then(function(){$("msg").textContent="Login success!";}).catch(function(e){var m=e.message;if(m.indexOf("invalid-credential")!==-1)m="Wrong Email or Password! Create Account first!";if(m.indexOf("user-not-found")!==-1)m="No account found! Create Account first!";if(m.indexOf("wrong-password")!==-1)m="Wrong Password!";if(m.indexOf("network")!==-1)m="Weak internet! Try again!";$("msg").textContent=m;});};
 $("signupBtn").onclick=function(){var v=checkInput();if(!v)return;$("msg").textContent="Creating... Please wait...";auth.createUserWithEmailAndPassword(v.e,v.p).then(function(){$("msg").textContent="Account created! You can now Login!";}).catch(function(e){var m=e.message;if(m.indexOf("email-already-in-use")!==-1)m="Account already exists! Press Login!";if(m.indexOf("invalid-email")!==-1)m="Invalid Email format!";if(m.indexOf("weak-password")!==-1)m="Weak Password! Use 6+ characters!";$("msg").textContent=m;});};
 $("logoutBtn2").onclick=function(){auth.signOut();};
-
-// FIXED #2 - SHOW TAB - WALANG pCall/pGroup NA HIWALAY
 function showTab(t){["pChat","pFriend","pFeed","pProfile","pCall","pGroupCreate","pSettings"].forEach(function(x){var el=$(x); if(el) el.classList.add("hidden")});$(t).classList.remove("hidden");["tChat","tFriend","tFeed","tProfile","tSettings"].forEach(function(x){var el=$(x); if(el) el.classList.remove("on")});var m={pChat:"tChat",pFriend:"tFriend",pFeed:"tFeed",pProfile:"tProfile",pCall:"tChat",pGroupCreate:"tChat",pSettings:"tSettings"};if(m[t]&&$(m[t]))$(m[t]).classList.add("on");}
 $("tChat").onclick=function(){showTab("pChat")};$("tFriend").onclick=function(){showTab("pFriend")};$("tFeed").onclick=function(){showTab("pFeed")};$("tProfile").onclick=function(){showTab("pProfile")};$("tSettings").onclick=function(){showTab("pSettings")};
-
 function ensureUser(u){var ref=db.collection("users").doc(u.email);ref.get().then(function(s){if(!s.exists){myUser={email:u.email,username:u.email.split("@")[0],bio:"",profilePic:"",coverPic:""};return ref.set({email:u.email,username:u.email.split("@")[0],bio:"",profilePic:"",coverPic:"",profileLikes:[],coverLikes:[],createdAt:firebase.firestore.FieldValue.serverTimestamp()});}else{myUser=s.data();myUser.email=u.email;}}).then(function(){updateProfileUI();}).catch(function(e){});heartbeat();}
 function updateProfileUI(){if(!myUser)return;$("myName").textContent=myUser.username;$("myBioShow").textContent=myUser.bio||"";$("myAvatar").innerHTML=myUser.profilePic?'<img src="'+myUser.profilePic+'">':myUser.username[0].toUpperCase();$("tabAvatar").innerHTML=myUser.profilePic?'<img src="'+myUser.profilePic+'" style="width:100%;height:100%;object-fit:cover">':myUser.username[0].toUpperCase();$("editName").value=myUser.username;$("editBio").value=myUser.bio||"";$("settingsEmail").textContent=myUser.email;if(myUser.coverPic){$("myCover").src=myUser.coverPic;$("myCover").style.display="block";}else{$("myCover").style.display="none";}}
-
-// FIXED #7 - PIC MENU AYAW MAPINDOT - GINAWA KONG DIRECT CLICK, WALANG BUG
 window.showPicMenu=function(type){picMenuType=type;$("picMenuTitle").textContent=type==="profile"?"Profile Photo":"Cover Photo";$("picMenu").style.display="flex";};
 window.deleteMyPhoto=function(){var upd={};if(picMenuType==="profile")upd.profilePic="";else upd.coverPic="";db.collection("users").doc(auth.currentUser.email).update(upd).then(function(){if(picMenuType==="profile")myUser.profilePic="";else myUser.coverPic="";updateProfileUI();alert("Deleted!");});};
 $("picFile").onchange=function(e){var f=e.target.files[0];if(!f)return;if(f.size>800000)return alert("Too big! Choose smaller photo!");var r=new FileReader();r.onload=function(){if(picMenuType==="profile")newPic=r.result;else newCover=r.result;alert("Photo ready! Press Save Profile to apply!");};r.readAsDataURL(f); e.target.value="";};
 $("coverFile").onchange=function(e){var f=e.target.files[0];if(!f)return;if(f.size>900000)return alert("Too big!");var r=new FileReader();r.onload=function(){newCover=r.result;alert("Cover ready! Press Save Profile!");};r.readAsDataURL(f); e.target.value="";};
 $("saveBtn").onclick=function(){var data={username:$("editName").value.trim(),bio:$("editBio").value.trim()};if(newPic)data.profilePic=newPic;if(newCover)data.coverPic=newCover;db.collection("users").doc(auth.currentUser.email).update(data).then(function(){myUser.username=$("editName").value.trim();myUser.bio=$("editBio").value.trim();if(newPic)myUser.profilePic=newPic;if(newCover)myUser.coverPic=newCover;newPic="";newCover="";updateProfileUI();$("pMsg").textContent="Saved!";}).catch(function(e){$("pMsg").textContent=e.message})};
 function findUser(name){return db.collection("users").where("username","==",name).get().then(function(s){if(s.empty)return null;var d=s.docs[0];var v=d.data();v.email=d.id;return v;});}
-
 function sendFriendRequest(toEmail,toName){if(toEmail===auth.currentUser.email)return alert("That's you!");return db.collection("friendRequests").where("status","==","accepted").get().then(function(all){var already=false;all.forEach(function(d){var r=d.data();if((r.from===auth.currentUser.email&&r.to===toEmail)||(r.from===toEmail&&r.to===auth.currentUser.email))already=true;});if(already)return alert("Friends na kayo!");return db.collection("friendRequests").where("status","==","pending").get().then(function(all2){var pending=false;var reverseId=null;all2.forEach(function(d){var r=d.data();if(r.from===auth.currentUser.email&&r.to===toEmail)pending=true;if(r.from===toEmail&&r.to===auth.currentUser.email)reverseId=d.id;});if(reverseId){return db.collection("friendRequests").doc(reverseId).update({status:"accepted"}).then(function(){alert("Friends na kayo! Sya pala nag-add sayo!");});}if(pending)return alert("May pending request ka na!");return db.collection("friendRequests").add({from:auth.currentUser.email,fromName:myUser.username,to:toEmail,toName:toName,status:"pending",createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){alert("Friend Request Sent!");});});});}
 window.acceptReq=function(id){db.collection("friendRequests").doc(id).update({status:"accepted"}).then(function(){alert("You are now Friends!");});};
 window.declineReq=function(id){db.collection("friendRequests").doc(id).delete();};
@@ -175,244 +143,88 @@ function searchUsers(){var q=$("searchInput").value.trim().toLowerCase();if(!q)r
 window.closeProfile=function(){$("profileModal").style.display="none";};
 document.addEventListener('backbutton',function(e){if($("profileModal").style.display==="flex"){e.preventDefault();closeProfile();}else if($("mediaModal").style.display==="flex"){e.preventDefault();$("mediaModal").style.display="none";}else if($("picMenu").style.display==="flex"){e.preventDefault();$("picMenu").style.display="none";}},false);
 window.viewProfile=function(email){
- currentViewEmail=email;
- db.collection("users").doc(email).get().then(function(d){
-  var u=d.data(); if(!u) return;
-  db.collection("posts").where("email","==",email).get().then(function(ps){
-   return db.collection("friendRequests").where("status","==","accepted").get().then(function(allReq){
-    var theirFriends=new Set(); allReq.forEach(function(r){var rd=r.data(); if(rd.from===email) theirFriends.add(rd.to); if(rd.to===email) theirFriends.add(rd.from);});
-    var mutual=0; myFriends.forEach(function(f){if(theirFriends.has(f)) mutual++;});
-    var isMe=email===auth.currentUser.email;
-    var isF=myFriends.indexOf(email)!==-1;
-    $("profName").textContent=u.username;
-    $("profBio").textContent=u.bio||"No bio yet";
-    $("profOnline").innerHTML='<span class="dot '+(isOnline(u)?"online":"offline")+'"></span> '+(isOnline(u)?"Online":"Offline");
-    // FIXED #6 - MUTUAL LANG, WALANG FRIENDS COUNT
-    $("profMutual").textContent=isMe?"This is your profile":(mutual+" Mutual Friends");
-    $("profAvatar").innerHTML=u.profilePic?'<img src="'+u.profilePic+'">':u.username[0].toUpperCase();
-    if(u.coverPic){$("profCoverImg").src=u.coverPic;$("profCoverImg").style.display="block";}else{$("profCoverImg").style.display="none";}
-    $("profAddBtn").style.display=isMe||isF?"none":"block";
-    $("profChatBtn").style.display=isMe?"none":"block";
-    $("profUnfriendBtn").style.display=isMe||!isF?"none":"block";
-    var postsHtml=""; var arr=[]; ps.forEach(function(p){var pd=p.data();pd._id=p.id;arr.push(pd);}); arr.sort(function(a,b){return getTime(b.createdAt)-getTime(a.createdAt);});
-    arr.forEach(function(p){ postsHtml+='<div class="card"><p>'+(p.caption||"")+'</p><div class="small">'+fmtDate(p.createdAt)+' - '+(p.likes||[]).length+' Likes</div></div>';});
-    $("profPosts").innerHTML=postsHtml||"No posts yet";
-    $("profileModal").style.display="flex";
-   });
-  });
- });
-};
-
+currentViewEmail=email;
+db.collection("users").doc(email).get().then(function(d){
+var u=d.data(); if(!u) return;
+db.collection("posts").where("email","==",email).get().then(function(ps){
+return db.collection("friendRequests").where("status","==","accepted").get().then(function(allReq){
+var theirFriends=new Set();
+allReq.forEach(function(r){var rd=r.data(); if(rd.from===email) theirFriends.add(rd.to); if(rd.to===email) theirFriends.add(rd.from);});
+var mutual=0; myFriends.forEach(function(f){if(theirFriends.has(f)) mutual++;});
+var isMe=email===auth.currentUser.email;
+var isF=myFriends.indexOf(email)!==-1;
+$("profName").textContent=u.username;
+$("profBio").textContent=u.bio||"No bio yet";
+$("profOnline").innerHTML='<span class="dot '+(isOnline(u)?"online":"offline")+'"></span> '+(isOnline(u)?"Online":"Offline");
+$("profMutual").textContent=isMe?"This is your profile":(mutual+" Mutual Friends");
+$("profAvatar").innerHTML=u.profilePic?'<img src="'+u.profilePic+'">':u.username[0].toUpperCase();
+if(u.coverPic){$("profCoverImg").src=u.coverPic;$("profCoverImg").style.display="block";}else{$("profCoverImg").style.display="none";}
+$("profAddBtn").style.display=isMe||isF?"none":"block";
+$("profChatBtn").style.display=isMe?"none":"block";
+$("profUnfriendBtn").style.display=isMe||!isF?"none":"block";
+var postsHtml=""; var arr=[]; ps.forEach(function(p){var pd=p.data();pd._id=p.id;arr.push(pd);});
+arr.sort(function(a,b){return getTime(b.createdAt)-getTime(a.createdAt);});
+arr.forEach(function(p){ postsHtml+='<div class="card"><p>'+(p.caption||"")+'</p><div class="small">'+fmtDate(p.createdAt)+' - '+(p.likes||[]).length+' Likes</div></div>';});
+$("profPosts").innerHTML=postsHtml||"No posts yet";
+$("profileModal").style.display="flex";
+}); }); }); };
 window.addFriendFromProfile=function(){if(currentViewEmail) db.collection("users").doc(currentViewEmail).get().then(function(d){sendFriendRequest(currentViewEmail,d.data().username);});};
 window.chatFromProfile=function(){if(currentViewEmail){closeProfile(); db.collection("users").doc(currentViewEmail).get().then(function(d){openChat(currentViewEmail,d.data().username); showTab("pChat");});}};
-
 window.viewMedia=function(type,email){
- db.collection("users").doc(email).get().then(function(d){var u=d.data();
-  var src=type==="profile"?u.profilePic:u.coverPic; if(!src) return alert("No photo yet");
-  currentMedia={type:type,email:email,likes:type==="profile"?(u.profileLikes||[]):(u.coverLikes||[])};
-  $("mediaImg").src=src;
-  var liked=currentMedia.likes.indexOf(auth.currentUser.email)!==-1;
-  $("mediaLikeBtn").textContent=(liked?"❤️ Liked":"🤍 Like")+" ("+currentMedia.likes.length+")";
-  $("mediaComments").classList.add("hidden"); loadMediaComments(); $("mediaModal").style.display="flex";
- });
-};
-
+db.collection("users").doc(email).get().then(function(d){var u=d.data(); var src=type==="profile"?u.profilePic:u.coverPic; if(!src) return alert("No photo yet"); currentMedia={type:type,email:email,likes:type==="profile"?(u.profileLikes||[]):(u.coverLikes||[])}; $("mediaImg").src=src; var liked=currentMedia.likes.indexOf(auth.currentUser.email)!==-1; $("mediaLikeBtn").textContent=(liked?"❤️ Liked":"🤍 Like")+" ("+currentMedia.likes.length+")"; $("mediaComments").classList.add("hidden"); loadMediaComments(); $("mediaModal").style.display="flex"; }); };
 window.likeMedia=function(){
- db.collection("users").doc(currentMedia.email).get().then(function(d){var u=d.data();
-  var field=currentMedia.type==="profile"?"profileLikes":"coverLikes";
-  var likes=u[field]||[]; var me=auth.currentUser.email;
-  if(likes.indexOf(me)!==-1) likes=likes.filter(function(e){return e!==me}); else likes.push(me);
-  var upd={}; upd[field]=likes;
-  return db.collection("users").doc(currentMedia.email).update(upd).then(function(){
-   currentMedia.likes=likes;
-   $("mediaLikeBtn").textContent=(likes.indexOf(me)!==-1?"❤️ Liked":"🤍 Like")+" ("+likes.length+")";
-  });
- });
-};
+db.collection("users").doc(currentMedia.email).get().then(function(d){var u=d.data(); var field=currentMedia.type==="profile"?"profileLikes":"coverLikes"; var likes=u[field]||[]; var me=auth.currentUser.email; if(likes.indexOf(me)!==-1) likes=likes.filter(function(e){return e!==me}); else likes.push(me); var upd={}; upd[field]=likes; return db.collection("users").doc(currentMedia.email).update(upd).then(function(){ currentMedia.likes=likes; $("mediaLikeBtn").textContent=(likes.indexOf(me)!==-1?"❤️ Liked":"🤍 Like")+" ("+likes.length+")"; }); }); };
 window.toggleMediaComments=function(){ $("mediaComments").classList.toggle("hidden"); };
-
-function loadMediaComments(){
- var key=currentMedia.type+"_"+currentMedia.email;
- db.collection("mediaComments").where("key","==",key).onSnapshot(function(snap){
-  var arr=[];snap.forEach(function(d){var c=d.data();c._id=d.id;arr.push(c);});
-  arr.sort(function(a,b){return getTime(a.createdAt)-getTime(b.createdAt);});
-  // FIXED #8 - PWEDE MAG DELETE NG COMMENT SA PHOTO NG FRIEND KUNG IKAW MAY-ARI NG COMMENT O MAY-ARI NG PHOTO
-  $("mediaCommentList").innerHTML=arr.map(function(c){
-   var canDel = (c.email===auth.currentUser.email || currentMedia.email===auth.currentUser.email);
-   return '<div class="comment"><b>'+c.username+':</b> '+c.text+' <span class="small">'+fmtDate(c.createdAt)+'</span>'+(canDel?' <span style="color:#ef4444;cursor:pointer" onclick="deleteMediaComment(\''+c._id+'\')">Delete</span>':"")+'</div>'
-  }).join("")||"No comments yet";
- });
-}
+function loadMediaComments(){ var key=currentMedia.type+"_"+currentMedia.email; db.collection("mediaComments").where("key","==",key).onSnapshot(function(snap){ var arr=[];snap.forEach(function(d){var c=d.data();c._id=d.id;arr.push(c);}); arr.sort(function(a,b){return getTime(a.createdAt)-getTime(b.createdAt);}); $("mediaCommentList").innerHTML=arr.map(function(c){ var canDel = (c.email===auth.currentUser.email || currentMedia.email===auth.currentUser.email); return '<div class="comment"><b>'+c.username+':</b> '+c.text+' <span class="small">'+fmtDate(c.createdAt)+'</span>'+(canDel?' <span style="color:#ef4444;cursor:pointer" onclick="deleteMediaComment(\''+c._id+'\')">Delete</span>':"")+'</div>' }).join("")||"No comments yet"; }); }
 window.deleteMediaComment=function(id){ if(!confirm("Delete this comment?"))return; db.collection("mediaComments").doc(id).delete(); };
 window.addMediaComment=function(){var t=$("mediaCommentInput").value.trim();if(!t) return; db.collection("mediaComments").add({key:currentMedia.type+"_"+currentMedia.email,text:t,email:auth.currentUser.email,username:myUser.username,createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){$("mediaCommentInput").value="";});};
-
 function updateBadge(id,count){var b=$(id); if(!b) return; if(count>0){b.textContent=count>99?"99+":count; b.style.display="flex";}else{b.style.display="none";}}
 function showToast(text,clickFn){var t=$("toast"); t.textContent=text; t.style.display="block"; t.onclick=function(){t.style.display="none"; if(clickFn) clickFn();}; setTimeout(function(){t.style.display="none";},4000);}
-
 function loadAll(){
- var q1=db.collection("friendRequests").where("from","==",auth.currentUser.email).where("status","==","accepted").get();
- var q2=db.collection("friendRequests").where("to","==",auth.currentUser.email).where("status","==","accepted").get();
- Promise.all([q1,q2]).then(function(res){
-  myFriends=[];res[0].forEach(function(d){myFriends.push(d.data().to)});res[1].forEach(function(d){myFriends.push(d.data().from)}); myFriends=[...new Set(myFriends)];
-  return db.collection("users").get().then(function(all){var users={};all.forEach(function(d){users[d.id]=d.data()});
-   $("friendList").innerHTML=myFriends.map(function(f){var u=users[f]||{};var nm=u.username||f.split("@")[0]; return '<div class="item"><div class="avatar" onclick="viewProfile(\''+f+'\')">'+(u.profilePic?'<img src="'+u.profilePic+'">':nm[0].toUpperCase())+'</div><div style="flex:1" onclick="viewProfile(\''+f+'\')"><b>'+nm+'</b><div class="small"><span class="dot '+(isOnline(u)?"online":"offline")+'"></span> '+(isOnline(u)?"Online":"Offline")+'</div></div><button onclick="unfriend(\''+f+'\',\''+nm+'\')" style="background:#ef4444">Unfriend</button></div>'}).join("")||"No friends";
-   // FIXED #3 - CHAT LIST MAY LAST MESSAGE + ONLINE DOT
-   $("chatList").innerHTML=myFriends.map(function(f){return '<div class="item" onclick="openChatByEmail(\''+f+'\')"><div class="avatar">'+(users[f]&&users[f].profilePic?'<img src="'+users[f].profilePic+'">':(users[f]&&users[f].username||f.split("@")[0])[0].toUpperCase())+'</div><div style="flex:1"><b>'+(users[f]&&users[f].username||f.split("@")[0])+'</b><div class="small"><span class="dot '+(isOnline(users[f])?"online":"offline")+'"></span> '+(isOnline(users[f])?"Online":"Offline")+'</div></div><span>Chat</span></div>'}).join("")||"Add friends first";
-   loadFeed(users);loadGroups();
-  });
- }).catch(function(e){});
-  }
+var q1=db.collection("friendRequests").where("from","==",auth.currentUser.email).where("status","==","accepted").get();
+var q2=db.collection("friendRequests").where("to","==",auth.currentUser.email).where("status","==","accepted").get();
+Promise.all([q1,q2]).then(function(res){ myFriends=[];res[0].forEach(function(d){myFriends.push(d.data().to)});res[1].forEach(function(d){myFriends.push(d.data().from)}); myFriends=[...new Set(myFriends)]; return db.collection("users").get().then(function(all){var users={};all.forEach(function(d){users[d.id]=d.data()}); $("friendList").innerHTML=myFriends.map(function(f){var u=users[f]||{};var nm=u.username||f.split("@")[0]; return '<div class="item"><div class="avatar" onclick="viewProfile(\''+f+'\')">'+(u.profilePic?'<img src="'+u.profilePic+'">':nm[0].toUpperCase())+'</div><div style="flex:1" onclick="viewProfile(\''+f+'\')"><b>'+nm+'</b><div class="small"><span class="dot '+(isOnline(u)?"online":"offline")+'"></span> '+(isOnline(u)?"Online":"Offline")+'</div></div><button onclick="unfriend(\''+f+'\',\''+nm+'\')" style="background:#ef4444">Unfriend</button></div>'}).join("")||"No friends"; $("chatList").innerHTML=myFriends.map(function(f){return '<div class="item" onclick="openChatByEmail(\''+f+'\')"><div class="avatar">'+(users[f]&&users[f].profilePic?'<img src="'+users[f].profilePic+'">':(users[f]&&users[f].username||f.split("@")[0])[0].toUpperCase())+'</div><div style="flex:1"><b>'+(users[f]&&users[f].username||f.split("@")[0])+'</b><div class="small"><span class="dot '+(isOnline(users[f])?"online":"offline")+'"></span> '+(isOnline(users[f])?"Online":"Offline")+'</div></div><span>Chat</span></div>'}).join("")||"Add friends first"; loadFeed(users);loadGroups(); }); }).catch(function(e){}); }
 window.openChatByEmail=function(email){db.collection("users").doc(email).get().then(function(d){var u=d.data();openChat(email,u.username);});};
-
-// FIXED #3 - MESSENGER STYLE CHAT + SEEN + REPLY
 function openChat(email,name){
- curChat=[auth.currentUser.email,email].sort().join("_");
- $("chatBox").classList.remove("hidden");
- $("chatTitle").innerHTML='Chat with '+name+' <button onclick="closeChat()" class="closeBtn">X</button>';
- if(unsub)unsub();
- unsub=db.collection("messages").where("chatId","==",curChat).onSnapshot(function(snap){
-  var box=$("msgs"); box.innerHTML=""; var arr=[]; snap.forEach(function(d){ var m=d.data(); m._id=d.id; arr.push(m); });
-  arr.sort(function(a,b){ return getTime(a.createdAt)-getTime(b.createdAt); });
-  if(arr.length===0){ box.innerHTML="<p style='text-align:center;color:#a78bfa;font-size:13px;padding:20px'>No messages yet. Be the first to chat with "+name+"!</p>"; return; }
-  arr.forEach(function(m){
-   var isMe=m.email===auth.currentUser.email;
-   var div=document.createElement("div"); div.className="bubble"+(isMe?" me":"");
-   var html="";
-   if(m.replyTo) html+="<div style='font-size:11px;opacity:.7;border-left:2px solid #fff;padding-left:6px;margin-bottom:4px'>Reply: "+m.replyTo+"</div>";
-   if(m.text)html+="<div>"+m.text+"</div>";
-   html+='<div class="time">'+fmtDate(m.createdAt)+' '+(isMe?(m.seen?"✓✓ Seen":"✓ Sent"):"")+'</div>';
-   if(isMe)html+='<button class="unsendBtn" onclick="unsendMsg(\'messages\',\''+m._id+'\')">Unsend</button>';
-   html+='<button class="unsendBtn" style="background:#7c3aed" onclick="replyChat(\''+m._id+'\',\''+(m.text||"").replace(/'/g,"")+'\')">Reply</button>';
-   div.innerHTML=html; box.appendChild(div);
-   if(!isMe && !m.seen) db.collection("messages").doc(m._id).update({seen:true});
-  });
-  box.scrollTop=box.scrollHeight;
- }, function(err){ $("msgs").innerHTML="<p style='color:#fda4af'>Error: "+err.message+"</p>"; });
+curChat=[auth.currentUser.email,email].sort().join("_");
+$("chatBox").classList.remove("hidden");
+$("chatTitle").innerHTML='Chat with '+name+' <button onclick="closeChat()" class="closeBtn">X</button>';
+if(unsub)unsub();
+unsub=db.collection("messages").where("chatId","==",curChat).onSnapshot(function(snap){
+var box=$("msgs"); box.innerHTML=""; var arr=[]; snap.forEach(function(d){ var m=d.data(); m._id=d.id; arr.push(m); });
+arr.sort(function(a,b){ return getTime(a.createdAt)-getTime(b.createdAt); });
+if(arr.length===0){ box.innerHTML="<p style='text-align:center;color:#a78bfa;font-size:13px;padding:20px'>No messages yet. Be the first to chat with "+name+"!</p>"; return; }
+arr.forEach(function(m){ var isMe=m.email===auth.currentUser.email; var div=document.createElement("div"); div.className="bubble"+(isMe?" me":""); var html=""; if(m.replyTo) html+="<div style='font-size:11px;opacity:.7;border-left:2px solid #fff;padding-left:6px;margin-bottom:4px'>Reply: "+m.replyTo+"</div>"; if(m.text)html+="<div>"+m.text+"</div>"; html+='<div class="time">'+fmtDate(m.createdAt)+' '+(isMe?(m.seen?"✓✓ Seen":"✓ Sent"):"")+'</div>'; if(isMe)html+='<button class="unsendBtn" onclick="unsendMsg(\'messages\',\''+m._id+'\')">Unsend</button>'; html+='<button class="unsendBtn" style="background:#7c3aed" onclick="replyChat(\''+m._id+'\',\''+(m.text||"").replace(/'/g,"")+'\')">Reply</button>'; div.innerHTML=html; box.appendChild(div); if(!isMe && !m.seen) db.collection("messages").doc(m._id).update({seen:true}); });
+box.scrollTop=box.scrollHeight;
+}, function(err){ $("msgs").innerHTML="<p style='color:#fda4af'>Error: "+err.message+"</p>"; });
 }
 var replyToText="";
 window.replyChat=function(id,text){ replyToText=text; $("chatInput").placeholder="Reply to: "+text.slice(0,20)+"..."; $("chatInput").focus(); };
 function closeChat(){ if(unsub)unsub(); unsub=null; curChat=null; replyToText=""; $("chatBox").classList.add("hidden"); $("msgs").innerHTML=""; }
-$("sendBtn").onclick=function(){
- var t=$("chatInput").value.trim(); if(!t) return; if(!curChat) return alert("Open Chat first!");
- db.collection("messages").add({chatId:curChat,text:t,email:auth.currentUser.email,username:myUser.username,seen:false,replyTo:replyToText||"",createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){ $("chatInput").value=""; $("chatInput").placeholder="Type..."; replyToText=""; });
-};
-
-// FIXED #4 - FORMAT 1k, 1M
+$("sendBtn").onclick=function(){ var t=$("chatInput").value.trim(); if(!t) return; if(!curChat) return alert("Open Chat first!"); db.collection("messages").add({chatId:curChat,text:t,email:auth.currentUser.email,username:myUser.username,seen:false,replyTo:replyToText||"",createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){ $("chatInput").value=""; $("chatInput").placeholder="Type..."; replyToText=""; }); };
 function fmtCount(n){ if(n>=1000000) return (n/1000000).toFixed(1).replace(".0","")+"M"; if(n>=1000) return (n/1000).toFixed(1).replace(".0","")+"k"; return ""+n; }
-
-// POST + LIKE + COMMENT
-$("postBtn").onclick=function(){
- var caption=$("caption").value.trim(); if(!caption) return alert("Write something first!");
- db.collection("posts").add({email:auth.currentUser.email,username:myUser.username,profilePic:myUser.profilePic||"",caption:caption,likes:[],commentCount:0,createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){ $("caption").value=""; alert("Posted!"); });
-};
-window.toggleLike=function(postId){
- var ref=db.collection("posts").doc(postId);
- ref.get().then(function(doc){
-  var data=doc.data(); var likes=data.likes||[]; var me=auth.currentUser.email;
-  // FIXED #4 - ONE TIME LIKE LANG, PAG NA-LIKE NA, UNLIKE NA
-  if(likes.indexOf(me)!==-1){ likes=likes.filter(function(e){return e!==me}); }else{ likes.push(me); }
-  return ref.update({likes:likes});
- });
-};
-window.deletePost=function(postId, ownerEmail){
- if(ownerEmail!==auth.currentUser.email) return alert("This is not your post!");
- if(!confirm("Delete your post?")) return;
- db.collection("posts").doc(postId).collection("comments").get().then(function(snap){ var batch=db.batch(); snap.forEach(function(d){ batch.delete(d.ref); }); return batch.commit(); }).then(function(){ return db.collection("posts").doc(postId).delete(); }).then(function(){ alert("Deleted!"); });
-};
-window.toggleComments=function(postId){
- var el=document.getElementById("comments-"+postId); if(!el) return;
- if(el.style.display==="none"){ el.style.display="block"; loadComments(postId); } else el.style.display="none";
-};
-function loadComments(postId){
- var box=document.getElementById("commentList-"+postId); if(!box) return;
- db.collection("posts").doc(postId).collection("comments").onSnapshot(function(snap){
-  var arr=[]; snap.forEach(function(d){ var c=d.data(); c._id=d.id; arr.push(c); });
-  arr.sort(function(a,b){ return getTime(a.createdAt)-getTime(b.createdAt); });
-  box.innerHTML=""; if(arr.length===0){ box.innerHTML="<p style='font-size:12px;color:#a78bfa'>No comments. Be the first to comment!</p>"; return; }
-  arr.forEach(function(c){
-   var div=document.createElement("div"); div.className="comment"+(c.replyTo?" reply","");
-   var replyHtml=c.replyTo? "<small style='color:#a78bfa'>Reply to "+c.replyTo+"</small><br>":"";
-   var postOwner = document.getElementById("postOwner-"+postId) ? document.getElementById("postOwner-"+postId).value : "";
-   div.innerHTML=replyHtml+"<b>"+(c.username||"Friend")+":</b> "+c.text+"<div class='small'>"+fmtDate(c.createdAt)+" - <span style='color:#8b5cf6;cursor:pointer' onclick=\"setReply('"+postId+"','"+c._id+"','"+c.username+"')\">Reply</span> - <span style='color:#ef4444;cursor:pointer' onclick=\"deleteComment('"+postId+"','"+c._id+"','"+c.email+"','"+postOwner+"')\">Delete</span></div>";
-   box.appendChild(div);
-  });
- });
-}
+$("postBtn").onclick=function(){ var caption=$("caption").value.trim(); if(!caption) return alert("Write something first!"); db.collection("posts").add({email:auth.currentUser.email,username:myUser.username,profilePic:myUser.profilePic||"",caption:caption,likes:[],commentCount:0,createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){ $("caption").value=""; alert("Posted!"); }); };
+window.toggleLike=function(postId){ var ref=db.collection("posts").doc(postId); ref.get().then(function(doc){ var data=doc.data(); var likes=data.likes||[]; var me=auth.currentUser.email; if(likes.indexOf(me)!==-1){ likes=likes.filter(function(e){return e!==me}); }else{ likes.push(me); } return ref.update({likes:likes}); }); };
+window.deletePost=function(postId, ownerEmail){ if(ownerEmail!==auth.currentUser.email) return alert("This is not your post!"); if(!confirm("Delete your post?")) return; db.collection("posts").doc(postId).collection("comments").get().then(function(snap){ var batch=db.batch(); snap.forEach(function(d){ batch.delete(d.ref); }); return batch.commit(); }).then(function(){ return db.collection("posts").doc(postId).delete(); }).then(function(){ alert("Deleted!"); }); };
+window.toggleComments=function(postId){ var el=document.getElementById("comments-"+postId); if(!el) return; if(el.style.display==="none"){ el.style.display="block"; loadComments(postId); } else el.style.display="none"; };
+function loadComments(postId){ var box=document.getElementById("commentList-"+postId); if(!box) return; db.collection("posts").doc(postId).collection("comments").onSnapshot(function(snap){ var arr=[]; snap.forEach(function(d){ var c=d.data(); c._id=d.id; arr.push(c); }); arr.sort(function(a,b){ return getTime(a.createdAt)-getTime(b.createdAt); }); box.innerHTML=""; if(arr.length===0){ box.innerHTML="<p style='font-size:12px;color:#a78bfa'>No comments. Be the first to comment!</p>"; return; } arr.forEach(function(c){ var div=document.createElement("div"); div.className="comment"+(c.replyTo?" reply":""); var replyHtml=c.replyTo? "<small style='color:#a78bfa'>Reply to "+c.replyTo+"</small><br>":""; var postOwner = document.getElementById("postOwner-"+postId) ? document.getElementById("postOwner-"+postId).value : ""; div.innerHTML=replyHtml+"<b>"+(c.username||"Friend")+":</b> "+c.text+"<div class='small'>"+fmtDate(c.createdAt)+" - <span style='color:#8b5cf6;cursor:pointer' onclick=\"setReply('"+postId+"','"+c._id+"','"+c.username+"')\">Reply</span> - <span style='color:#ef4444;cursor:pointer' onclick=\"deleteComment('"+postId+"','"+c._id+"','"+c.email+"','"+postOwner+"')\">Delete</span></div>"; box.appendChild(div); }); }); }
 window.setReply=function(postId, commentId, username){ var input=document.getElementById("commentInput-"+postId); var hidden=document.getElementById("replyTo-"+postId); if(input && hidden){ hidden.value=username; input.placeholder="Reply to "+username+"..."; input.focus(); document.getElementById("replyLabel-"+postId).textContent="Replying to "+username+" - press Cancel Reply to cancel"; document.getElementById("replyLabel-"+postId).style.display="block"; } };
 window.cancelReply=function(postId){ document.getElementById("replyTo-"+postId).value=""; document.getElementById("commentInput-"+postId).placeholder="Write a comment..."; document.getElementById("replyLabel-"+postId).style.display="none"; };
 window.deleteComment=function(postId, commentId, commentOwner, postOwner){ var me=auth.currentUser.email; if(me!==commentOwner && me!==postOwner) return alert("This is not your comment!"); if(!confirm("Delete this comment?")) return; db.collection("posts").doc(postId).collection("comments").doc(commentId).delete().then(function(){ db.collection("posts").doc(postId).update({commentCount:firebase.firestore.FieldValue.increment(-1)}); }); };
 window.addComment=function(postId){ var input=document.getElementById("commentInput-"+postId); var replyTo=document.getElementById("replyTo-"+postId).value||""; var text=input.value.trim(); if(!text) return; db.collection("posts").doc(postId).collection("comments").add({text:text,email:auth.currentUser.email,username:myUser.username,replyTo:replyTo,createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){ input.value=""; cancelReply(postId); db.collection("posts").doc(postId).update({commentCount:firebase.firestore.FieldValue.increment(1)}); }); };
-
 function loadFeed(users){
- db.collection("posts").onSnapshot(function(snap){
-  var allowed=myFriends.concat([auth.currentUser.email]);
-  var list=$("feedList"); list.innerHTML=""; var arr=[]; snap.forEach(function(d){ var p=d.data(); p._id=d.id; arr.push(p); });
-  arr.sort(function(a,b){ return getTime(b.createdAt)-getTime(a.createdAt); });
-  if(arr.length===0){ list.innerHTML="<div class='card'>No posts. Be the first to post!</div>"; return; }
-  var found=false;
-  arr.forEach(function(p){
-   if(allowed.indexOf(p.email)===-1) return; found=true;
-   var isMe=p.email===auth.currentUser.email;
-   var likes=p.likes||[]; var isLiked=likes.indexOf(auth.currentUser.email)!==-1;
-   var dateStr=fmtDate(p.createdAt);
-   var div=document.createElement("div"); div.className="card";
-   div.innerHTML=
-    '<div style="display:flex;gap:10px;align-items:center" onclick="viewProfile(\''+p.email+'\')"><div class="avatar" style="width:36px;height:36px;font-size:14px">'+(p.profilePic?'<img src="'+p.profilePic+'">':(p.username||"F")[0].toUpperCase())+'</div><div><b>'+(p.username||"Friend")+'</b><div class="small">'+dateStr+' - Friends only</div></div></div>'+
-    '<p style="margin:10px 0;white-space:pre-wrap">'+(p.caption||"")+'</p>'+
-    // FIXED #4 - HEART + 1k FORMAT
-    '<div style="margin-top:8px">'+
-    '<button class="feedBtn '+(isLiked?"liked":"")+'" onclick="toggleLike(\''+p._id+'\')">'+(isLiked?"❤️ ":"🤍 ")+fmtCount(likes.length)+'</button>'+
-    '<button class="feedBtn" onclick="toggleComments(\''+p._id+'\')">💬 Comment ('+fmtCount(p.commentCount||0)+')</button>'+
-    '<input type="hidden" id="postOwner-'+p._id+'" value="'+p.email+'">'+
-    (isMe?'<button class="feedBtn del" onclick="deletePost(\''+p._id+'\',\''+p.email+'\')">Delete</button>':"")+
-    '</div>'+
-    '<div id="comments-'+p._id+'" class="commentBox" style="display:none">'+
-    '<div id="replyLabel-'+p._id+'" style="display:none;font-size:12px;color:#a78bfa;margin-bottom:6px"></div>'+
-    '<input type="hidden" id="replyTo-'+p._id+'" value="">'+
-    '<div id="commentList-'+p._id+'"></div>'+
-    '<div style="display:flex;gap:6px;margin-top:8px"><input id="commentInput-'+p._id+'" placeholder="Write a comment..." style="margin:0"><button class="feedBtn" style="background:#8b5cf6;white-space:nowrap" onclick="addComment(\''+p._id+'\')">Send</button></div>'+
-    '<button class="feedBtn" style="margin-top:6px" onclick="cancelReply(\''+p._id+'\')">Cancel Reply</button>'+
-    '</div>';
-   list.appendChild(div);
-  });
-  if(!found) list.innerHTML="<div class='card'>No posts from friends. Be the first to post!</div>";
- });
-}
-
-// GC - NASA CHATS NA, HINDI NA HIWALAY NA TAB
-$("createGroupBtn").onclick=function(){
- var name=$("groupName").value.trim(); if(!name) return alert("Group Name first!");
- var names=$("groupMembers").value.split(",").map(function(s){return s.trim()}).filter(Boolean);
- var members=[auth.currentUser.email];
- var promises=names.map(function(n){return findUser(n).then(function(u){if(u)members.push(u.email)});});
- Promise.all(promises).then(function(){return db.collection("groups").add({name:name,members:members,createdBy:auth.currentUser.email,createdAt:firebase.firestore.FieldValue.serverTimestamp()});}).then(function(){$("groupName").value=""; $("groupMembers").value=""; alert("Group created!"); loadGroups(); showTab("pChat");});
-};
-function loadGroups(){
- db.collection("groups").where("members","array-contains",auth.currentUser.email).onSnapshot(function(snap){
-  $("groupList").innerHTML=""; snap.forEach(function(d){var g=d.data();var div=document.createElement("div");div.className="item";div.innerHTML='<b style="flex:1">'+g.name+' <span class="small">('+(g.members||[]).length+' members)</span></b><button type="button" onclick="openGroup(\''+d.id+'\',\''+g.name.replace(/'/g,"\\'")+'\')">Open</button>';$("groupList").appendChild(div)});
-  if(snap.empty)$("groupList").innerHTML="No groups";
- });
-  }
-window.openGroup=function(id,name){
- curGroup=id; showTab("pGroupCreate"); $("groupBox").classList.remove("hidden");
- $("groupTitle").innerHTML=name+' <button onclick="closeGroup()" class="closeBtn">X</button>';
- db.collection("groups").doc(id).get().then(function(d){ curGroupData=d.data(); curGroupData.id=id; renderGroupMembers(); });
- if(unsubG)unsubG();
- unsubG=db.collection("groupMessages").where("groupId","==",id).onSnapshot(function(snap){
-  var box=$("gMsgs");box.innerHTML="";var arr=[];snap.forEach(function(d){var m=d.data();m._id=d.id;arr.push(m);});
-  arr.sort(function(a,b){return getTime(a.createdAt)-getTime(b.createdAt);});
-  if(arr.length===0){box.innerHTML="<p style='text-align:center;color:#a78bfa;font-size:13px;padding:20px'>No messages yet.</p>";return;}
-  arr.forEach(function(m){var isMe=m.email===auth.currentUser.email;var div=document.createElement("div");div.className="bubble"+(isMe?" me":""); var html="<b>"+(isMe?"You: ":(m.username||"Friend")+": ")+"</b>";if(m.text)html+="<div>"+m.text+"</div>";html+='<div class="small">'+fmtDate(m.createdAt)+'</div>'; if(isMe)html+='<button class="unsendBtn" onclick="unsendMsg(\'groupMessages\',\''+m._id+'\')">Unsend</button>'; div.innerHTML=html;box.appendChild(div)});box.scrollTop=box.scrollHeight;
- });
-};
-function renderGroupMembers(){
- if(!curGroupData) return; var me=auth.currentUser.email; var isAdmin=curGroupData.createdBy===me; var members=curGroupData.members||[];
- db.collection("users").get().then(function(all){var map={};all.forEach(function(d){map[d.id]=d.data();});
-  $("groupMembersBox").innerHTML="<b>Members ("+members.length+")</b><br>"+members.map(function(m){var u=map[m]||{}; return '<div class="item"><b onclick="viewProfile(\''+m+'\')" style="flex:1">'+(u.username||m.split("@")[0])+'</b>'+(m===curGroupData.createdBy?'<small>Admin</small>':"")+(isAdmin&&m!==me?'<button onclick="removeGroupMember(\''+m+'\')" style="background:#ef4444">Remove</button>':"")+'</div>';}).join("");
-  if(isAdmin){ $("groupAdminBox").innerHTML='<input id="addMemberInput" placeholder="Username to add"><button class="btn" onclick="addGroupMember()">Add Member</button><input id="renameGroupInput" placeholder="New Group Name" value="'+curGroupData.name+'"><button class="btn btn2" onclick="renameGroup()">Rename Group</button><button class="btn" style="background:#ef4444" onclick="deleteGroup()">Delete Group</button>'; }
-  else { $("groupAdminBox").innerHTML='<button class="btn btn2" style="background:#ef4444" onclick="leaveGroup()">Leave Group</button>'; }
- });
-}
+db.collection("posts").onSnapshot(function(snap){
+var allowed=myFriends.concat([auth.currentUser.email]); var list=$("feedList"); list.innerHTML=""; var arr=[]; snap.forEach(function(d){ var p=d.data(); p._id=d.id; arr.push(p); });
+arr.sort(function(a,b){ return getTime(b.createdAt)-getTime(a.createdAt); });
+if(arr.length===0){ list.innerHTML="<div class='card'>No posts. Be the first to post!</div>"; return; }
+var found=false;
+arr.forEach(function(p){ if(allowed.indexOf(p.email)===-1) return; found=true; var isMe=p.email===auth.currentUser.email; var likes=p.likes||[]; var isLiked=likes.indexOf(auth.currentUser.email)!==-1; var dateStr=fmtDate(p.createdAt); var div=document.createElement("div"); div.className="card"; div.innerHTML= '<div style="display:flex;gap:10px;align-items:center" onclick="viewProfile(\''+p.email+'\')"><div class="avatar" style="width:36px;height:36px;font-size:14px">'+(p.profilePic?'<img src="'+p.profilePic+'">':(p.username||"F")[0].toUpperCase())+'</div><div><b>'+(p.username||"Friend")+'</b><div class="small">'+dateStr+' - Friends only</div></div></div>'+ '<p style="margin:10px 0;white-space:pre-wrap">'+(p.caption||"")+'</p>'+ '<div style="margin-top:8px">'+ '<button class="feedBtn '+(isLiked?"liked":"")+'" onclick="toggleLike(\''+p._id+'\')">'+(isLiked?"❤️ ":"🤍 ")+fmtCount(likes.length)+'</button>'+ '<button class="feedBtn" onclick="toggleComments(\''+p._id+'\')">💬 Comment ('+fmtCount(p.commentCount||0)+')</button>'+ '<input type="hidden" id="postOwner-'+p._id+'" value="'+p.email+'">'+ (isMe?'<button class="feedBtn del" onclick="deletePost(\''+p._id+'\',\''+p.email+'\')">Delete</button>':"")+ '</div>'+ '<div id="comments-'+p._id+'" class="commentBox" style="display:none">'+ '<div id="replyLabel-'+p._id+'" style="display:none;font-size:12px;color:#a78bfa;margin-bottom:6px"></div>'+ '<input type="hidden" id="replyTo-'+p._id+'" value="">'+ '<div id="commentList-'+p._id+'"></div>'+ '<div style="display:flex;gap:6px;margin-top:8px"><input id="commentInput-'+p._id+'" placeholder="Write a comment..." style="margin:0"><button class="feedBtn" style="background:#8b5cf6;white-space:nowrap" onclick="addComment(\''+p._id+'\')">Send</button></div>'+ '<button class="feedBtn" style="margin-top:6px" onclick="cancelReply(\''+p._id+'\')">Cancel Reply</button>'+ '</div>';
+list.appendChild(div); });
+if(!found) list.innerHTML="<div class='card'>No posts from friends. Be the first to post!</div>";
+}); }
+function loadGroups(){ db.collection("groups").where("members","array-contains",auth.currentUser.email).onSnapshot(function(snap){ $("groupList").innerHTML=""; snap.forEach(function(d){var g=d.data();var div=document.createElement("div");div.className="item";div.innerHTML='<b style="flex:1">'+g.name+' <span class="small">('+(g.members||[]).length+' members)</span></b><button type="button" onclick="openGroup(\''+d.id+'\',\''+g.name.replace(/'/g,"\\'")+'\')">Open</button>';$("groupList").appendChild(div)}); if(snap.empty)$("groupList").innerHTML="No groups"; }); }
+window.openGroup=function(id,name){ curGroup=id; showTab("pGroupCreate"); $("groupBox").classList.remove("hidden"); $("groupTitle").innerHTML=name+' <button onclick="closeGroup()" class="closeBtn">X</button>'; db.collection("groups").doc(id).get().then(function(d){ curGroupData=d.data(); curGroupData.id=id; renderGroupMembers(); }); if(unsubG)unsubG(); unsubG=db.collection("groupMessages").where("groupId","==",id).onSnapshot(function(snap){ var box=$("gMsgs");box.innerHTML="";var arr=[];snap.forEach(function(d){var m=d.data();m._id=d.id;arr.push(m);}); arr.sort(function(a,b){return getTime(a.createdAt)-getTime(b.createdAt);}); if(arr.length===0){box.innerHTML="<p style='text-align:center;color:#a78bfa;font-size:13px;padding:20px'>No messages yet.</p>";return;} arr.forEach(function(m){var isMe=m.email===auth.currentUser.email;var div=document.createElement("div");div.className="bubble"+(isMe?" me":""); var html="<b>"+(isMe?"You: ":(m.username||"Friend")+": ")+"</b>";if(m.text)html+="<div>"+m.text+"</div>";html+='<div class="small">'+fmtDate(m.createdAt)+'</div>'; if(isMe)html+='<button class="unsendBtn" onclick="unsendMsg(\'groupMessages\',\''+m._id+'\')">Unsend</button>'; div.innerHTML=html;box.appendChild(div)});box.scrollTop=box.scrollHeight; }); };
+function renderGroupMembers(){ if(!curGroupData) return; var me=auth.currentUser.email; var isAdmin=curGroupData.createdBy===me; var members=curGroupData.members||[]; db.collection("users").get().then(function(all){var map={};all.forEach(function(d){map[d.id]=d.data();}); $("groupMembersBox").innerHTML="<b>Members ("+members.length+")</b><br>"+members.map(function(m){var u=map[m]||{}; return '<div class="item"><b onclick="viewProfile(\''+m+'\')" style="flex:1">'+(u.username||m.split("@")[0])+'</b>'+(m===curGroupData.createdBy?'<small>Admin</small>':"")+(isAdmin&&m!==me?'<button onclick="removeGroupMember(\''+m+'\')" style="background:#ef4444">Remove</button>':"")+'</div>';}).join(""); if(isAdmin){ $("groupAdminBox").innerHTML='<input id="addMemberInput" placeholder="Username to add"><button class="btn" onclick="addGroupMember()">Add Member</button><input id="renameGroupInput" placeholder="New Group Name" value="'+curGroupData.name+'"><button class="btn btn2" onclick="renameGroup()">Rename Group</button><button class="btn" style="background:#ef4444" onclick="deleteGroup()">Delete Group</button>'; } else { $("groupAdminBox").innerHTML='<button class="btn btn2" style="background:#ef4444" onclick="leaveGroup()">Leave Group</button>'; } }); }
 window.addGroupMember=function(){ var name=$("addMemberInput").value.trim(); if(!name) return; findUser(name).then(function(u){ if(!u) return alert("User not found"); if(curGroupData.members.indexOf(u.email)!==-1) return alert("Already a member"); var newMembers=curGroupData.members.concat([u.email]); db.collection("groups").doc(curGroupData.id).update({members:newMembers}).then(function(){ curGroupData.members=newMembers; renderGroupMembers(); alert("Member added!"); }); });};
 window.removeGroupMember=function(email){ if(!confirm("Remove this member?")) return; var newMembers=curGroupData.members.filter(function(m){return m!==email}); db.collection("groups").doc(curGroupData.id).update({members:newMembers}).then(function(){ curGroupData.members=newMembers; renderGroupMembers(); });};
 window.renameGroup=function(){ var n=$("renameGroupInput").value.trim(); if(!n) return; db.collection("groups").doc(curGroupData.id).update({name:n}).then(function(){curGroupData.name=n; $("groupTitle").innerHTML=n+' <button onclick="closeGroup()" class="closeBtn">X</button>'; alert("Renamed!"); loadGroups();});};
@@ -420,60 +232,18 @@ window.deleteGroup=function(){ if(!confirm("Delete this group? This cannot be un
 window.leaveGroup=function(){ if(!confirm("Leave this group?")) return; var newMembers=curGroupData.members.filter(function(m){return m!==auth.currentUser.email}); db.collection("groups").doc(curGroupData.id).update({members:newMembers}).then(function(){closeGroup(); loadGroups();});};
 function closeGroup(){ if(unsubG)unsubG(); unsubG=null; curGroup=null; curGroupData=null; $("groupBox").classList.add("hidden"); $("gMsgs").innerHTML=""; }
 $("gSendBtn").onclick=function(){ var t=$("gInput").value.trim(); if(!t) return; if(!curGroup) return; db.collection("groupMessages").add({groupId:curGroup,text:t,email:auth.currentUser.email,username:myUser.username,createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){ $("gInput").value=""; }); };
-
-// FIXED #9 + #15 - UNREAD + TOAST + TUNOG + VIBRATE KAHIT NAKA-BACKGROUND
 function listenUnread(){
- db.collection("messages").where("email","!=","").onSnapshot(function(snap){
-  var unread=0; snap.forEach(function(d){var m=d.data(); if(m.email!==auth.currentUser.email && !m.seen && m.chatId && m.chatId.indexOf(auth.currentUser.email)!==-1) unread++;});
-  updateBadge("badgeChat",unread);
- });
- db.collection("friendRequests").where("to","==",auth.currentUser.email).where("status","==","pending").onSnapshot(function(snap){ updateBadge("badgeFriend",snap.size); });
-
- db.collection("messages").onSnapshot(function(snap){
-  snap.docChanges().forEach(function(ch){
-   if(ch.type==="added"){
-    var m=ch.doc.data();
-    if(m.email!==auth.currentUser.email && m.chatId && m.chatId.indexOf(auth.currentUser.email)!==-1 && !m.seen){
-     // TUNOG + VIBRATE
-     playMsgSound();
-     try{ if(navigator.vibrate) navigator.vibrate([200,100,200]); }catch(e){}
-     // NOTIFICATION KAHIT NAKA-BACKGROUND
-     if(document.hidden && Notification.permission==="granted"){
-      try{ new Notification(m.username, {body:(m.text||"").slice(0,80), icon:"https://cdn-icons-png.flaticon.com/512/733/733585.png"}); }catch(e){}
-     }
-     showToast(m.username+": "+(m.text||"").slice(0,40), function(){ showTab("pChat"); openChatByEmail(m.email); });
-    }
-   }
-  });
- });
-
- // GROUP MESSAGES TOAST + SOUND
- db.collection("groupMessages").onSnapshot(function(snap){
-  snap.docChanges().forEach(function(ch){
-   if(ch.type==="added"){ var m=ch.doc.data(); if(m.email!==auth.currentUser.email){ playMsgSound(); showToast("Group: "+m.username+": "+(m.text||"").slice(0,40), function(){ showTab("pChat"); }); } }
-  });
- });
+db.collection("messages").where("email","!=","").onSnapshot(function(snap){ var unread=0; snap.forEach(function(d){var m=d.data(); if(m.email!==auth.currentUser.email && !m.seen && m.chatId && m.chatId.indexOf(auth.currentUser.email)!==-1) unread++;}); updateBadge("badgeChat",unread); });
+db.collection("friendRequests").where("to","==",auth.currentUser.email).where("status","==","pending").onSnapshot(function(snap){ updateBadge("badgeFriend",snap.size); });
+db.collection("messages").onSnapshot(function(snap){ snap.docChanges().forEach(function(ch){ if(ch.type==="added"){ var m=ch.doc.data(); if(m.email!==auth.currentUser.email && m.chatId && m.chatId.indexOf(auth.currentUser.email)!==-1 && !m.seen){ playMsgSound(); try{ if(navigator.vibrate) navigator.vibrate([200,100,200]); }catch(e){} if(document.hidden && Notification.permission==="granted"){ try{ new Notification(m.username, {body:(m.text||"").slice(0,80), icon:"https://cdn-icons-png.flaticon.com/512/733/733585.png"}); }catch(e){} } showToast(m.username+": "+(m.text||"").slice(0,40), function(){ showTab("pChat"); openChatByEmail(m.email); }); } } }); });
+db.collection("groupMessages").onSnapshot(function(snap){ snap.docChanges().forEach(function(ch){ if(ch.type==="added"){ var m=ch.doc.data(); if(m.email!==auth.currentUser.email){ playMsgSound(); showToast("Group: "+m.username+": "+(m.text||"").slice(0,40), function(){ showTab("pChat"); }); } } }); });
 }
-
-// FIXED #15 - ENABLE NOTIFICATIONS BUTTON
-window.enableNotifications=function(){
- if(!("Notification" in window)) return alert("Hindi supported ng browser mo!");
- Notification.requestPermission().then(function(p){
-  if(p==="granted"){ alert("Notifications ON! Makaka-receive ka na kahit naka-background!"); if(messaging){ messaging.getToken({vapidKey:"YOUR_VAPID_KEY"}).then(function(t){ if(t) db.collection("users").doc(auth.currentUser.email).update({fcmToken:t}); }).catch(function(){}); } }
-  else alert("Kailangan mo i-Allow ang Notifications!");
- });
-};  
-// CALLS
+window.enableNotifications=function(){ if(!("Notification" in window)) return alert("Hindi supported ng browser mo!"); Notification.requestPermission().then(function(p){ if(p==="granted"){ alert("Notifications ON! Makaka-receive ka na kahit naka-background!"); if(messaging){ messaging.getToken({vapidKey:"YOUR_VAPID_KEY"}).then(function(t){ if(t) db.collection("users").doc(auth.currentUser.email).update({fcmToken:t}); }).catch(function(){}); } } else alert("Kailangan mo i-Allow ang Notifications!"); }); };
 $("videoBtn").onclick=function(){startCall(true)};$("audioBtn").onclick=function(){startCall(false)};
 function startCall(video){
- if(callInProgress) return alert("You already have a call!");
- var n=$("callUser").value.trim(); if(!n) return $("callMsg").textContent="Enter username first!";
- findUser(n).then(function(t){
-  if(!t) return $("callMsg").textContent="Username not found";
-  if(myFriends.indexOf(t.email)===-1) return $("callMsg").textContent="Add as friend first";
-  callInProgress=true; $("callMsg").textContent="Calling "+n+"... Please wait...";
-  return db.collection("calls").add({from:auth.currentUser.email,fromName:myUser.username,to:t.email,toName:t.username,video:video,status:"ringing",createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(d){ curCall=d.id;$("callBox").style.display="block";$("callStatus").textContent="Calling "+n+"...";setupCall(d.id,true,video); });
- });
+if(callInProgress) return alert("You already have a call!");
+var n=$("callUser").value.trim(); if(!n) return $("callMsg").textContent="Enter username first!";
+findUser(n).then(function(t){ if(!t) return $("callMsg").textContent="Username not found"; if(myFriends.indexOf(t.email)===-1) return $("callMsg").textContent="Add as friend first"; callInProgress=true; $("callMsg").textContent="Calling "+n+"... Please wait..."; return db.collection("calls").add({from:auth.currentUser.email,fromName:myUser.username,to:t.email,toName:t.username,video:video,status:"ringing",createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(d){ curCall=d.id;$("callBox").style.display="block";$("callStatus").textContent="Calling "+n+"...";setupCall(d.id,true,video); }); });
 }
 var ringAudio=null;var ringInterval=null;var isRinging=false;
 function unlockAudio(){try{var ctx=new (window.AudioContext||window.webkitAudioContext)();ctx.resume();}catch(e){}}
@@ -481,106 +251,71 @@ document.addEventListener('click',unlockAudio,{once:true});
 function playRingtone(){if(isRinging)return;isRinging=true;try{if(navigator.vibrate)navigator.vibrate([500,300,500,300,500]);}catch(e){}try{var ctx=new (window.AudioContext||window.webkitAudioContext)();ctx.resume();ringInterval=setInterval(function(){var o=ctx.createOscillator();var g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=880;g.gain.value=0.15;o.start();o.stop(ctx.currentTime+0.5);setTimeout(function(){var o2=ctx.createOscillator();var g2=ctx.createGain();o2.connect(g2);g2.connect(ctx.destination);o2.frequency.value=660;g2.gain.value=0.15;o2.start();o2.stop(ctx.currentTime+0.5);},600);if(navigator.vibrate)navigator.vibrate([500,300,500]);},1500);ringAudio=ctx;}catch(e){}}
 function stopRingtone(){isRinging=false;if(ringInterval)clearInterval(ringInterval);if(ringAudio)try{ringAudio.close()}catch(e){}if(navigator.vibrate)navigator.vibrate(0);var ov=document.getElementById("incomingOverlay");if(ov)ov.style.display="none";var ov2=document.getElementById("callOverlay");if(ov2)ov2.style.display="none";}
 function showIncomingOverlay(callId,fromName,video){
- showTab("pCall");playRingtone(); var ov=document.getElementById("incomingOverlay");
- if(!ov){ov=document.createElement("div");ov.id="incomingOverlay";ov.style.cssText="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.95);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;text-align:center";document.body.appendChild(ov);}
- ov.style.display="flex"; ov.innerHTML='<div style="font-size:60px">📞</div><h2>Someone is Calling!</h2><h1>'+fromName+'</h1><p>'+(video?"Video Call":"Audio Call")+'</p><button onclick="answerCall(\''+callId+'\','+video+')" style="width:100%;padding:16px;background:#22c55e;border:none;border-radius:14px;color:#fff;font-weight:900;font-size:18px">ANSWER</button><button onclick="declineCall(\''+callId+'\')" style="width:100%;padding:16px;background:#ef4444;border:none;border-radius:14px;color:#fff;font-weight:900;font-size:18px">DECLINE</button>';
+showTab("pCall");playRingtone();
+var ov=document.getElementById("incomingOverlay");
+if(!ov){ov=document.createElement("div");ov.id="incomingOverlay";ov.style.cssText="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.95);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;text-align:center";document.body.appendChild(ov);}
+ov.style.display="flex";
+ov.innerHTML='<div style="font-size:60px">📞</div><h2>Someone is Calling!</h2><h1>'+fromName+'</h1><p>'+(video?"Video Call":"Audio Call")+'</p><button onclick="answerCall(\''+callId+'\','+video+')" style="width:100%;padding:16px;background:#22c55e;border:none;border-radius:14px;color:#fff;font-weight:900;font-size:18px">ANSWER</button><button onclick="declineCall(\''+callId+'\')" style="width:100%;padding:16px;background:#ef4444;border:none;border-radius:14px;color:#fff;font-weight:900;font-size:18px">DECLINE</button>';
 }
 function listenCalls(){
- db.collection("calls").where("to","==",auth.currentUser.email).where("status","==","ringing").onSnapshot(function(snap){
-  if(snap.empty){$("incomingList").innerHTML="No calls";stopRingtone();return}
-  snap.forEach(function(d){var c=d.data();showIncomingOverlay(d.id,c.fromName,c.video);$("incomingList").innerHTML="";var div=document.createElement("div");div.className="item";div.innerHTML='<b>'+c.fromName+'</b><small>'+(c.video?"Video":"Audio")+'</small><button type="button" onclick="answerCall(\''+d.id+'\','+c.video+')">Answer</button><button type="button" onclick="declineCall(\''+d.id+'\')">Decline</button>';$("incomingList").appendChild(div);})
- });
+db.collection("calls").where("to","==",auth.currentUser.email).where("status","==","ringing").onSnapshot(function(snap){
+if(snap.empty){$("incomingList").innerHTML="No calls";stopRingtone();return}
+snap.forEach(function(d){var c=d.data();showIncomingOverlay(d.id,c.fromName,c.video);$("incomingList").innerHTML="";var div=document.createElement("div");div.className="item";div.innerHTML='<b>'+c.fromName+'</b><small>'+(c.video?"Video":"Audio")+'</small><button type="button" onclick="answerCall(\''+d.id+'\','+c.video+')">Answer</button><button type="button" onclick="declineCall(\''+d.id+'\')">Decline</button>';$("incomingList").appendChild(div);})
+});
 }
 window.answerCall=function(id,video){stopRingtone();curCall=id;callInProgress=true;db.collection("calls").doc(id).update({status:"accepted"}).then(function(){$("callBox").style.display="block";$("callStatus").textContent="Connected";setupCall(id,false,video);});};
 window.declineCall=function(id){stopRingtone();callInProgress=false;db.collection("calls").doc(id).update({status:"declined"});};
 function setupCall(id,isCaller,video){
- $("callStatus").textContent="Connecting... Please allow Camera / Mic";
- navigator.mediaDevices.getUserMedia({video:video?{width:{ideal:640,max:640},height:{ideal:360,max:360},frameRate:{ideal:15,max:20},facingMode:usingFront?"user":"environment"}:false,audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(function(stream){
-  localS=stream;$("localV").srcObject=localS;if(!video)$("localV").style.display="none";else $("localV").style.display="block";
-  pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
-  localS.getTracks().forEach(function(t){pc.addTrack(t,localS)});
-  pc.getSenders().forEach(function(s){ if(s.track && s.track.kind==="video"){ var p=s.getParameters(); if(!p.encodings) p.encodings=[{}]; p.encodings[0].maxBitrate=350000; p.encodings[0].maxFramerate=15; s.setParameters(p); } if(s.track && s.track.kind==="audio"){ var p2=s.getParameters(); if(!p2.encodings) p2.encodings=[{}]; p2.encodings[0].maxBitrate=32000; s.setParameters(p2); }});
-  pc.ontrack=function(e){$("remoteV").srcObject=e.streams[0];$("callStatus").textContent="Connected";};
-  var ref=db.collection("calls").doc(id);
-  pc.onicecandidate=function(e){if(e.candidate)db.collection("calls").doc(id).collection("candidates").add({candidate:e.candidate.toJSON(),from:auth.currentUser.email})};
-  db.collection("calls").doc(id).collection("candidates").onSnapshot(function(s){s.docChanges().forEach(function(ch){if(ch.type=="added"){var d=ch.doc.data();if(d.from!==auth.currentUser.email)pc.addIceCandidate(new RTCIceCandidate(d.candidate))}})});
-  if(isCaller){return pc.createOffer().then(function(o){return pc.setLocalDescription(o).then(function(){return ref.update({offer:{type:o.type,sdp:o.sdp}});});}).then(function(){ref.onSnapshot(function(s){var d=s.data();if(d&&d.answer&&!pc.currentRemoteDescription)pc.setRemoteDescription(new RTCSessionDescription(d.answer))})});}
-  else{ref.onSnapshot(function(s){var d=s.data();if(d&&d.offer&&!pc.currentRemoteDescription){pc.setRemoteDescription(new RTCSessionDescription(d.offer)).then(function(){return pc.createAnswer()}).then(function(a){return pc.setLocalDescription(a).then(function(){return ref.update({answer:{type:a.type,sdp:a.sdp}});});});}});}
- }).catch(function(e){callInProgress=false;alert("Need camera/mic permission: "+e.message)});
+$("callStatus").textContent="Connecting... Please allow Camera / Mic";
+navigator.mediaDevices.getUserMedia({video:video?{width:{ideal:640,max:640},height:{ideal:360,max:360},frameRate:{ideal:15,max:20},facingMode:usingFront?"user":"environment"}:false,audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(function(stream){
+localS=stream;$("localV").srcObject=localS;if(!video)$("localV").style.display="none";else $("localV").style.display="block";
+pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
+localS.getTracks().forEach(function(t){pc.addTrack(t,localS)});
+pc.getSenders().forEach(function(s){ if(s.track && s.track.kind==="video"){ var p=s.getParameters(); if(!p.encodings) p.encodings=[{}]; p.encodings[0].maxBitrate=350000; p.encodings[0].maxFramerate=15; s.setParameters(p); } if(s.track && s.track.kind==="audio"){ var p2=s.getParameters(); if(!p2.encodings) p2.encodings=[{}]; p2.encodings[0].maxBitrate=32000; s.setParameters(p2); }});
+pc.ontrack=function(e){$("remoteV").srcObject=e.streams[0];$("callStatus").textContent="Connected";};
+var ref=db.collection("calls").doc(id);
+pc.onicecandidate=function(e){if(e.candidate)db.collection("calls").doc(id).collection("candidates").add({candidate:e.candidate.toJSON(),from:auth.currentUser.email})};
+db.collection("calls").doc(id).collection("candidates").onSnapshot(function(s){s.docChanges().forEach(function(ch){if(ch.type=="added"){var d=ch.doc.data();if(d.from!==auth.currentUser.email)pc.addIceCandidate(new RTCIceCandidate(d.candidate))}})});
+if(isCaller){return pc.createOffer().then(function(o){return pc.setLocalDescription(o).then(function(){return ref.update({offer:{type:o.type,sdp:o.sdp}});});}).then(function(){ref.onSnapshot(function(s){var d=s.data();if(d&&d.answer&&!pc.currentRemoteDescription)pc.setRemoteDescription(new RTCSessionDescription(d.answer))})});}
+else{ref.onSnapshot(function(s){var d=s.data();if(d&&d.offer&&!pc.currentRemoteDescription){pc.setRemoteDescription(new RTCSessionDescription(d.offer)).then(function(){return pc.createAnswer()}).then(function(a){return pc.setLocalDescription(a).then(function(){return ref.update({answer:{type:a.type,sdp:a.sdp}});});});}});}
+}).catch(function(e){callInProgress=false;alert("Need camera/mic permission: "+e.message)});
 }
 window.flipCamera=async function(){
- if(!localS) return alert("No call yet!"); if(!pc) return alert("No call yet!");
- $("callStatus").textContent="Flipping camera..."; var newFacing = usingFront ? "environment" : "user";
- try{ var newStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:newFacing},audio:false}); var newTrack = newStream.getVideoTracks()[0]; var sender = pc.getSenders().find(function(s){return s.track && s.track.kind==="video"}); if(sender) await sender.replaceTrack(newTrack); localS.getVideoTracks().forEach(function(t){t.stop();}); localS.removeTrack(localS.getVideoTracks()[0]); localS.addTrack(newTrack); $("localV").srcObject=localS; usingFront=!usingFront; $("callStatus").textContent="Connected"; }catch(e){alert("Flip failed: "+e.message); $("callStatus").textContent="Connected";}
+if(!localS) return alert("No call yet!");
+if(!pc) return alert("No call yet!");
+$("callStatus").textContent="Flipping camera...";
+var newFacing = usingFront ? "environment" : "user";
+try{
+var newStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:newFacing},audio:false});
+var newTrack = newStream.getVideoTracks()[0];
+var sender = pc.getSenders().find(function(s){return s.track && s.track.kind==="video"});
+if(sender) await sender.replaceTrack(newTrack);
+localS.getVideoTracks().forEach(function(t){t.stop();});
+localS.removeTrack(localS.getVideoTracks()[0]);
+localS.addTrack(newTrack);
+$("localV").srcObject=localS;
+usingFront=!usingFront;
+$("callStatus").textContent="Connected";
+}catch(e){alert("Flip failed: "+e.message); $("callStatus").textContent="Connected";}
 };
 window.endCall=function(){
- if(pc) pc.close(); if(localS) localS.getTracks().forEach(function(t){t.stop();}); pc=null; localS=null; callInProgress=false; $("callBox").style.display="none"; stopRingtone(); if(curCall) db.collection("calls").doc(curCall).update({status:"ended"}).catch(function(){}); curCall=null;
+if(pc) pc.close();
+if(localS) localS.getTracks().forEach(function(t){t.stop();});
+pc=null; localS=null; callInProgress=false;
+$("callBox").style.display="none"; stopRingtone();
+if(curCall) db.collection("calls").doc(curCall).update({status:"ended"}).catch(function(){});
+curCall=null;
 };
-// AUTO LOGIN - MABILIS NA, WALANG 3 SECONDS NA LOADING!
-// EMERGENCY FIX - KAHIT MAG-ERROR, MAWAWALA ANG LOADING
-
-
 auth.onAuthStateChanged(function(user){
-// tinanggal na loading
- if(user){ $("auth").classList.add("hidden"); $("main").classList.remove("hidden"); ensureUser(user); loadFriends(); loadAll(); listenCalls(); listenUnread(); showTab("pChat"); }
- else{ $("auth").classList.remove("hidden"); $("main").classList.add("hidden"); }
-});
-</script>
-<script>
-setTimeout(function(){
-  var a = document.getElementById('auth');
-  if(a){ a.style.display='flex'; a.style.visibility='visible'; a.style.opacity='1'; }
-}, 500);
-</script>
-<style>
-#auth{ display:flex !important; visibility:visible !important; opacity:1 !important; }
-</style>
-
-  var allBtns = document.querySelectorAll('button');
-  allBtns.forEach(function(b){
-    b.onclick = function(){
-      var email = document.querySelector('input[type="email"]').value;
-      var pass = document.querySelector('input[type="password"]').value;
-      if(!email || !pass){ alert("Lagay mo muna email at password!"); return; }
-      alert("Sinusubukan mag-login: " + email);
-      if(typeof firebase !== 'undefined' && firebase.auth){
-        firebase.auth().signInWithEmailAndPassword(email, pass)
-        .then(function(){ alert("LOGIN SUCCESS!"); location.reload(); })
-        .catch(function(e){ 
-          // Kung wala pa account, gawa tayo
-          firebase.auth().createUserWithEmailAndPassword(email, pass)
-          .then(function(){ alert("ACCOUNT CREATED!"); location.reload(); })
-          .catch(function(e2){ alert("Error: " + e2.message); });
-        });
-      } else {
-        alert("Hindi pa nag-load si Firebase! Mahina net mo 0.08 KB/s, refresh mo pag lumakas net!");
-      }
-    };
-  });
-}, 1000);
-</script>
-
-<script>
-document.addEventListener('DOMContentLoaded', function(){
-  var btns = document.querySelectorAll('button');
-  btns.forEach(function(b){
-    b.onclick = function(){
-      var email = document.querySelector('input[type="email"]').value;
-      var pass = document.querySelector('input[type="password"]').value;
-      if(!email || !pass) return;
-      var btnText = b.textContent.trim().toLowerCase();
-      if(btnText.includes('create')){
-        firebase.auth().createUserWithEmailAndPassword(email, pass).catch(function(e){ alert(e.message); });
-      } else {
-        firebase.auth().signInWithEmailAndPassword(email, pass).catch(function(e){
-          if(e.code === 'auth/user-not-found' || e.code === 'auth/invalid-credential'){
-            firebase.auth().createUserWithEmailAndPassword(email, pass).catch(function(e2){ alert(e2.message); });
-          } else { alert(e.message); }
-        });
-      }
-    };
-  });
+if(user){
+$("auth").classList.add("hidden");
+$("main").classList.remove("hidden");
+ensureUser(user); loadFriends(); loadAll(); listenCalls(); listenUnread(); showTab("pChat");
+} else{
+$("auth").classList.remove("hidden");
+$("main").classList.add("hidden");
+}
 });
 </script>
 </body>
-</html>  
+</html> 
