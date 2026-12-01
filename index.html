@@ -936,6 +936,98 @@ var fl = document.getElementById("friendsList"); if(fl) fl.remove();
 
 // Tawagin every 1 sec para kahit magpalit ka ng tab, gagana pa rin
 setInterval(makeTabsClickable, 1000);
+// FIX PROFILE + COVER PHOTO - GUMAGANA NA TALAGA
+function pickPhoto(type){
+var input = document.createElement("input");
+input.type = "file";
+input.accept = "image/*";
+input.style.display = "block";
+document.body.appendChild(input);
+input.click();
+input.onchange = function(){
+var file = input.files[0];
+if(!file) { input.remove(); return; }
+if(file.size > 800000){ alert("Masyadong malaki yung photo. Pili ka ng mas maliit, mga below 800KB"); input.remove(); return; }
+var reader = new FileReader();
+reader.onload = function(e){
+var img = new Image();
+img.onload = function(){
+// Paliitin para mabilis mag-save kahit mahina net
+var canvas = document.createElement("canvas");
+var max = 400;
+var scale = Math.min(1, max / Math.max(img.width, img.height));
+canvas.width = img.width * scale;
+canvas.height = img.height * scale;
+var ctx = canvas.getContext("2d");
+ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+var compressed = canvas.toDataURL("image/jpeg", 0.7);
+savePhotoToProfile(type, compressed);
+};
+img.src = e.target.result;
+};
+reader.readAsDataURL(file);
+input.remove();
+};
+}
+
+function savePhotoToProfile(type, dataUrl){
+var me = auth.currentUser.email;
+var update = {};
+if(type === "profile") update.photoURL = dataUrl;
+if(type === "cover") update.coverURL = dataUrl;
+localStorage.setItem("wap_" + type, dataUrl);
+alert("Saving " + type + " photo...");
+db.collection("users").doc(me).set(update, {merge:true}).then(function(){
+if(window.myUser){
+if(type === "profile") myUser.photoURL = dataUrl;
+if(type === "cover") myUser.coverURL = dataUrl;
+}
+// Ipakita agad
+if(type === "profile"){
+document.querySelectorAll("img").forEach(function(im){
+if(im.src && im.src.includes("profile")) im.src = dataUrl;
+});
+// Yung W circle mo
+var wCircle = document.querySelector("div[style*='border-radius:50%']");
+if(wCircle) wCircle.style.backgroundImage = "url("+dataUrl+")";
+}
+if(type === "cover"){
+var cover = document.getElementById("coverPhoto");
+if(cover) cover.src = dataUrl;
+}
+if(window.updateProfileUI) window.updateProfileUI();
+alert("SAVED NA! " + (type === "profile" ? "Profile Photo" : "Cover Photo") + " mo na-update na.");
+// Isara yung popup
+var pop = document.querySelector("div[id*='profilePhoto'], div[id*='photoModal']");
+if(pop) pop.style.display = "none";
+}).catch(function(e){ alert("Na-save sa phone, pero hindi sa server: " + e.message); });
+}
+
+// I-override yung mga button mo
+setInterval(function(){
+var btns = document.querySelectorAll("button");
+btns.forEach(function(b){
+// PROFILE PHOTO - yung nasa screenshot mo
+if(b.innerText.includes("Add / Change Photo") && !b.dataset.fixedPhoto){
+b.dataset.fixedPhoto = "1";
+b.onclick = function(e){ e.preventDefault(); e.stopPropagation(); pickPhoto("profile"); };
+}
+// COVER PHOTO - hanapin yung cover button mo
+if((b.innerText.includes("Cover") || b.innerText.includes("Add Cover")) && !b.dataset.fixedCover){
+b.dataset.fixedCover = "1";
+b.onclick = function(e){ e.preventDefault(); e.stopPropagation(); pickPhoto("cover"); };
+}
+});
+// Gawin din clickable yung mismong W circle at yung + sa gilid
+var plus = document.querySelectorAll("div");
+plus.forEach(function(d){
+if(d.innerText === "+" && !d.dataset.fixedPlus){
+d.dataset.fixedPlus = "1";
+d.style.cursor = "pointer";
+d.onclick = function(){ pickPhoto("profile"); };
+}
+});
+}, 1000);
 </script></body></html>
 
  
