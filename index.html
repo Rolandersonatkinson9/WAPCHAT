@@ -793,6 +793,64 @@ v.play().catch(function(){});
 });
 }
 }, 1000);
+// FIX CHAT - MABILIS MAG-SEND, WALANG SENDING NA NAKA-STUCK
+var _origSend = window.sendMessage;
+window.sendMessage = function(){
+var input = document.getElementById("msgInput") || document.querySelector("input[placeholder*='Type']");
+if(!input) return;
+var text = input.value.trim();
+if(!text) return;
+var now = Date.now();
+
+// 1. PAKITA AGAD - wag na hintayin si Firestore
+var chatBox = document.getElementById("chatBox") || document.getElementById("messagesDiv") || document.querySelector("[id*='chat']");
+if(chatBox){
+var div = document.createElement("div");
+div.className = "myMsg";
+div.style.cssText = "background:linear-gradient(90deg,#c026d3,#ef4444);color:white;padding:10px 14px;border-radius:15px;margin:5px 0 5px auto;max-width:80%;width:fit-content;";
+div.innerHTML = text + '<br><small style="opacity:0.7;font-size:11px;">Sent ✓</small>';
+chatBox.appendChild(div);
+chatBox.scrollTop = chatBox.scrollHeight;
+}
+input.value = "";
+
+// 2. SEND SA SERVER - gamit local time, hindi serverTimestamp para hindi maghintay
+var toEmail = window.currentChatEmail || window.chatWith || window.currentProfileEmail;
+if(!toEmail) { alert("Walang ka-chat na naka-select"); return; }
+var me = auth.currentUser.email;
+var chatId = [me, toEmail].sort().join("_");
+db.collection("chats").doc(chatId).collection("messages").add({
+text:text,
+from:me,
+to:toEmail,
+fromName: myUser ? myUser.username : "Me",
+createdAt: now,
+timestamp: now,
+seen:false
+}).then(function(){
+console.log("Sent na talaga");
+}).catch(function(e){ alert("Hindi na-send: " + e.message); });
+
+// 3. UPDATE LAST MESSAGE - para hindi mag-bug yung unread
+db.collection("chats").doc(chatId).set({lastMessage:text, lastFrom:me, lastAt:now, participants:[me, toEmail]}, {merge:true});
+};
+
+// FIX UNREAD - Wag magpakita ng "1" kung binubuksan mo na yung chat
+window.markChatRead = function(){
+var toEmail = window.currentChatEmail || window.chatWith || window.currentProfileEmail;
+if(!toEmail) return;
+var me = auth.currentUser.email;
+var chatId = [me, toEmail].sort().join("_");
+db.collection("chats").doc(chatId).collection("messages").where("to","==",me).where("seen","==",false).get().then(function(snap){
+snap.forEach(function(d){ d.ref.update({seen:true}); });
+});
+};
+// Tawagin pag nag-open ka ng chat
+setInterval(function(){
+if(document.body.innerHTML.includes("Type a message")){
+window.markChatRead();
+}
+}, 2000);
 </script></body></html>
 
  
