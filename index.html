@@ -577,6 +577,66 @@ var toName=(d.data()||{}).username || "Friend";
 return db.collection("friendRequests").doc(reqId).set({from:me,fromName:(myUser?myUser.username:"Friend"),to:email,toName:toName,status:"pending",createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){ return toName; });
 }).then(function(toName){ alert("Friend Request SENT kay "+toName); }).catch(function(e){ alert("Hindi ma-send, try ulit"); });
 };
+// FIX USERNAME - HINDI NA BABALIK SA FRIEND
+window._fixName = true;
+
+// 1. Pag nag-Save ka, i-save din sa phone mo
+var _oldSave = $("saveBtn").onclick;
+$("saveBtn").onclick = function(){
+var name = $("editName").value.trim();
+if(!name){ alert("Lagyan mo muna ng pangalan!"); return; }
+localStorage.setItem("wap_username", name);
+localStorage.setItem("wap_bio", $("editBio").value.trim());
+alert("Saving: " + name);
+db.collection("users").doc(auth.currentUser.email).set({username:name, usernameLower:name.toLowerCase(), bio:$("editBio").value.trim()}, {merge:true}).then(function(){
+myUser.username = name;
+updateProfileUI();
+alert("SAVED NA! Username mo: " + name);
+}).catch(function(e){ alert("Saved sa phone, pero hindi sa server: " + e.message); updateProfileUI(); });
+};
+
+// 2. Pag nag-open ka, kung Friend pa rin yung galing sa server, gamitin yung nasa phone mo
+var _oldUpdate = updateProfileUI;
+updateProfileUI = function(){
+var saved = localStorage.getItem("wap_username");
+if(saved && myUser && myUser.username === "Friend"){
+myUser.username = saved;
+myUser.usernameLower = saved.toLowerCase();
+}
+if(saved && myUser && !myUser.bio){
+myUser.bio = localStorage.getItem("wap_bio") || "";
+}
+_oldUpdate();
+};
+// FIX PHOTO - DIRETSO GALLERY, WALANG ALERT
+window.openPicPicker = function(){
+document.getElementById('picMenu').style.display='none';
+// gumawa ng bagong file picker para siguradong gumana sa phone
+var inp = document.createElement('input');
+inp.type = 'file';
+inp.accept = 'image/*';
+inp.style.display = 'none';
+document.body.appendChild(inp);
+inp.onchange = function(e){
+var file = e.target.files[0];
+if(!file) return;
+var reader = new FileReader();
+reader.onload = function(ev){
+var url = ev.target.result;
+localStorage.setItem(picMenuType === 'profile' ? 'wap_pic' : 'wap_cover', url);
+if(picMenuType === 'profile'){
+myUser.pic = url;
+}else{
+myUser.cover = url;
+}
+db.collection("users").doc(auth.currentUser.email).set(picMenuType === 'profile' ? {pic:url} : {cover:url}, {merge:true});
+updateProfileUI();
+alert("Photo na-save na!");
+};
+reader.readAsDataURL(file);
+};
+inp.click();
+};
 </script></body></html>
 
  
