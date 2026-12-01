@@ -1139,6 +1139,35 @@ setInterval(function(){
     }
   });
 }, 1000);
+// FIX - INVISIBLE EMAIL SA FRIENDS, USERNAME LANG MAKIKITA + TANGGAL FLIP
+setInterval(function(){
+ // 1. PATAYIN NA TALAGA YUNG FLIP PAG HINDI TUMATAWAG
+ var isInCall = document.body.innerText.includes("Waiting for answer") || document.body.innerText.includes("End Call");
+ var flipBtn = document.getElementById("btnFlipCam");
+ if(!isInCall && flipBtn) flipBtn.remove();
+
+ // 2. ITAGO YUNG EMAIL SA MY FRIENDS - USERNAME LANG MATIRA
+ document.querySelectorAll("div").forEach(function(d){
+   // Yung maliliit na text na may @gmail, @yahoo, etc. sa Friends list
+   if(d.innerText && d.innerText.includes("@") && d.innerText.includes(".com")){
+     // Wag itago pag nasa Login/Register ka
+     if(document.body.innerText.includes("Login")) return;
+     // Wag itago yung mismong input ng email
+     if(d.tagName === "INPUT") return;
+     // Itago lang pag nasa My Friends / Requests area siya
+     if(document.body.innerText.includes("My Friends")){
+       d.style.display = "none";
+     }
+   }
+ });
+ // 3. Gawin "Friend" lang yung itsura - pic + name + Chat lang
+ var friendsList = document.getElementById("friendsList");
+ if(friendsList){
+   friendsList.querySelectorAll("small").forEach(function(s){
+     if(s.innerText.includes("@")) s.style.display = "none";
+   });
+ }
+}, 500);
 </script></body></html>
 
  
