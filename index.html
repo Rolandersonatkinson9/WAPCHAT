@@ -1028,6 +1028,40 @@ d.onclick = function(){ pickPhoto("profile"); };
 }
 });
 }, 1000);
+// FIX - WALANG SEARCH SA LOGIN, SA HOME LANG
+setInterval(function(){
+var searchBtn = document.getElementById("btnSearchRestore");
+var isLogin = document.body.innerText.includes("Login") && document.body.innerText.includes("Forgot");
+var isLoggedIn = auth && auth.currentUser;
+
+// 1. Pag nasa Login ka - tanggalin agad yung Search
+if(isLogin || !isLoggedIn){
+if(searchBtn) searchBtn.remove();
+return;
+}
+}, 1000);
+
+// Patayin yung dating restoreSearch na naglalagay sa Login
+// Yung bago, Home lang talaga
+window.restoreSearchHomeOnly = function(){
+if(!auth || !auth.currentUser) return;
+if(document.body.innerText.includes("Login")) return;
+var searchBtn = document.getElementById("btnSearchRestore");
+if(searchBtn) return;
+// Hanapin lang yung Home header, hindi Login header
+var homeHeader = document.querySelector("#homeHeader") || document.querySelector("#homeView");
+if(!homeHeader) return;
+var s = document.createElement("button");
+s.id = "btnSearchRestore";
+s.innerHTML = "🔍";
+s.style.cssText = "position:fixed;top:15px;right:15px;background:white;border:none;width:45px;height:45px;border-radius:50%;font-size:22px;z-index:9998;";
+s.onclick = function(){
+var q = prompt("Sino hahanapin mo? Type mo username:");
+if(q) searchUsers(q);
+};
+document.body.appendChild(s);
+};
+setInterval(window.restoreSearchHomeOnly, 1000);
 </script></body></html>
 
  
