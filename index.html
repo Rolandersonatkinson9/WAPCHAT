@@ -557,7 +557,7 @@ alert("Adding "+email+" ...");
 var me=auth.currentUser.email;
 var reqId=[me,email].sort().join("_")+"_req";
 db.collection("users").doc(email).get().then(function(d){
-var toName=d.exists()? (d.data().username||"Friend") : "Friend";
+var toName=(d.data()||{}).username || "Friend";
 return db.collection("friendRequests").doc(reqId).set({from:me,fromName:(myUser?myUser.username:"Friend"),to:email,toName:toName,status:"pending",createdAt:firebase.firestore.FieldValue.serverTimestamp()});
 }).then(function(){ alert("Friend Request SENT kay "+email); }).catch(function(e){ alert("Add failed: "+e.message); });
 };
@@ -567,6 +567,15 @@ document.getElementById('picMenu').style.display='none';
 alert("Pipili ka na ng photo...");
 if(picMenuType==="profile") document.getElementById('picFile').click();
 else document.getElementById('coverFile').click();
+};
+// USERNAME LANG, WALANG EMAIL
+window.addFriend=function(email){
+var me=auth.currentUser.email;
+var reqId=[me,email].sort().join("_")+"_req";
+db.collection("users").doc(email).get().then(function(d){
+var toName=(d.data()||{}).username || "Friend";
+return db.collection("friendRequests").doc(reqId).set({from:me,fromName:(myUser?myUser.username:"Friend"),to:email,toName:toName,status:"pending",createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){ return toName; });
+}).then(function(toName){ alert("Friend Request SENT kay "+toName); }).catch(function(e){ alert("Hindi ma-send, try ulit"); });
 };
 </script></body></html>
 
