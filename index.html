@@ -538,6 +538,36 @@ try{ localStorage.setItem("wap_feed_cache", list.innerHTML); }catch(e){}
 }
 window.loadFeed=loadFeed;
 if(!navigator.onLine){ var cached=localStorage.getItem("wap_feed_cache"); if(cached && $("feedList")) $("feedList").innerHTML=cached; }
+// EMERGENCY OVERRIDE - papatong sa sirang functions
+window._fixApplied = true;
+console.log("FIX LOADED");
+try{
+$("saveBtn").onclick=function(){
+var name=$("editName").value.trim();
+if(!name){ alert("Lagyan mo muna ng pangalan!"); return; }
+alert("Saving: "+name+" ... please wait");
+db.collection("users").doc(auth.currentUser.email).set({username:name,usernameLower:name.toLowerCase(),bio:$("editBio").value.trim()},{merge:true}).then(function(){
+myUser.username=name; updateProfileUI(); alert("SAVED NA! Username mo: "+name);
+}).catch(function(e){ alert("Save failed talaga: "+e.message+" - baka Firestore Rules"); });
+};
+}catch(e){ alert("SaveBtn error: "+e.message); }
+
+window.addFriend=function(email){
+alert("Adding "+email+" ...");
+var me=auth.currentUser.email;
+var reqId=[me,email].sort().join("_")+"_req";
+db.collection("users").doc(email).get().then(function(d){
+var toName=d.exists()? (d.data().username||"Friend") : "Friend";
+return db.collection("friendRequests").doc(reqId).set({from:me,fromName:(myUser?myUser.username:"Friend"),to:email,toName:toName,status:"pending",createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+}).then(function(){ alert("Friend Request SENT kay "+email); }).catch(function(e){ alert("Add failed: "+e.message); });
+};
+
+window.openPicPicker=function(){
+document.getElementById('picMenu').style.display='none';
+alert("Pipili ka na ng photo...");
+if(picMenuType==="profile") document.getElementById('picFile').click();
+else document.getElementById('coverFile').click();
+};
 </script></body></html>
 
  
