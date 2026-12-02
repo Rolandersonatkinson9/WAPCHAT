@@ -84,15 +84,8 @@ body.auth-checked #splash{display:none}
 <div id="splash">WAPCHAT</div>
 <div id="splash">WAPCHAT</div>
 <script>
-// EMERGENCY: kahit mag-error yung main script, matatanggal pa rin yung splash after 2.5s
 setTimeout(function(){ document.body.classList.add("auth-checked"); }, 2500);
-window.addEventListener("error", function(e){
-  document.body.classList.add("auth-checked");
-  var box = document.getElementById("errBox");
-  if(box){ box.classList.remove("hidden"); box.innerText = "JS Error: " + e.message; }
-  else { alert("JS Error: " + e.message); }
-});
-    </script>
+  </script>
 <div id="toast"></div>
 <div id="offlineBanner">You are offline - messages will send when back online</div>
 <div class="top" id="homeHeader"><b>WAPCHAT</b><button id="searchBtnHeader" class="iconBtn" onclick="openSearch()" style="display:none">🔍</button></div>
