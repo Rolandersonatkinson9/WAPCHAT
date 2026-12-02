@@ -82,7 +82,7 @@ body.auth-checked #splash{display:none}
 #callDebug{position:absolute;top:50px;left:0;right:0;text-align:center;font-size:12px;opacity:.8;z-index:7;padding:4px}
 </style></head><body>
 <div id="splash">WAPCHAT</div>
-<div id="splash">WAPCHAT</div>
+
 <script>
 setTimeout(function(){ document.body.classList.add("auth-checked"); }, 2500);
   </script>
@@ -256,7 +256,7 @@ if(localStorage.getItem("wap_theme")==="light") document.body.classList.add("lig
 // ---------- AUTH - USERNAME HINDI MAWAWALA ----------
 var isRegisterMode = false;
 $("toggleAuth").onclick = function(){ isRegisterMode = !isRegisterMode; $("authTitle").innerText = isRegisterMode ? "CREATE ACCOUNT" : "LOGIN"; $("toggleAuth").innerText = isRegisterMode ? "Already have an account? Login" : "Don't have an account? Create"; $("username").style.display = isRegisterMode ? "block" : "none"; $("errBox").classList.add("hidden"); };
-$("loginBtn").onclick = async function(){ var email = $("email").value.trim(), pass = $("password").value.trim(); if(!email || !pass){ alert("Lagyan mo muna Email at Password"); return; } $("errBox").classList.remove("hidden"); $("errBox").innerText = "Logging in... wait lang"; try{ await auth.signInWithEmailAndPassword(email, pass); $("errBox").innerText = "Login OK! Loading..."; }catch(e){ $("errBox").classList.remove("hidden"); $("errBox").innerText = "LOGIN FAILED: " + e.code + " - " + e.message; alert("LOGIN FAILED: " + e.code + "\n" + e.message); } };
+$("loginBtn").onclick = async function(){ 
   var email = $("email").value.trim(), pass = $("password").value.trim();
   if(!email || !pass){ alert("Lagyan mo muna Email at Password"); return; }
   $("errBox").classList.remove("hidden");
@@ -389,7 +389,27 @@ window.addFriend = function(email, btn){ var me = auth.currentUser.email; var re
 window.cancelFriendRequest = function(email, btn){ var me = auth.currentUser.email; var reqId = [me,email].sort().join("_")+"_req"; db.collection("friendRequests").doc(reqId).delete().then(function(){ if(btn){ btn.innerHTML="➕ Add Friend"; btn.onclick=function(){ addFriend(email, btn); }; } showToast("Request cancelled"); }); };
 function loadRequests(){ var me = auth.currentUser.email; db.collection("friendRequests").where("to","==",me).where("status","==","pending").onSnapshot(function(snap){ var box = $("reqList"); box.innerHTML=""; if(snap.empty){ box.innerHTML="No requests"; $("badgeFriend").style.display="none"; return; } $("badgeFriend").style.display="flex"; $("badgeFriend").innerText = snap.size; snap.forEach(function(d){ var r = d.data(); var div = document.createElement("div"); div.className="item"; div.innerHTML = '<div class="avatar">'+safeLetter({username:r.fromName})+'</div><div style="flex:1"><b>'+displayNameFromObj(r)+'</b></div><button style="background:#22c55e">Accept</button><button style="background:#ef4444">Decline</button>'; var btns = div.querySelectorAll("button"); btns[0].onclick = function(e){ e.stopPropagation(); acceptFriendReq(d.id, r); }; btns[1].onclick = function(e){ e.stopPropagation(); db.collection("friendRequests").doc(d.id).update({status:"declined"}); }; div.onclick = function(){ openProfile(r.from); }; box.appendChild(div); }); }); }
 function acceptFriendReq(id, r){ db.collection("friendRequests").doc(id).update({status:"accepted"}).then(function(){ showToast("You are now friends with "+displayNameFromObj(r)); renderFriendList(); }); }
-function renderFriendList(){ var me = auth.currentUser.e
+function renderFriendList(){
+  var me = auth.currentUser.email;
+  db.collection("friendRequests").where("status","==","accepted").onSnapshot(function(snap){
+    var box = $("friendList");
+    box.innerHTML = "";
+    myFriends = [];
+    if(snap.empty){ box.innerHTML = "No friends yet. Search and Add!"; return; }
+    snap.forEach(function(d){
+      var r = d.data();
+      var other = r.from === me ? r.to : r.from;
+      var otherName = r.from === me ? r.toName : r.fromName;
+      if(!myFriends.includes(other)) myFriends.push(other);
+      var div = document.createElement("div");
+      div.className = "item";
+      div.innerHTML = '<div class="avatar">'+safeLetter({username:otherName})+'</div><div style="flex:1"><b>'+displayNameFromObj({username:otherName})+'</b></div><button>Chat</button>';
+      div.querySelector("button").onclick = function(e){ e.stopPropagation(); openChat(other, otherName); };
+      div.onclick = function(){ openProfile(other); };
+      box.appendChild(div);
+    });
+  });
+  }
 // ---------- PROFILE VIEW (STALK) - USERNAME LANG, WALANG EMAIL, WALANG Friend ----------
 window.openProfile = async function(email){
 currentProfileEmail = email;
