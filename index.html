@@ -256,7 +256,7 @@ if(localStorage.getItem("wap_theme")==="light") document.body.classList.add("lig
 // ---------- AUTH - USERNAME HINDI MAWAWALA ----------
 var isRegisterMode = false;
 $("toggleAuth").onclick = function(){ isRegisterMode = !isRegisterMode; $("authTitle").innerText = isRegisterMode ? "CREATE ACCOUNT" : "LOGIN"; $("toggleAuth").innerText = isRegisterMode ? "Already have an account? Login" : "Don't have an account? Create"; $("username").style.display = isRegisterMode ? "block" : "none"; $("errBox").classList.add("hidden"); };
-$("loginBtn").onclick = async function(){
+$("loginBtn").onclick = async function(){ var email = $("email").value.trim(), pass = $("password").value.trim(); if(!email || !pass){ alert("Lagyan mo muna Email at Password"); return; } $("errBox").classList.remove("hidden"); $("errBox").innerText = "Logging in... wait lang"; try{ await auth.signInWithEmailAndPassword(email, pass); $("errBox").innerText = "Login OK! Loading..."; }catch(e){ $("errBox").classList.remove("hidden"); $("errBox").innerText = "LOGIN FAILED: " + e.code + " - " + e.message; alert("LOGIN FAILED: " + e.code + "\n" + e.message); } };
   var email = $("email").value.trim(), pass = $("password").value.trim();
   if(!email || !pass){ alert("Lagyan mo muna Email at Password"); return; }
   $("errBox").classList.remove("hidden");
