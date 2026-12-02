@@ -75,28 +75,23 @@ body.offline #offlineBanner{display:block}
 @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
 #splash{position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center;z-index:999999;font-size:28px;font-weight:900;letter-spacing:3px}
 body.auth-checked #splash{display:none}
-body:not(.auth-checked) #authBox, body:not(.auth-checked) #mainWrap{visibility:hidden}
-body.auth-checked #authBox, body.auth-checked #mainWrap{visibility:visible}
 </style></head><body>
 <div id="splash">WAPCHAT</div>
 <div id="toast"></div>
-<div id="offlineBanner">⚠️ Offline - naka-save lang muna sa phone mo</div>
+<div id="offlineBanner">You are offline - messages will send when back online</div>
 <div class="top" id="homeHeader"><b>WAPCHAT</b><button id="searchBtnHeader" class="iconBtn" onclick="openSearch()" style="display:none">🔍</button></div>
-
 <div id="authBox" class="box">
 <div class="card">
 <h2 id="authTitle">LOGIN</h2>
 <div id="errBox" class="hidden" style="background:#ef4444;color:#fff;padding:8px;border-radius:8px;margin-bottom:8px;font-size:13px"></div>
-<input id="username" placeholder="Username" autocomplete="username">
+<input id="username" placeholder="Username" autocomplete="username" style="display:none">
 <div id="emailRow"><input id="email" placeholder="Email" type="email"></div>
 <div id="passRow"><input id="password" placeholder="Password" type="password"></div>
 <button id="loginBtn" class="btn">Login</button>
 <button id="registerBtn" class="btn btn2">Create Account</button>
 <p style="text-align:center;font-size:13px"><span id="toggleAuth" style="color:#a78bfa;cursor:pointer">Don't have an account? Create</span> | <span onclick="forgotPass()" style="color:#a78bfa;cursor:pointer">Forgot Password?</span></p>
 </div>
-<div class="card" style="font-size:12px;opacity:.8;text-align:center">⚠️ Warning: Wag maglagay ng totoong password. Test app lang.</div>
 </div>
-
 <div id="mainWrap" class="box hidden">
 <div class="tabs">
 <button id="tabPFeed" class="on" onclick="showTab('pFeed')">🏠</button>
@@ -105,12 +100,10 @@ body.auth-checked #authBox, body.auth-checked #mainWrap{visibility:visible}
 <button id="tabPFriends" onclick="showTab('pFriends')">👥<span id="badgeFriend" class="badge">0</span></button>
 <button id="tabPGroups" onclick="showTab('pGroups')">👨‍👩‍👧</button>
 </div>
-
 <div id="pFeed">
 <div class="card"><textarea id="caption" placeholder="What's on your mind?" rows="3"></textarea><button id="postBtn" class="btn">Post</button></div>
 <div id="feedList"><div class="skeleton"></div><div class="skeleton"></div></div>
 </div>
-
 <div id="pProfile" class="hidden">
 <div class="card" style="text-align:center;position:relative;padding:0;overflow:hidden">
 <img id="coverPic" class="cover" src="" onclick="viewMedia('cover',auth.currentUser.email)">
@@ -132,38 +125,31 @@ body.auth-checked #authBox, body.auth-checked #mainWrap{visibility:visible}
 <button id="saveBtn" class="btn">Save Profile</button>
 <button class="btn btn2" onclick="changePhoto('profile')">📸 Add / Change Photo</button>
 <button class="btn btn2" onclick="changePhoto('cover')">🖼️ Add Cover</button>
-<button class="btn btn2" onclick="changePhoto('wallpaper')">🎨 Wallpaper</button>
 <button class="btn btn2" onclick="toggleTheme()">🌙 / ☀️ Theme</button>
 <button class="btn" style="background:#ef4444" onclick="logout()">Logout</button>
 </div>
 </div>
-
 <div id="pChat" class="hidden">
 <div class="card"><b>Chats</b><div id="chatList" style="margin-top:10px"></div></div>
 <div class="card"><b>Groups</b><div id="groupList" style="margin-top:10px"></div></div>
 <div class="card"><b>Create Group</b><input id="groupName" placeholder="Group name"><div id="groupFriendList"></div><button id="createGroupBtn" class="btn">Create Group</button></div>
 </div>
-
 <div id="pFriends" class="hidden">
 <div class="card"><b>Requests</b><div id="reqList" style="margin-top:10px">No requests</div></div>
 <div class="card"><b>My Friends</b><div id="friendList" style="margin-top:10px">No friends yet. Search and Add!</div></div>
 </div>
-
 <div id="pGroups" class="hidden">
 <div class="card"><b>Groups</b><div id="groupList2" style="margin-top:10px">No groups yet</div></div>
 </div>
 </div>
-
 <div id="searchOverlay">
 <div style="display:flex;align-items:center;gap:10px"><button onclick="closeSearch()" style="background:none;border:none;font-size:28px;cursor:pointer;color:#fff">🔙</button><b>Search Friends</b></div>
 <div style="height:12px"></div>
 <input id="searchInput" placeholder="Type username..." oninput="searchUser()">
 <div id="searchResults"></div>
 </div>
-
 <div id="profileView"></div>
 <div id="chatView"></div>
-
 <div id="callOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:100001;flex-direction:column;align-items:center;justify-content:center;gap:16px">
 <h2 id="callFrom">Someone is calling...</h2>
 <p>📞 Incoming Call</p>
@@ -172,7 +158,6 @@ body.auth-checked #authBox, body.auth-checked #mainWrap{visibility:visible}
 <button onclick="declineCall()" style="width:70px;height:70px;border-radius:50%;background:#ef4444;border:none;font-size:30px">✖️</button>
 </div>
 </div>
-
 <div id="callScreen">
 <div id="callName" style="font-size:22px;font-weight:900">Calling...</div>
 <div id="callStatus" style="opacity:.7;margin:8px 0">Waiting...</div>
@@ -184,9 +169,7 @@ body.auth-checked #authBox, body.auth-checked #mainWrap{visibility:visible}
 <button onclick="flipCamera()" id="flipBtn" style="width:60px;height:60px;border-radius:50%;border:none;font-size:24px;background:#333;color:#fff">🔄</button>
 <button onclick="endCall()" style="width:60px;height:60px;border-radius:50%;border:none;font-size:24px;background:#ef4444;color:#fff">📞</button>
 </div>
-<p style="font-size:11px;opacity:.6;margin-top:10px">🔄 = Flip Harap / Likod - nasa loob lang ng tawag</p>
 </div>
-
 <div id="picMenu" class="modal" style="display:none;flex-direction:column">
 <div class="card" style="width:100%;max-width:320px;text-align:center">
 <b>Photo</b>
@@ -195,7 +178,6 @@ body.auth-checked #authBox, body.auth-checked #mainWrap{visibility:visible}
 <button class="btn btn2" onclick="document.getElementById('picMenu').style.display='none'">Cancel</button>
 </div>
 </div>
-
 <div id="mediaModal" class="modal">
 <img id="mediaImg" src="">
 <button id="mediaLikeBtn" onclick="likeMedia()" class="btn" style="max-width:320px">🤍 Like (0)</button>
@@ -206,12 +188,10 @@ body.auth-checked #authBox, body.auth-checked #mainWrap{visibility:visible}
 </div>
 <button class="btn btn2" onclick="document.getElementById('mediaModal').style.display='none'" style="max-width:320px">Close</button>
 </div>
-
 <input type="file" id="picFile" accept="image/*" style="display:none">
 <input type="file" id="coverFile" accept="image/*" style="display:none">
 <audio id="ringtone" src="https://actions.google.com/sounds/v1/alarms/phone_ringing.ogg" loop></audio>
 <script>
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
   apiKey: "AIzaSyDc2Yx3c3MtujTck2_lHHUqV0vrbgu6sZY",
   authDomain: "wapchat-f6126.firebaseapp.com",
@@ -225,12 +205,11 @@ if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
 var auth = firebase.auth();
 var db = firebase.firestore();
 try{ firebase.messaging(); }catch(e){}
-
 function $(id){ return document.getElementById(id); }
-var myUser = null, myFriends = [], currentChatEmail = null, currentChatName = "", currentGroupId = null, curGroup = null, curGroupData = null;
+var myUser = null, myFriends = [], currentChatEmail = null, currentChatName = "", currentGroupId = null;
 var localStream = null, currentCallId = null, isMuted = false, isCamOff = false, usingFront = true;
-var unsubG = null, unsubCall = null, unsubChat = null, picMenuType = "profile", currentMedia = null, currentProfileEmail = null;
-
+var unsubG = null, unsubCall = null, unsubChat = null, unsubCallDoc = null, picMenuType = "profile", currentMedia = null, currentProfileEmail = null;
+var peerConnection = null, callUnsubCandidates = null;
 function safeName(u){ if(!u) return "Friend"; return u.username || u.name || "Friend"; }
 function safeLetter(u){ var n = safeName(u); return n.charAt(0).toUpperCase(); }
 function isOnline(u){ if(!u || !u.lastSeen) return false; try{ var t = u.lastSeen.toDate ? u.lastSeen.toDate().getTime() : u.lastSeen; return (Date.now() - t) < 120000; }catch(e){ return false; } }
@@ -250,40 +229,61 @@ function showTab(tab){
 function toggleTheme(){ document.body.classList.toggle("light"); localStorage.setItem("wap_theme", document.body.classList.contains("light") ? "light" : "dark"); }
 if(localStorage.getItem("wap_theme")==="light") document.body.classList.add("light");
 
-// ---------- AUTH ----------
+// ---------- AUTH - USERNAME NEVER BECOMES "Friend" ----------
 var isRegisterMode = false;
 $("toggleAuth").onclick = function(){
   isRegisterMode = !isRegisterMode;
   $("authTitle").innerText = isRegisterMode ? "CREATE ACCOUNT" : "LOGIN";
   $("toggleAuth").innerText = isRegisterMode ? "Already have an account? Login" : "Don't have an account? Create";
   $("username").style.display = isRegisterMode ? "block" : "none";
+  $("errBox").classList.add("hidden");
 };
 $("loginBtn").onclick = async function(){
   var email = $("email").value.trim(), pass = $("password").value.trim();
-  if(!email || !pass) return alert("Email + Password muna!");
+  if(!email || !pass) return alert("Please enter Email and Password");
   try{ await auth.signInWithEmailAndPassword(email, pass); }catch(e){ $("errBox").classList.remove("hidden"); $("errBox").innerText = e.message; }
 };
 $("registerBtn").onclick = async function(){
   var name = $("username").value.trim(), email = $("email").value.trim(), pass = $("password").value.trim();
-  if(!name) return alert("Lagyan mo muna ng Username!");
-  if(!email || !pass) return alert("Email + Password muna!");
-  try{
-    var cred = await auth.createUserWithEmailAndPassword(email, pass);
-    await db.collection("users").doc(email).set({username:name, usernameLower:name.toLowerCase(), email:email, bio:"", profilePic:"", coverPic:"", createdAt:firebase.firestore.FieldValue.serverTimestamp(), lastSeen:firebase.firestore.FieldValue.serverTimestamp()});
-  }catch(e){ $("errBox").classList.remove("hidden"); $("errBox").innerText = e.message; }
+  if(isRegisterMode && !name) return alert("Please enter a Username first");
+  if(!email || !pass) return alert("Please enter Email and Password");
+  if(isRegisterMode){
+    try{
+      var cred = await auth.createUserWithEmailAndPassword(email, pass);
+      await db.collection("users").doc(email).set({username:name, usernameLower:name.toLowerCase(), email:email, bio:"", profilePic:"", coverPic:"", createdAt:firebase.firestore.FieldValue.serverTimestamp(), lastSeen:firebase.firestore.FieldValue.serverTimestamp()});
+    }catch(e){ $("errBox").classList.remove("hidden"); $("errBox").innerText = e.message; }
+  } else { $("loginBtn").click(); }
 };
-function forgotPass(){ var email = $("email").value.trim(); if(!email) return alert("Type mo muna email mo!"); auth.sendPasswordResetEmail(email).then(function(){ alert("Check mo email mo for reset link!"); }).catch(function(e){ alert(e.message); }); }
-function logout(){ auth.signOut(); }
+function forgotPass(){ var email = $("email").value.trim(); if(!email) return alert("Please type your email first"); auth.sendPasswordResetEmail(email).then(function(){ alert("Check your email for reset link"); }).catch(function(e){ alert(e.message); }); }
+function logout(){ if(unsubCall) unsubCall(); if(unsubCallDoc) unsubCallDoc(); auth.signOut(); }
 auth.onAuthStateChanged(async function(user){
   document.body.classList.add("auth-checked");
   if(user){
     $("authBox").classList.add("hidden");
     $("mainWrap").classList.remove("hidden");
     $("searchBtnHeader").style.display = "block";
-    var doc = await db.collection("users").doc(user.email).get();
-    myUser = doc.exists() ? doc.data() : {username:"Friend"};
+    try{
+      var doc = await db.collection("users").doc(user.email).get();
+      if(doc.exists()){
+        myUser = doc.data();
+        if(!myUser.username || myUser.username==="Friend"){
+          var fallback = user.email.split("@")[0];
+          myUser.username = fallback;
+          myUser.usernameLower = fallback.toLowerCase();
+          await db.collection("users").doc(user.email).set({username:fallback, usernameLower:fallback.toLowerCase()}, {merge:true});
+        }
+        if(!myUser.usernameLower && myUser.username){
+          myUser.usernameLower = myUser.username.toLowerCase();
+          await db.collection("users").doc(user.email).set({usernameLower:myUser.usernameLower}, {merge:true});
+        }
+      } else {
+        var fallback2 = user.email.split("@")[0];
+        myUser = {username:fallback2, usernameLower:fallback2.toLowerCase(), email:user.email, bio:"", profilePic:"", coverPic:""};
+        await db.collection("users").doc(user.email).set({...myUser, createdAt:firebase.firestore.FieldValue.serverTimestamp(), lastSeen:firebase.firestore.FieldValue.serverTimestamp()});
+      }
+    }catch(e){ myUser = {username:user.email.split("@")[0], email:user.email}; }
     myUser.email = user.email;
-    db.collection("users").doc(user.email).set({lastSeen:firebase.firestore.FieldValue.serverTimestamp()}, {merge:true});
+    db.collection("users").doc(user.email).set({lastSeen:firebase.firestore.FieldValue.serverTimestamp()}, {merge:true}).catch(function(){});
     updateProfileUI();
     loadFeed(); loadChats(); loadGroups(); loadRequests(); renderFriendList();
     startCallListener();
@@ -295,8 +295,7 @@ auth.onAuthStateChanged(async function(user){
     if(unsubCall) unsubCall();
   }
 });
-
-// ---------- PROFILE ----------
+// ---------- PROFILE - ONE PICKER ONLY ----------
 function updateProfileUI(){
   if(!myUser) return;
   $("userProfileName").innerText = safeName(myUser);
@@ -308,21 +307,22 @@ function updateProfileUI(){
   if(myUser.profilePic){ av.innerHTML = '<img src="'+myUser.profilePic+'"><div class="plusBtn" onclick="event.stopPropagation();openPicMenu(\'profile\')">+</div>'; }
   else { av.innerHTML = safeLetter(myUser)+'<div class="plusBtn" onclick="event.stopPropagation();openPicMenu(\'profile\')">+</div>'; }
   var cov = $("coverPic");
-  if(myUser.coverPic) cov.src = myUser.coverPic; else cov.src = "";
+  cov.src = myUser.coverPic || "";
 }
 $("saveBtn").onclick = function(){
   var name = $("editName").value.trim();
-  if(!name) return alert("Lagyan mo muna ng pangalan!");
+  if(!name) return alert("Please enter a name first");
   db.collection("users").doc(auth.currentUser.email).set({username:name, usernameLower:name.toLowerCase(), bio:$("editBio").value.trim()}, {merge:true}).then(function(){
-    myUser.username = name; myUser.bio = $("editBio").value.trim();
-    updateProfileUI(); showToast("SAVED NA! Username mo: "+name);
+    myUser.username = name; myUser.usernameLower = name.toLowerCase(); myUser.bio = $("editBio").value.trim();
+    updateProfileUI(); showToast("Saved! Your username: "+name);
   }).catch(function(e){ alert("Save failed: "+e.message); });
 };
 window.openPicMenu = function(type){ picMenuType = type; $("picMenu").style.display = "flex"; };
 window.changePhoto = function(type){ openPicMenu(type); };
 window.openPicPicker = function(){
   $("picMenu").style.display = "none";
-  if(picMenuType==="profile") $("picFile").click(); else $("coverFile").click();
+  if(picMenuType==="profile") $("picFile").click();
+  else if(picMenuType==="cover") $("coverFile").click();
 };
 function compressImage(file, cb){
   var reader = new FileReader();
@@ -342,49 +342,96 @@ function compressImage(file, cb){
 $("picFile").onchange = function(e){
   var file = e.target.files[0]; if(!file) return;
   compressImage(file, function(url){
-    db.collection("users").doc(auth.currentUser.email).set({profilePic:url},{merge:true}).then(function(){ myUser.profilePic = url; updateProfileUI(); showToast("Profile Photo SAVED!"); });
+    db.collection("users").doc(auth.currentUser.email).set({profilePic:url},{merge:true}).then(function(){ myUser.profilePic = url; updateProfileUI(); showToast("Profile Photo Saved!"); }).catch(function(err){ alert(err.message); });
   });
+  e.target.value = "";
 };
 $("coverFile").onchange = function(e){
   var file = e.target.files[0]; if(!file) return;
   compressImage(file, function(url){
-    db.collection("users").doc(auth.currentUser.email).set({coverPic:url},{merge:true}).then(function(){ myUser.coverPic = url; updateProfileUI(); showToast("Cover SAVED!"); });
+    db.collection("users").doc(auth.currentUser.email).set({coverPic:url},{merge:true}).then(function(){ myUser.coverPic = url; updateProfileUI(); showToast("Cover Saved!"); }).catch(function(err){ alert(err.message); });
   });
+  e.target.value = "";
 };
-window.viewMedia = function(type, email){
-  var u = (email===auth.currentUser.email) ? myUser : null;
+
+// ---------- MEDIA VIEW - WORKS FOR OTHER PEOPLE TOO (STALK) ----------
+window.viewMedia = async function(type, email){
+  var u = null;
+  if(email===auth.currentUser.email) u = myUser;
+  else {
+    try{ var d = await db.collection("users").doc(email).get(); u = d.exists() ? d.data() : null; }catch(e){ u = null; }
+  }
+  if(!u) return;
   currentMedia = {type:type, email:email};
-  var url = type==="profile" ? (u&&u.profilePic) : (u&&u.coverPic);
-  if(!url) return;
+  var url = type==="profile" ? u.profilePic : u.coverPic;
+  if(!url) { showToast("No photo yet"); return; }
   $("mediaImg").src = url;
   $("mediaModal").style.display = "flex";
   loadMediaLikes();
 };
-function loadMediaLikes(){}
-window.likeMedia = function(){};
+function mediaDocId(){ if(!currentMedia) return null; return currentMedia.email.replace(/[^a-zA-Z0-9]/g,"_")+"_"+currentMedia.type; }
+async function loadMediaLikes(){
+  if(!currentMedia) return;
+  try{
+    var d = await db.collection("mediaLikes").doc(mediaDocId()).get();
+    var likes = d.exists() ? (d.data().likes||[]) : [];
+    var me = auth.currentUser.email;
+    $("mediaLikeBtn").innerText = (likes.includes(me) ? "❤️" : "🤍") + " Like ("+likes.length+")";
+  }catch(e){ $("mediaLikeBtn").innerText = "🤍 Like (0)"; }
+  loadMediaComments();
+}
+window.likeMedia = async function(){
+  if(!currentMedia) return;
+  var id = mediaDocId(); var ref = db.collection("mediaLikes").doc(id);
+  var doc = await ref.get(); var likes = doc.exists() ? (doc.data().likes||[]) : [];
+  var me = auth.currentUser.email;
+  if(likes.includes(me)) likes = likes.filter(function(x){ return x!==me; }); else likes.push(me);
+  await ref.set({likes:likes, email:currentMedia.email, type:currentMedia.type}, {merge:true});
+  loadMediaLikes();
+};
 window.toggleMediaComments = function(){ $("mediaComments").classList.toggle("hidden"); };
-window.addMediaComment = function(){};
-// ---------- SEARCH ----------
+async function loadMediaComments(){
+  if(!currentMedia) return;
+  var box = $("mediaCommentList"); box.innerHTML = "";
+  var snap = await db.collection("mediaLikes").doc(mediaDocId()).collection("comments").orderBy("createdAt","asc").get().catch(function(){ return null; });
+  if(!snap || snap.empty){ box.innerHTML = "<div class='comment'>No comments yet</div>"; return; }
+  snap.forEach(function(d){ var c = d.data(); var div = document.createElement("div"); div.className="comment"; div.innerHTML = "<b>"+(c.fromName||"Friend")+":</b> "+(c.text||""); box.appendChild(div); });
+}
+window.addMediaComment = async function(){
+  if(!currentMedia) return;
+  var input = $("mediaCommentInput"); var text = input.value.trim(); if(!text) return;
+  await db.collection("mediaLikes").doc(mediaDocId()).collection("comments").add({text:text, from:auth.currentUser.email, fromName:myUser?myUser.username:"Friend", createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  input.value = ""; loadMediaComments();
+};
+
+// ---------- SEARCH - ENGLISH + FINDS OLD ACCOUNTS TOO ----------
 window.openSearch = function(){ $("searchOverlay").classList.add("open"); $("searchInput").value=""; $("searchResults").innerHTML=""; setTimeout(function(){ $("searchInput").focus(); },100); };
 window.closeSearch = function(){ $("searchOverlay").classList.remove("open"); };
 window.searchUser = async function(){
   var q = $("searchInput").value.trim().toLowerCase(); var box = $("searchResults");
   if(!q) { box.innerHTML=""; return; }
   box.innerHTML="Searching...";
-  var snap = await db.collection("users").where("usernameLower",">=",q).where("usernameLower","<=",q+"\uf8ff").limit(10).get();
-  box.innerHTML="";
-  if(snap.empty){ box.innerHTML="Walang nahanap na '"+q+"'"; return; }
-  snap.forEach(function(d){
-    var u = d.data(); if(u.email===auth.currentUser.email) return;
-    var div = document.createElement("div"); div.className="item";
-    div.innerHTML = '<div class="avatar">'+(u.profilePic?'<img src="'+u.profilePic+'">':safeLetter(u))+'</div><div style="flex:1"><b>'+safeName(u)+'</b><div style="font-size:11px;color:#aaa"><span class="dot '+(isOnline(u)?"online":"offline")+'"></span> '+(isOnline(u)?"Online":"Offline")+'</div></div><button>Add Friend</button>';
-    div.querySelector("button").onclick = function(e){ e.stopPropagation(); addFriend(u.email, this); };
-    div.onclick = function(){ openProfile(u.email); };
-    box.appendChild(div);
-  });
+  try{
+    var snap = await db.collection("users").where("usernameLower",">=",q).where("usernameLower","<=",q+"\uf8ff").limit(20).get();
+    var list = [];
+    snap.forEach(function(d){ list.push(d.data()); });
+    if(list.length===0){
+      var all = await db.collection("users").limit(50).get();
+      all.forEach(function(d){ var u = d.data(); var name = (u.username||"").toLowerCase(); if(name.indexOf(q)===0) list.push(u); });
+    }
+    box.innerHTML="";
+    if(!list.length){ box.innerHTML="No results found for '"+q+"'"; return; }
+    list.forEach(function(u){
+      if(!u.email || u.email===auth.currentUser.email) return;
+      var div = document.createElement("div"); div.className="item";
+      div.innerHTML = '<div class="avatar">'+(u.profilePic?'<img src="'+u.profilePic+'">':safeLetter(u))+'</div><div style="flex:1"><b>'+safeName(u)+'</b><div style="font-size:11px;color:#aaa"><span class="dot '+(isOnline(u)?"online":"offline")+'"></span> '+(isOnline(u)?"Online":"Offline")+'</div></div><button>Add Friend</button>';
+      div.querySelector("button").onclick = function(e){ e.stopPropagation(); addFriend(u.email, this); };
+      div.onclick = function(){ openProfile(u.email); };
+      box.appendChild(div);
+    });
+  }catch(e){ box.innerHTML="Search failed: "+e.message; }
 };
-
-// ---------- FRIENDS / REQUESTS - USERNAME LANG, WALANG EMAIL ----------
+// ---------- FRIENDS / REQUESTS - USERNAME ONLY ----------
 window.addFriend = function(email, btn){
   var me = auth.currentUser.email;
   var reqId = [me,email].sort().join("_")+"_req";
@@ -393,15 +440,15 @@ window.addFriend = function(email, btn){
     return db.collection("friendRequests").doc(reqId).set({from:me, fromName:myUser?myUser.username:"Friend", to:email, toName:toName, status:"pending", createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){ return toName; });
   }).then(function(toName){
     if(btn){ btn.innerHTML="❌ Cancel Request"; btn.onclick=function(){ cancelFriendRequest(email, btn); }; }
-    showToast("Friend Request SENT kay "+toName);
-  }).catch(function(e){ alert("Hindi ma-send, try ulit"); });
+    showToast("Friend Request Sent to "+toName);
+  }).catch(function(e){ alert("Could not send. Try again"); });
 };
 window.cancelFriendRequest = function(email, btn){
   var me = auth.currentUser.email;
   var reqId = [me,email].sort().join("_")+"_req";
   db.collection("friendRequests").doc(reqId).delete().then(function(){
     if(btn){ btn.innerHTML="➕ Add Friend"; btn.onclick=function(){ addFriend(email, btn); }; }
-    showToast("Request ni-cancel mo na");
+    showToast("Request cancelled");
   });
 };
 function loadRequests(){
@@ -422,22 +469,13 @@ function loadRequests(){
     });
   });
 }
-function acceptFriendReq(id, r){
-  db.collection("friendRequests").doc(id).update({status:"accepted"}).then(function(){
-    showToast("Friends na kayo ni "+(r.fromName||"Friend"));
-    renderFriendList();
-  });
-}
+function acceptFriendReq(id, r){ db.collection("friendRequests").doc(id).update({status:"accepted"}).then(function(){ showToast("You are now friends with "+(r.fromName||"Friend")); renderFriendList(); }); }
 function renderFriendList(){
   var me = auth.currentUser.email;
   db.collection("friendRequests").where("status","==","accepted").onSnapshot(function(snap){
     var box = $("friendList"); box.innerHTML=""; myFriends=[];
     var friends=[];
-    snap.forEach(function(d){
-      var r = d.data();
-      if(r.to===me) friends.push({email:r.from, name:r.fromName});
-      if(r.from===me) friends.push({email:r.to, name:r.toName});
-    });
+    snap.forEach(function(d){ var r = d.data(); if(r.to===me) friends.push({email:r.from, name:r.fromName}); if(r.from===me) friends.push({email:r.to, name:r.toName}); });
     if(!friends.length){ box.innerHTML="No friends yet. Search and Add!"; return; }
     friends.forEach(function(f){
       myFriends.push(f.email);
@@ -451,7 +489,7 @@ function renderFriendList(){
   });
 }
 
-// ---------- PROFILE VIEW ----------
+// ---------- PROFILE VIEW (STALK) ----------
 window.openProfile = async function(email){
   currentProfileEmail = email;
   var d = await db.collection("users").doc(email).get();
@@ -462,27 +500,27 @@ window.openProfile = async function(email){
   var isPending = reqSnap.exists && reqSnap.data().status==="pending";
   var btnHtml = "";
   if(!isMe){
-    if(isFriend) btnHtml = '<button class="btn" onclick="openChat(\''+email+'\',\''+safeName(u)+'\')">💬 Chat</button>';
+    if(isFriend) btnHtml = '<button class="btn" onclick="openChat(\''+email+'\',\''+safeName(u).replace(/\'/g,"")+'\')">💬 Chat</button>';
     else if(isPending) btnHtml = '<button class="btn btn2" onclick="cancelFriendRequest(\''+email+'\',this)">❌ Cancel Request</button>';
     else btnHtml = '<button class="btn" onclick="addFriend(\''+email+'\',this)">➕ Add Friend</button>';
   }
   $("profileView").innerHTML = '<div style="padding:12px;display:flex;align-items:center;gap:10px"><button onclick="closeProfile()" style="background:none;border:none;font-size:26px;color:#fff;cursor:pointer">🔙</button><b>Profile</b></div>'
-    + '<div class="profile-cover-wrap"><img src="'+(u.coverPic||"")+'"></div>'
-    + '<div class="profile-avatar-wrap"><div class="avatar" style="width:90px;height:90px;font-size:32px;border:4px solid #fff">'+(u.profilePic?'<img src="'+u.profilePic+'">':safeLetter(u))+'</div></div>'
-    + '<div style="text-align:center;padding:14px"><h2>'+safeName(u)+'</h2><p style="font-size:13px;color:#ccc">'+(u.bio||"")+'</p><div style="font-size:12px;margin-top:6px"><span class="dot '+(isOnline(u)?"online":"offline")+'"></span> '+(isOnline(u)?"Online":"Offline")+'</div><div style="margin-top:14px">'+btnHtml+(isFriend?'<button class="btn btn2" onclick="startCall(\''+email+'\',\''+safeName(u)+'\')">📞 Video Call</button>':'')+'</div></div>';
+    + '<div class="profile-cover-wrap"><img src="'+(u.coverPic||"")+'" onclick="viewMedia(\'cover\',\''+email+'\')"></div>'
+    + '<div class="profile-avatar-wrap"><div class="avatar" style="width:90px;height:90px;font-size:32px;border:4px solid #fff" onclick="viewMedia(\'profile\',\''+email+'\')">'+(u.profilePic?'<img src="'+u.profilePic+'">':safeLetter(u))+'</div></div>'
+    + '<div style="text-align:center;padding:14px"><h2>'+safeName(u)+'</h2><p style="font-size:13px;color:#ccc">'+(u.bio||"")+'</p><div style="font-size:12px;margin-top:6px"><span class="dot '+(isOnline(u)?"online":"offline")+'"></span> '+(isOnline(u)?"Online":"Offline")+'</div><div style="margin-top:14px">'+btnHtml+(isFriend?'<button class="btn btn2" onclick="startCall(\''+email+'\',\''+safeName(u).replace(/\'/g,"")+'\')">📞 Video Call</button>':'')+'</div></div>';
   $("profileView").classList.add("open"); document.body.classList.add("inProfile");
 };
 window.closeProfile = function(){ $("profileView").classList.remove("open"); document.body.classList.remove("inProfile"); };
-
-// ---------- CHAT ----------
+// ---------- CHAT - CALL BUTTONS INSIDE CONVERSATION ----------
 window.openChat = function(email, name){
   currentChatEmail = email; currentChatName = name || "Friend"; currentGroupId = null;
   var chatId = [auth.currentUser.email, email].sort().join("_");
-  $("chatView").innerHTML = '<div style="padding:12px;display:flex;align-items:center;gap:10px;background:#1a0b2e;position:sticky;top:0;z-index:10"><button onclick="closeChat()" style="background:none;border:none;font-size:26px;color:#fff;cursor:pointer">🔙</button><div class="avatar" onclick="openProfile(\''+email+'\')">'+safeLetter({username:name})+'</div><b onclick="openProfile(\''+email+'\')" style="cursor:pointer;flex:1">'+(name||"Friend")+'</b><button onclick="startCall(\''+email+'\',\''+(name||"Friend")+'\')" style="background:none;border:none;font-size:24px;cursor:pointer">📞</button></div><div id="chatMessages" style="flex:1;padding:12px;overflow-y:auto"></div><div style="padding:10px;display:flex;gap:8px;background:#1a0b2e"><input id="chatInput" placeholder="Type a message..." style="margin:0"><button onclick="sendMessage()" class="btn" style="width:70px;margin:0">Send</button></div>';
+  $("chatView").innerHTML = '<div style="padding:12px;display:flex;align-items:center;gap:10px;background:#1a0b2e;position:sticky;top:0;z-index:10"><button onclick="closeChat()" style="background:none;border:none;font-size:26px;color:#fff;cursor:pointer">🔙</button><div class="avatar" onclick="openProfile(\''+email+'\')">'+safeLetter({username:name})+'</div><b onclick="openProfile(\''+email+'\')" style="cursor:pointer;flex:1">'+(name||"Friend")+'</b><button onclick="startCall(\''+email+'\',\''+(name||"Friend").replace(/\'/g,"")+'\',false)" style="background:none;border:none;font-size:24px;cursor:pointer">📞</button><button onclick="startCall(\''+email+'\',\''+(name||"Friend").replace(/\'/g,"")+'\',true)" style="background:none;border:none;font-size:24px;cursor:pointer">🎥</button></div><div id="chatMessages" style="flex:1;padding:12px;overflow-y:auto"></div><div style="padding:10px;display:flex;gap:8px;background:#1a0b2e"><input id="chatInput" placeholder="Type a message..." style="margin:0"><button onclick="sendMessage()" class="btn" style="width:70px;margin:0">Send</button></div>';
   $("chatView").classList.add("open"); document.body.classList.add("inChat");
   if(unsubChat) unsubChat();
   unsubChat = db.collection("messages").where("chatId","==",chatId).orderBy("createdAt","asc").onSnapshot(function(snap){
     var box = $("chatMessages"); if(!box) return; box.innerHTML="";
+    if(snap.empty){ box.innerHTML = "<div style='text-align:center;opacity:.6;font-size:13px;padding:20px'>No messages yet. Say hi!</div>"; return; }
     snap.forEach(function(d){
       var m = d.data(); var isMe = m.from===auth.currentUser.email;
       var div = document.createElement("div"); div.className = "bubble"+(isMe?" me":"");
@@ -491,8 +529,8 @@ window.openChat = function(email, name){
     });
     box.scrollTop = box.scrollHeight;
     db.collection("messages").where("chatId","==",chatId).where("to","==",auth.currentUser.email).where("seen","==",false).get().then(function(s){ s.forEach(function(dd){ dd.ref.update({seen:true}); }); });
-  });
-  $("chatInput").focus();
+  }, function(err){ var box = $("chatMessages"); if(box) box.innerHTML = "Could not load chat: "+err.message; });
+  setTimeout(function(){ var inp = $("chatInput"); if(inp) inp.focus(); },100);
 };
 window.closeChat = function(){ $("chatView").classList.remove("open"); document.body.classList.remove("inChat"); if(unsubChat) unsubChat(); };
 window.sendMessage = function(){
@@ -519,8 +557,9 @@ function loadChats(){
         box.appendChild(div);
       });
     });
-  });
- }
+  }, function(err){ var box = $("chatList"); if(box) box.innerHTML = "Could not load chats"; });
+}
+
 // ---------- GROUPS ----------
 function renderGroupFriendList(){
   var box = $("groupFriendList"); if(!box) return; box.innerHTML="";
@@ -534,7 +573,7 @@ function renderGroupFriendList(){
   });
 }
 $("createGroupBtn").onclick = async function(){
-  var name = $("groupName").value.trim(); if(!name) return alert("Group name muna!");
+  var name = $("groupName").value.trim(); if(!name) return alert("Please enter a group name");
   var members = [auth.currentUser.email];
   document.querySelectorAll("#groupFriendList input:checked").forEach(function(c){ members.push(c.value); });
   var ref = await db.collection("groups").add({name:name, members:members, createdBy:auth.currentUser.email, createdAt:firebase.firestore.FieldValue.serverTimestamp()});
@@ -546,8 +585,7 @@ function loadGroups(){
       var box = $(id); if(!box) return; box.innerHTML="";
       if(snap.empty){ box.innerHTML="No groups yet"; return; }
       snap.forEach(function(d){
-        var g = d.data();
-        var div = document.createElement("div"); div.className="item";
+        var g = d.data(); var div = document.createElement("div"); div.className="item";
         div.innerHTML = '<div class="avatar">👨‍👩‍👧</div><div style="flex:1"><b>'+g.name+'</b><div style="font-size:11px;color:#aaa">'+g.members.length+' members</div></div><button>Open</button>';
         div.onclick = function(){ openGroupChat(d.id, g.name); };
         box.appendChild(div);
@@ -562,6 +600,7 @@ window.openGroupChat = function(gid, gname){
   if(unsubG) unsubG();
   unsubG = db.collection("groups").doc(gid).collection("messages").orderBy("createdAt","asc").onSnapshot(function(snap){
     var box = $("chatMessages"); if(!box) return; box.innerHTML="";
+    if(snap.empty){ box.innerHTML = "<div style='text-align:center;opacity:.6;font-size:13px;padding:20px'>No messages yet</div>"; return; }
     snap.forEach(function(d){
       var m = d.data(); var isMe = m.from===auth.currentUser.email;
       var div = document.createElement("div"); div.className="bubble"+(isMe?" me":"");
@@ -572,62 +611,144 @@ window.openGroupChat = function(gid, gname){
   });
 };
 window.sendGroupMessage = function(){
-  var input = $("chatInput"); if(!input) return; var text = input.value.trim(); if(!text || !currentGroupId) return;
+  var input = $("chatInput"); if(!input) return;
+  var text = input.value.trim(); if(!text || !currentGroupId) return;
   db.collection("groups").doc(currentGroupId).collection("messages").add({text:text, from:auth.currentUser.email, fromName:myUser?myUser.username:"Me", createdAt:firebase.firestore.FieldValue.serverTimestamp()});
   input.value="";
 };
 
-// ---------- CALLS - ISANG LISTENER LANG, FLIP NASA LOOB LANG ----------
-var peerConnection = null;
+// ---------- CALLS - REAL WEBRTC, MESSENGER-STYLE, INSIDE CONVERSATION ----------
+// Caller sees "Waiting", Receiver sees full-screen overlay + ringtone + vibrate
+// Both sides get real video/audio via WebRTC. Flip/Mute/Cam only inside call.
+var rtcConfig = {iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]};
+function createPeer(callId, isCaller){
+  peerConnection = new RTCPeerConnection(rtcConfig);
+  peerConnection.ontrack = function(e){
+    var rv = $("remoteVideo"); if(rv){ rv.srcObject = e.streams[0]; rv.style.display = "block"; }
+  };
+  peerConnection.onicecandidate = function(e){
+    if(e.candidate){
+      db.collection("calls").doc(callId).collection(isCaller ? "callerCandidates" : "calleeCandidates").add(e.candidate.toJSON());
+    }
+  };
+  return peerConnection;
+}
+function listenForCandidates(callId, isCaller){
+  var col = isCaller ? "calleeCandidates" : "callerCandidates";
+  if(callUnsubCandidates) callUnsubCandidates();
+  callUnsubCandidates = db.collection("calls").doc(callId).collection(col).onSnapshot(function(snap){
+    snap.docChanges().forEach(function(ch){
+      if(ch.type==="added" && peerConnection){
+        try{ peerConnection.addIceCandidate(new RTCIceCandidate(ch.doc.data())); }catch(e){}
+      }
+    });
+  });
+}
+function listenForCallStatus(callId){
+  if(unsubCallDoc) unsubCallDoc();
+  unsubCallDoc = db.collection("calls").doc(callId).onSnapshot(function(doc){
+    if(!doc.exists) return;
+    var data = doc.data();
+    if(data.status==="declined"){ showToast("Call declined"); cleanupCallUI(); }
+    if(data.status==="ended"){ cleanupCallUI(); }
+    if(data.status==="answered" && data.answer){
+      // Caller: got answer, connect
+      if(peerConnection && peerConnection.signalingState==="have-local-offer"){
+        peerConnection.setRemoteDescription(new RTCSessionDescription(data.answer)).catch(function(){});
+      }
+    }
+  });
+}
+function cleanupCallUI(){
+  $("callScreen").classList.remove("open");
+  $("callOverlay").style.display = "none";
+  try{ $("ringtone").pause(); $("ringtone").currentTime = 0; }catch(e){}
+  if(localStream) localStream.getTracks().forEach(function(t){ t.stop(); });
+  localStream = null;
+  if(peerConnection){ try{ peerConnection.close(); }catch(e){} peerConnection = null; }
+  if(callUnsubCandidates) callUnsubCandidates();
+  if(unsubCallDoc) unsubCallDoc();
+  currentCallId = null;
+  var rv = $("remoteVideo"); if(rv){ rv.srcObject = null; rv.style.display = "none"; }
+  var lv = $("localVideo"); if(lv) lv.srcObject = null;
+}
 function startCallListener(){
   if(unsubCall) unsubCall();
   unsubCall = db.collection("calls").where("to","==",auth.currentUser.email).where("status","==","ringing").onSnapshot(function(snap){
     snap.docChanges().forEach(function(ch){
       if(ch.type==="added"){
         var call = ch.doc.data(); var callId = ch.doc.id;
+        // Ignore my own old calls
+        if(call.from===auth.currentUser.email) return;
         currentCallId = callId;
-        try{ $("ringtone").play().catch(function(){}); if(navigator.vibrate) navigator.vibrate([500,300,500]); }catch(e){}
-        $("callFrom").innerText = (call.fromName||"Someone")+" is calling...";
+        try{ $("ringtone").play().catch(function(){}); if(navigator.vibrate) navigator.vibrate([500,300,500,300,500]); }catch(e){}
+        $("callFrom").innerText = (call.fromName||"Someone")+" is calling... ("+(call.isVideo?"Video":"Audio")+")";
         $("callOverlay").style.display="flex";
         window._pendingCall = {id:callId, data:call};
+        listenForCallStatus(callId);
       }
     });
   });
 }
-window.startCall = async function(toEmail, toName){
-  var callRef = await db.collection("calls").add({from:auth.currentUser.email, fromName:myUser?myUser.username:"Friend", to:toEmail, toName:toName, status:"ringing", createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+window.startCall = async function(toEmail, toName, isVideo){
+  if(isVideo===undefined) isVideo = true;
+  try{
+    localStream = await navigator.mediaDevices.getUserMedia({video: isVideo ? {facingMode:"user"} : false, audio:true});
+  }catch(e){ alert("Camera / Mic permission needed: "+e.message); return; }
+  var callRef = await db.collection("calls").add({from:auth.currentUser.email, fromName:myUser?myUser.username:"Friend", to:toEmail, toName:toName, isVideo:!!isVideo, status:"ringing", createdAt:firebase.firestore.FieldValue.serverTimestamp()});
   currentCallId = callRef.id;
-  $("callName").innerText = "Calling "+toName+"..."; $("callStatus").innerText = "Waiting for answer...";
+  $("callName").innerText = "Calling "+toName+"...";
+  $("callStatus").innerText = "Waiting for answer...";
   $("callScreen").classList.add("open");
-  startLocalVideo();
+  $("localVideo").srcObject = localStream;
+  $("remoteVideo").style.display = "none";
+  if(!isVideo) $("localVideo").style.display = "none"; else $("localVideo").style.display = "block";
+  createPeer(currentCallId, true);
+  localStream.getTracks().forEach(function(t){ peerConnection.addTrack(t, localStream); });
+  listenForCandidates(currentCallId, true);
+  listenForCallStatus(currentCallId);
+  var offer = await peerConnection.createOffer();
+  await peerConnection.setLocalDescription(offer);
+  await callRef.update({offer:{type:offer.type, sdp:offer.sdp}});
 };
 window.answerCall = async function(){
   $("callOverlay").style.display="none";
-  try{ $("ringtone").pause(); }catch(e){}
+  try{ $("ringtone").pause(); $("ringtone").currentTime = 0; }catch(e){}
   var c = window._pendingCall; if(!c) return;
-  await db.collection("calls").doc(c.id).update({status:"answered"});
-  $("callName").innerText = (c.data.fromName||"Friend"); $("callStatus").innerText = "Connected";
+  var isVideo = c.data.isVideo !== false;
+  try{
+    localStream = await navigator.mediaDevices.getUserMedia({video: isVideo ? {facingMode:"user"} : false, audio:true});
+  }catch(e){ alert("Camera / Mic permission needed: "+e.message); return; }
+  $("callName").innerText = (c.data.fromName||"Friend");
+  $("callStatus").innerText = "Connected";
   $("callScreen").classList.add("open");
-  startLocalVideo();
+  $("localVideo").srcObject = localStream;
+  if(!isVideo) $("localVideo").style.display = "none"; else $("localVideo").style.display = "block";
+  createPeer(c.id, false);
+  localStream.getTracks().forEach(function(t){ peerConnection.addTrack(t, localStream); });
+  listenForCandidates(c.id, false);
+  if(c.data.offer){
+    await peerConnection.setRemoteDescription(new RTCSessionDescription(c.data.offer));
+    var answer = await peerConnection.createAnswer();
+    await peerConnection.setLocalDescription(answer);
+    await db.collection("calls").doc(c.id).update({status:"answered", answer:{type:answer.type, sdp:answer.sdp}});
+  } else {
+    await db.collection("calls").doc(c.id).update({status:"answered"});
+  }
 };
 window.declineCall = async function(){
   $("callOverlay").style.display="none";
-  try{ $("ringtone").pause(); }catch(e){}
-  if(currentCallId) await db.collection("calls").doc(currentCallId).update({status:"declined"});
+  try{ $("ringtone").pause(); $("ringtone").currentTime = 0; }catch(e){}
+  if(currentCallId) await db.collection("calls").doc(currentCallId).update({status:"declined"}).catch(function(){});
+  cleanupCallUI();
 };
 window.endCall = async function(){
-  $("callScreen").classList.remove("open");
-  if(localStream) localStream.getTracks().forEach(function(t){ t.stop(); });
-  localStream = null;
-  if(peerConnection){ peerConnection.close(); peerConnection = null; }
-  if(currentCallId) await db.collection("calls").doc(currentCallId).update({status:"ended"}).catch(function(){});
-  currentCallId = null;
+  var id = currentCallId;
+  cleanupCallUI();
+  if(id) await db.collection("calls").doc(id).update({status:"ended"}).catch(function(){});
 };
 async function startLocalVideo(){
-  try{
-    localStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"}, audio:true});
-    $("localVideo").srcObject = localStream;
-  }catch(e){ alert("Kailangan ng Camera + Mic permission: "+e.message); }
+  try{ localStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"}, audio:true}); $("localVideo").srcObject = localStream; }catch(e){ alert("Camera + Mic permission needed: "+e.message); }
 }
 window.toggleMute = function(){
   if(!localStream) return; isMuted = !isMuted;
@@ -639,9 +760,8 @@ window.toggleCam = function(){
   localStream.getVideoTracks().forEach(function(t){ t.enabled = !isCamOff; });
   $("camBtn").innerText = isCamOff ? "📷" : "🎥";
 };
-// ISANG FLIP LANG - WALANG ALERT NA NAGPAPATONG, WALANG FIXED BUTTON
 window.flipCamera = async function(){
-  if(!localStream){ alert("Wala pang camera na naka-on"); return; }
+  if(!localStream){ alert("No camera is on yet"); return; }
   usingFront = !usingFront;
   try{
     var newStream = await navigator.mediaDevices.getUserMedia({video:{facingMode: usingFront ? "user" : "environment"}, audio:true});
@@ -654,31 +774,37 @@ window.flipCamera = async function(){
     if(oldTrack) oldTrack.stop();
     localStream.removeTrack(oldTrack); localStream.addTrack(newTrack);
     $("localVideo").srcObject = localStream;
-  }catch(e){ usingFront = !usingFront; alert("Hindi ma-flip, isa lang camera ng phone mo"); }
-};
-
-// ---------- FEED ----------
+  }catch(e){ usingFront = !usingFront; alert("Cannot flip, your phone has only one camera"); }
+};  
+// ---------- FEED - THREADS STYLE - NO STUCK LOADING ----------
 $("postBtn").onclick = async function(){
   var text = $("caption").value.trim(); if(!text) return;
-  await db.collection("posts").add({text:text, from:auth.currentUser.email, fromName:myUser?myUser.username:"Friend", fromPic:myUser?myUser.profilePic:"", createdAt:firebase.firestore.FieldValue.serverTimestamp(), likes:[]});
-  $("caption").value=""; loadFeed();
+  try{
+    await db.collection("posts").add({text:text, from:auth.currentUser.email, fromName:myUser?myUser.username:"Friend", fromPic:myUser?myUser.profilePic:"", createdAt:firebase.firestore.FieldValue.serverTimestamp(), likes:[]});
+    $("caption").value="";
+  }catch(e){ alert("Post failed: "+e.message); }
 };
 function loadFeed(){
   db.collection("posts").orderBy("createdAt","desc").limit(30).onSnapshot(function(snap){
-    var box = $("feedList"); box.innerHTML="";
+    var box = $("feedList"); if(!box) return; box.innerHTML="";
     if(snap.empty){ box.innerHTML="No posts yet. Be the first!"; return; }
     snap.forEach(function(d){
-      var p = d.data(); var isMe = p.from===auth.currentUser.email; var liked = (p.likes||[]).includes(auth.currentUser.email);
+      var p = d.data(); var isMe = p.from===auth.currentUser.email;
+      var liked = (p.likes||[]).includes(auth.currentUser.email);
       var div = document.createElement("div"); div.className="card";
       div.innerHTML = '<div style="display:flex;gap:10px;align-items:center"><div class="avatar" onclick="openProfile(\''+p.from+'\')">'+(p.fromPic?'<img src="'+p.fromPic+'">':safeLetter({username:p.fromName}))+'</div><div style="flex:1"><b onclick="openProfile(\''+p.from+'\')" style="cursor:pointer">'+(p.fromName||"Friend")+'</b><div style="font-size:11px;color:#aaa">'+fmtDate(p.createdAt)+'</div></div>'+(isMe?'<button class="feedBtn del" onclick="deletePost(\''+d.id+'\')">🗑️</button>':'')+'</div><p style="margin:10px 0;white-space:pre-wrap">'+(p.text||"")+'</p><div><button class="feedBtn '+(liked?"liked":"")+'" onclick="toggleLike(\''+d.id+'\')">❤️ '+(p.likes?p.likes.length:0)+'</button><button class="feedBtn" onclick="toggleComments(this)">💬 Comments</button></div><div class="commentBox hidden"><div id="c-'+d.id+'"></div><div style="display:flex;gap:6px;margin-top:8px"><input id="ci-'+d.id+'" placeholder="Write a comment..." style="margin:0"><button onclick="addComment(\''+d.id+'\')" class="btn" style="width:auto;margin:0">Send</button></div></div>';
       box.appendChild(div);
       loadComments(d.id);
     });
+  }, function(err){
+    var box = $("feedList"); if(box) box.innerHTML = "Could not load feed: "+err.message+"<br><button class='btn' onclick='loadFeed()'>Try Again</button>";
   });
 }
 window.loadFeed = loadFeed;
 window.toggleLike = async function(postId){
-  var ref = db.collection("posts").doc(postId); var doc = await ref.get(); var likes = doc.data().likes||[]; var me = auth.currentUser.email;
+  var ref = db.collection("posts").doc(postId);
+  var doc = await ref.get(); if(!doc.exists) return;
+  var likes = doc.data().likes||[]; var me = auth.currentUser.email;
   if(likes.includes(me)) likes = likes.filter(function(x){ return x!==me; }); else likes.push(me);
   await ref.update({likes:likes});
 };
@@ -687,17 +813,23 @@ window.toggleComments = function(btn){ btn.parentElement.nextElementSibling.clas
 function loadComments(postId){
   db.collection("posts").doc(postId).collection("comments").orderBy("createdAt","asc").onSnapshot(function(snap){
     var box = $("c-"+postId); if(!box) return; box.innerHTML="";
-    snap.forEach(function(d){ var c = d.data(); var div = document.createElement("div"); div.className="comment"; div.innerHTML = "<b>"+(c.fromName||"Friend")+":</b> "+(c.text||""); box.appendChild(div); });
+    if(snap.empty){ box.innerHTML = "<div class='comment'>No comments yet</div>"; return; }
+    snap.forEach(function(d){
+      var c = d.data(); var div = document.createElement("div"); div.className="comment";
+      div.innerHTML = "<b style='cursor:pointer' onclick=\"openProfile('"+c.from+"')\">"+(c.fromName||"Friend")+":</b> "+(c.text||"");
+      box.appendChild(div);
+    });
   });
 }
 window.addComment = function(postId){
-  var input = $("ci-"+postId); var text = input.value.trim(); if(!text) return;
+  var input = $("ci-"+postId); if(!input) return;
+  var text = input.value.trim(); if(!text) return;
   db.collection("posts").doc(postId).collection("comments").add({text:text, from:auth.currentUser.email, fromName:myUser?myUser.username:"Friend", createdAt:firebase.firestore.FieldValue.serverTimestamp()});
   input.value="";
 };
 window.addEventListener("online", function(){ document.body.classList.remove("offline"); });
 window.addEventListener("offline", function(){ document.body.classList.add("offline"); });
 if(!navigator.onLine) document.body.classList.add("offline");
+// Safety: hide splash after 3s even if auth is slow, so it never stuck on Loading
+setTimeout(function(){ document.body.classList.add("auth-checked"); }, 3000);
 </script></body></html>
-
- 
