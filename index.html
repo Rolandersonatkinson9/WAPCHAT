@@ -3,18 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#0a0614">
+<meta name="theme-color" content="#0a0614"><meta name="description" content="WAPCHAT private messaging app"><meta name="mobile-web-app-capable" content="yes">
 <title>WAPCHAT</title>
 <style>
 *{box-sizing:border-box}
 :root{--bg:#0a0614;--panel:#171020;--panel2:#21132d;--purple:#a855f7;--red:#ef4444;--muted:#a99bb8;--line:#34243f}
-body{margin:0;background:var(--bg);color:#fff;font-family:Arial,sans-serif}
+body{margin:0;background:var(--bg);color:#fff;font-family:Arial,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
 button,input,textarea{font:inherit}
 button{cursor:pointer;border:0;border-radius:12px;padding:11px 14px;color:#fff;background:linear-gradient(100deg,var(--purple),var(--red));font-weight:700}
 button.secondary{background:#30213b;border:1px solid var(--line)}
 button.danger{background:#8e263b}
 button:disabled{opacity:.5}
-header{padding:17px 15px;text-align:center;font-size:23px;font-weight:900;letter-spacing:2px;background:linear-gradient(100deg,#25103d,#4b142f);border-bottom:1px solid #5b286d;position:sticky;top:0;z-index:5}
+header{padding:14px 15px;text-align:center;font-size:23px;font-weight:900;letter-spacing:2px;background:linear-gradient(100deg,#25103d,#4b142f);border-bottom:1px solid #5b286d;position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:center} header .headtitle{flex:1} header #settingsOpen{position:absolute;right:12px;top:9px;padding:9px 12px;background:#30213b;border:1px solid #5b286d}
 header span{color:#f0abfc}
 .wrap{max-width:760px;margin:auto;padding:12px 12px 90px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:14px;margin:12px 0;box-shadow:0 8px 25px #0005}
@@ -51,15 +51,16 @@ var(--purple);border-radius:12px}
 .callcontrols{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin-top:18px}
 #toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#34213e;padding:12px 18px;border-radius:12px;z-index:50;display:none;max-width:90%;text-align:center}
 .cover{width:100%;height:120px;object-fit:cover;border-radius:12px;background:#291536}
+.modalShade{position:fixed;inset:0;background:#000a;z-index:60;display:flex;align-items:center;justify-content:center;padding:18px}.modalCard{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 15px 50px #0009}.modalCard button{width:100%;margin-top:9px}.statusline{font-size:12px;color:var(--muted);text-align:center;padding:5px}.chathead button{min-width:42px}.chatinput{padding-bottom:max(9px,env(safe-area-inset-bottom))}
 hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 </style>
 </head>
 <body>
-<header>WAP<span>CHAT</span></header>
+<header><div class="headtitle">WAP<span>CHAT</span></div><button id="settingsOpen" aria-label="Settings" title="Settings">⚙</button></header>
 <div class="wrap">
   <section id="authBox" class="card">
     <h2 id="authTitle">Welcome to WAPCHAT</h2>
-    <p class="muted">Sign in or create your account.</p>
+    <p class="muted">Sign in or create your account.</p><p class="small">The installed app can open offline. Signing in, syncing messages and calls require internet.</p>
     <input id="authName" placeholder="Username (for sign up)" autocomplete="nickname">
     <input id="authEmail" type="email" placeholder="Email address" autocomplete="email">
     <input id="authPass" type="password" placeholder="Password" autocomplete="current-password">
@@ -68,6 +69,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
   </section>
 
   <main id="mainBox" class="hidden">
+    <div class="statusline" id="connectionStatus">Connecting…</div>
     <section id="homeTab" class="tab">
       <div class="card">
         <h3>Create a post</h3>
@@ -91,11 +93,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
         <label class="small">Cover photo</label><input id="coverFile" type="file" accept="image/*">
         <button id="saveProfile">Save Profile</button>
       </div>
-      <div class="card"><h3>Settings</h3>
-        <button class="secondary" id="themeBtn">Switch Theme</button>
-        <p id="settingsEmail" class="small"></p>
-        <button class="danger" id="logoutBtn">Logout</button>
-      </div>
+
     </section>
     <section id="chatsTab" class="tab hidden">
       <div class="card"><h3>Chats</h3><p class="small">Your conversations are saved to your account.</p><div id="chatList">Loading…</div></div>
@@ -111,7 +109,8 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <nav id="tabs" class="tabs hidden">
   <button class="active" data-tab="home">Home</button>
   <button data-tab="chats">Chats</button>
-  <button data-tab="friends">Friends</button>
+  <button
+data-tab="friends">Friends</button>
   <button data-tab="profile">Profile</button>
 </nav>
 
@@ -145,6 +144,15 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
   <h3>Incoming call</h3><p id="incomingName"></p>
   <div class="row"><button id="answerBtn" class="grow">Answer</button><button id="declineBtn" class="danger grow">Decline</button></div>
 </div>
+<div id="settingsModal" class="modalShade hidden">
+  <div class="modalCard">
+    <div class="row"><h3 class="grow">Settings</h3><button class="secondary" id="settingsClose" style="width:auto;margin:0">✕</button></div>
+    <p class="small">Signed in account</p>
+    <p id="settingsEmail" style="overflow-wrap:anywhere"></p>
+    <button class="secondary" id="themeBtn">Switch Theme</button>
+    <button class="danger" id="logoutBtn">Log Out</button>
+  </div>
+</div>
 <div id="toast"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -162,15 +170,25 @@ const firebaseConfig = {
 };
 firebase.initializeApp(firebaseConfig);
 const auth=firebase.auth(), db=firebase.firestore(), FV=firebase.firestore.FieldValue;
+try { db.enablePersistence({synchronizeTabs:true}).catch(err=>console.warn("Offline cache:",err.code||err)); } catch(err) { console.warn(err); }
 const $=id=>document.getElementById(id);
 let me=null, meData={}, signup=false, activeChat=null, activeChatName="", chatUnsub=null, feedUnsub=null;
-let incomingUnsub=null, peer=null, localStream=null, currentCallId=null, callUnsub=null, candidateUnsub=null;
+let incomingUnsub=null, peer=null, localStream=null, currentCallId=null, callUnsub=null, candidateUnsub=null, messageWatchers={};
 let isMuted=false, isCamOff=false, usingFront=true, callStart=0, callTimer=null, callLogWritten=false;
 const rtcConfig={iceServers:[
  {urls:"stun:stun.l.google.com:19302"},
  {urls:"stun:stun1.l.google.com:19302"}
 ]};
-function toast(t){$("toast").textContent=t;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",2800)}
+function toast(t){$("toast").textContent=t;$("toast").style.display="block";clearTimeout(toast._timer);toast._timer=setTimeout(()=>$("toast").style.display="none",3200)}
+function setTheme(light){
+ const root=document.documentElement;
+ if(light){root.style.setProperty("--bg","#f4eef8");root.style.setProperty("--panel","#fff");root.style.setProperty("--panel2","#eee");root.style.setProperty("--line","#ddd0e8");document.body.style.color="#20152a";document.querySelectorAll("input,textarea").forEach(x=>{x.style.background="#faf7fc";x.style.color="#20152a"});}
+ else{root.style.setProperty("--bg","#0a0614");root.style.setProperty("--panel","#171020");root.style.setProperty("--panel2","#21132d");root.style.setProperty("--line","#34243f");document.body.style.color="#fff";document.querySelectorAll("input,textarea").forEach(x=>{x.style.background="#0e0917";x.style.color="#fff"});}
+ document.body.classList.toggle("light",!!light);localStorage.setItem("wapchat_theme",light?"light":"dark");
+}
+function updateConnection(){const el=$("connectionStatus");if(el)el.textContent=navigator.onLine?"● Online":"● Offline — saved app is open; messaging and calls need internet";}
+window.addEventListener("online",updateConnection);window.addEventListener("offline",updateConnection);
+
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function chatId(a,b){return [a.toLowerCase(),b.toLowerCase()].sort().join("__")}
 function showTab(name){
@@ -184,7 +202,8 @@ $("authToggle").onclick=e=>{e.preventDefault();signup=!signup;$("authTitle").tex
 $("authName").classList.add("hidden");
 $("authBtn").onclick=async()=>{
  const email=$("authEmail").value.trim().toLowerCase(), pass=$("authPass").value, name=$("authName").value.trim();
- if(!email||!pass){toast("Enter your email and password.");return}
+ if(!email||!pass){toast("Ilagay ang email at password.");return}
+ if(pass.length<6 && signup){toast("Password must be at least 6 characters.");return}
  if(signup&&!name){toast("Enter a username.");return}
  $("authBtn").disabled=true;
  try{
@@ -192,7 +211,10 @@ $("authBtn").onclick=async()=>{
    const cred=await auth.createUserWithEmailAndPassword(email,pass);
    await db.collection("users").doc(email).set({uid:cred.user.uid,email,username:name,bio:"",profilePic:"",coverPic:"",friends:[],createdAt:firebase.firestore.FieldValue.serverTimestamp(),lastSeen:firebase.firestore.FieldValue.serverTimestamp()});
   }else await auth.signInWithEmailAndPassword(email,pass);
- }catch(e){toast(e.message)}finally{$("authBtn").disabled=false}
+ }catch(e){
+const messages={"auth/invalid-email":"Invalid email address.","auth/user-not-found":"Account not found. Create an account first.","auth/wrong-password":"Incorrect password.","auth/invalid-credential":"Incorrect email or password.","auth/email-already-in-use":"Email is already registered.","auth/weak-password":"Password must be at least 6 characters.","auth/network-request-failed":"No internet connection. Please connect and try again."};
+  toast(messages[e.code]||e.message);
+ }finally{$("authBtn").disabled=false}
 };
 auth.onAuthStateChanged(async user=>{
  if(!user){me=null;$("authBox").classList.remove("hidden");$("mainBox").classList.add("hidden");$("tabs").classList.add("hidden");return}
@@ -201,12 +223,13 @@ auth.onAuthStateChanged(async user=>{
  if(!snap.exists)await ref.set({uid:user.uid,email:user.email.toLowerCase(),username:user.email.split("@")[0],bio:"",profilePic:"",coverPic:"",friends:[],createdAt:FV.serverTimestamp()},{merge:true});
  await ref.set({lastSeen:FV.serverTimestamp()},{merge:true});
  $("authBox").classList.add("hidden");$("mainBox").classList.remove("hidden");$("tabs").classList.remove("hidden");
- await loadMyProfile(); showTab("home"); listenFeed(); listenIncomingCalls();
+ try{await loadMyProfile();}catch(err){console.error(err);toast("Profile could not load: "+err.message)}
+ showTab("home"); listenFeed(); listenIncomingCalls(); updateConnection();
 });
 async function loadMyProfile(){
  const s=await db.collection("users").doc(me.email.toLowerCase()).get();meData=s.data()||{};
  $("profileName").textContent=meData.username||"User";$("profileEmail").textContent=me.email;
-$("settingsEmail").textContent="Signed in as "+me.email;
+$("settingsEmail").textContent=me.email;
  $("editName").value=meData.username||"";$("editBio").value=meData.bio||"";
  $("profilePreview").src=meData.profilePic||"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect width='100%25' height='100%25' fill='%2343245b'/%3E%3C/svg%3E";
  $("coverPreview").src=meData.coverPic||"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='120'%3E%3Crect width='100%25' height='100%25' fill='%23291536'/%3E%3C/svg%3E";
@@ -268,7 +291,12 @@ async function findUser(email){
  const s=await db.collection("users").doc(email).get();return s.exists?{email,...s.data()}:null;
 }
 $("findUserBtn").onclick=async()=>{
- try{const u=await findUser($("findUser").value);$("userResult").innerHTML=u?`<div class="person row"><div class="avatar">${esc((u.username||"U")[0])}</div><div class="grow"><b>${esc(u.username||u.email)}</b><div class="small">${esc(u.email)}</div></div><button id="startFoundChat">Message</button></div>`:"User not found.";if(u)$("startFoundChat").onclick=()=>openChat(u.email,u.username||u.email)}catch(e){toast(e.message)}
+ try{const u=await findUser($("findUser").value);$("userResult").innerHTML=u?`<div class="person row"><div class="avatar">${esc((u.username||"U")[0])}</div><div class="grow"><b>${esc(u.username||u.email)}</b><div class="small">${esc(u.email)}</div></div><button id="startFoundChat">Message</button></div>`:"User not found.";if(u){
+  $("startFoundChat").onclick=()=>openChat(u.email,u.username||u.email);
+  const requestBtn=document.createElement("button");requestBtn.className="secondary";requestBtn.textContent="Add Friend";
+  requestBtn.onclick=async()=>{try{await sendFriendRequest(u.email)}catch(err){toast(err.message)}};
+  $("userResult").firstElementChild.appendChild(requestBtn);
+ }}catch(e){toast(e.message)}
 };
 async function loadFriends(){
  const s=await db.collection("users").doc(me.email.toLowerCase()).get(),friends=s.data()?.friends||[];
@@ -278,12 +306,12 @@ async function loadFriends(){
  if(rq.empty)$("requestsList").textContent="No pending requests.";
  rq.forEach(d=>{const r=d.data(),el=document.createElement("div");el.className="person";el.innerHTML=`${esc(r.from)} <button data-accept="${d.id}">Accept</button> <button class="danger" data-reject="${d.id}">Decline</button>`;$("requestsList").appendChild(el)});
 }
-$("friendsTab").onclick=async e=>{
- const accept=e.target.closest("[data-accept]"),reject=e.target.closest("[data-reject]"),fc=e.target.closest("[data-friend-chat]");
+$("requestsList").onclick=async e=>{
+ const accept=e.target.closest("[data-accept]"),reject=e.target.closest("[data-reject]");
  try{
  if(accept){const r=db.collection("friendRequests").doc(accept.dataset.accept),s=await r.get(),from=s.data().from;await db.collection("users").doc(me.email.toLowerCase()).set({friends:FV.arrayUnion(from)},{merge:true});await db.collection("users").doc(from).set({friends:FV.arrayUnion(me.email.toLowerCase())},{merge:true});await r.update({status:"accepted"});loadFriends()}
  if(reject)await db.collection("friendRequests").doc(reject.dataset.reject).update({status:"declined"});
- if(fc){const u=await findUser(fc.dataset.friendChat);openChat(u.email,u.username)}
+
  }catch(e){toast(e.message)}
 };
 $("friendsList").onclick=async e=>{const b=e.target.closest("[data-friend-chat]");if(b){const u=await findUser(b.dataset.friendChat);if(u)openChat(u.email,u.username)}};
@@ -374,7 +402,7 @@ async function cleanupCall(){
  if(callUnsub)callUnsub();if(candidateUnsub)candidateUnsub();callUnsub=candidateUnsub=null;
  if(localStream)localStream.getTracks().forEach(t=>t.stop());localStream=null;
  if(peer)peer.close();peer=null;$("localVideo").srcObject=null;$("remoteVideo").srcObject=null;
- $("callScreen").classList.add("hidden");$("incomingBox").classList.add("hidden");
+ $("callScreen").classList.add("hidden");$("incomingBox").classList.add("hidden");isMuted=false;isCamOff=false;$("muteBtn").textContent="Mute";$("camBtn").textContent="Camera Off";
 }
 $("endCallBtn").onclick=async()=>{
  if(currentCallId){try{await db.collection("calls").doc(currentCallId).update({status:"ended",endedAt:FV.serverTimestamp(),duration:Math.max(0,Math.floor((Date.now()-callStart)/1000))})}catch(e){}}
@@ -384,6 +412,4 @@ setInterval(()=>{if(me)db.collection("users").doc(me.email.toLowerCase()).set({l
 </script>
 </body>
 </html>
-
-
   
