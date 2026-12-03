@@ -82,7 +82,6 @@ body.auth-checked #splash{display:none}
 #callDebug{position:absolute;top:50px;left:0;right:0;text-align:center;font-size:12px;opacity:.8;z-index:7;padding:4px}
 </style></head><body>
 <div id="splash">WAPCHAT</div>
-<script> setTimeout(function(){ document.body.classList.add("auth-checked"); }, 2500); </script>
 <div id="toast"></div>
 <div id="offlineBanner">You are offline - messages will send when back online</div>
 <div class="top" id="homeHeader"><b>WAPCHAT</b><button id="searchBtnHeader" class="iconBtn" onclick="openSearch()" style="display:none">🔍</button></div>
@@ -202,13 +201,13 @@ body.auth-checked #splash{display:none}
 <audio id="ringtone" src="https://actions.google.com/sounds/v1/alarms/phone_ringing.ogg" loop></audio>
 <script>
 const firebaseConfig = {
-  apiKey: "AIzaSyDc2Yx3c3MtujTck2_lHHUqV0vrbgu6sZY",
-  authDomain: "wapchat-f6126.firebaseapp.com",
-  projectId: "wapchat-f6126",
-  storageBucket: "wapchat-f6126.firebasestorage.app",
-  messagingSenderId: "257085623528",
-  appId: "1:257085623528:web:8f7c3e27eaabeec19bcd5d",
-  measurementId: "G-EXD1XBTTVH"
+apiKey: "AIzaSyDc2Yx3c3MtujTck2_lHHUqV0vrbgu6sZY",
+authDomain: "wapchat-f6126.firebaseapp.com",
+projectId: "wapchat-f6126",
+storageBucket: "wapchat-f6126.firebasestorage.app",
+messagingSenderId: "257085623528",
+appId: "1:257085623528:web:8f7c3e27eaabeec19bcd5d",
+measurementId: "G-EXD1XBTTVH"
 };
 if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
 var auth = firebase.auth();
@@ -221,775 +220,988 @@ var unsubG = null, unsubCall = null, unsubChat = null, unsubCallDoc = null, picM
 var peerConnection = null, callUnsubCandidates = null;
 var isCalling = false;
 var videoDevices = [], currentVideoDeviceId = null;
-var rtcConfig = {iceServers:[ {urls:"stun:stun.l.google.com:19302"}, {urls:"stun:stun1.l.google.com:19302"}, {urls:"turn:openrelay.metered.ca:80", username:"openrelayproject", credential:"openrelayproject"}, {urls:"turn:openrelay.metered.ca:443", username:"openrelayproject", credential:"openrelayproject"}, {urls:"turn:openrelay.metered.ca:443?transport=tcp", username:"openrelayproject", credential:"openrelayproject"} ]};
+var rtcConfig = {iceServers:[
+{urls:"stun:stun.l.google.com:19302"},
+{urls:"stun:stun1.l.google.com:19302"},
+{urls:"turn:openrelay.metered.ca:80", username:"openrelayproject", credential:"openrelayproject"},
+{urls:"turn:openrelay.metered.ca:443", username:"openrelayproject", credential:"openrelayproject"},
+{urls:"turn:openrelay.metered.ca:443?transport=tcp", username:"openrelayproject", credential:"openrelayproject"}
+]};
 function displayNameFromObj(u){
-  if(!u) return "User";
-  if(u.username && u.username!=="Friend") return u.username;
-  if(u.name && u.name!=="Friend") return u.name;
-  if(u.displayName && u.displayName!=="Friend") return u.displayName;
-  if(u.fromName && u.fromName!=="Friend") return u.fromName;
-  if(u.toName && u.toName!=="Friend") return u.toName;
-  return "User";
+if(!u) return "User";
+if(u.username && u.username!=="Friend") return u.username;
+if(u.name && u.name!=="Friend") return u.name;
+if(u.displayName && u.displayName!=="Friend") return u.displayName;
+if(u.fromName && u.fromName!=="Friend") return u.fromName;
+if(u.toName && u.toName!=="Friend") return u.toName;
+return "User";
 }
 function safeName(u){ return displayNameFromObj(u); }
 function safeLetter(u){ var n = safeName(u); return n.charAt(0).toUpperCase(); }
 function isOnline(u){
-  if(!u || !u.lastSeen) return false;
-  try{ var t = u.lastSeen.toDate ? u.lastSeen.toDate().getTime() : u.lastSeen; return (Date.now() - t) < 120000; }catch(e){ return false; }
+if(!u || !u.lastSeen) return false;
+try{ var t = u.lastSeen.toDate ? u.lastSeen.toDate().getTime() : u.lastSeen; return (Date.now() - t) < 120000; }catch(e){ return false; }
 }
 function fmtDate(ts){
-  if(!ts) return "";
-  try{ var d = ts.toDate ? ts.toDate() : new Date(ts); return d.toLocaleString([], {month:"short", day:"numeric", hour:"2-digit", minute:"2-digit"}); }catch(e){ return ""; }
+if(!ts) return "";
+try{ var d = ts.toDate ? ts.toDate() : new Date(ts); return d.toLocaleString([], {month:"short", day:"numeric", hour:"2-digit", minute:"2-digit"}); }catch(e){ return ""; }
 }
 function showToast(msg, fn){
-  var t = $("toast"); t.textContent = msg; t.style.display = "block";
-  t.onclick = function(){ t.style.display = "none"; if(fn) fn(); };
-  setTimeout(function(){ t.style.display = "none"; }, 2500);
+var t = $("toast"); t.textContent = msg; t.style.display = "block";
+t.onclick = function(){ t.style.display = "none"; if(fn) fn(); };
+setTimeout(function(){ t.style.display = "none"; }, 2500);
 }
 function showTab(tab){
-  ["pFeed","pProfile","pChat","pFriends","pGroups"].forEach(function(id){ $(id).classList.add("hidden"); });
-  $(tab).classList.remove("hidden");
-  ["tabPFeed","tabPProfile","tabPChat","tabPFriends","tabPGroups"].forEach(function(id){ $(id).classList.remove("on"); });
-  if(tab==="pFeed") $("tabPFeed").classList.add("on");
-  if(tab==="pProfile") $("tabPProfile").classList.add("on");
-  if(tab==="pChat"){ $("tabPChat").classList.add("on"); loadChats(); loadGroups(); renderGroupFriendList(); }
-  if(tab==="pFriends"){ $("tabPFriends").classList.add("on"); loadRequests(); renderFriendList(); }
-  if(tab==="pGroups"){ $("tabPGroups").classList.add("on"); loadGroups(); }
-  window.scrollTo(0,0);
+["pFeed","pProfile","pChat","pFriends","pGroups"].forEach(function(id){ $(id).classList.add("hidden"); });
+$(tab).classList.remove("hidden");
+["tabPFeed","tabPProfile","tabPChat","tabPFriends","tabPGroups"].forEach(function(id){ $(id).classList.remove("on"); });
+if(tab==="pFeed") $("tabPFeed").classList.add("on");
+if(tab==="pProfile") $("tabPProfile").classList.add("on");
+if(tab==="pChat"){ $("tabPChat").classList.add("on"); loadChats(); loadGroups(); renderGroupFriendList(); }
+if(tab==="pFriends"){ $("tabPFriends").classList.add("on"); loadRequests(); renderFriendList(); }
+if(tab==="pGroups"){ $("tabPGroups").classList.add("on"); loadGroups(); }
+window.scrollTo(0,0);
 }
 function toggleTheme(){
-  document.body.classList.toggle("light");
-  localStorage.setItem("wap_theme", document.body.classList.contains("light") ? "light" : "dark");
+document.body.classList.toggle("light");
+localStorage.setItem("wap_theme", document.body.classList.contains("light") ? "light" : "dark");
 }
 if(localStorage.getItem("wap_theme")==="light") document.body.classList.add("light");
 var isRegisterMode = false;
 $("toggleAuth").onclick = function(){
-  isRegisterMode = !isRegisterMode;
-  $("authTitle").innerText = isRegisterMode ? "CREATE ACCOUNT" : "LOGIN";
-  $("toggleAuth").innerText = isRegisterMode ? "Already have an account? Login" : "Don't have an account? Create";
-  $("username").style.display = isRegisterMode ? "block" : "none";
-  $("errBox").classList.add("hidden");
+isRegisterMode = !isRegisterMode;
+$("authTitle").innerText = isRegisterMode ? "CREATE ACCOUNT" : "LOGIN";
+$("toggleAuth").innerText = isRegisterMode ? "Already have an account? Login" : "Don't have an account? Create";
+$("username").style.display = isRegisterMode ? "block" : "none";
+$("errBox").classList.add("hidden");
 };
 $("loginBtn").onclick = async function(){
-  var email = $("email").value.trim(), pass = $("password").value.trim();
-  if(!email || !pass){ alert("Please enter Email and Password"); return; }
-  $("errBox").classList.remove("hidden");
-  $("errBox").innerText = "Logging in... please wait";
-  try{ await auth.signInWithEmailAndPassword(email, pass); $("errBox").innerText = "Login successful. Loading..."; }
-  catch(e){ $("errBox").classList.remove("hidden"); $("errBox").innerText = "LOGIN FAILED: " + e.code + " - " + e.message; alert("LOGIN FAILED: " + e.code + "\n" + e.message); }
+var email = $("email").value.trim(), pass = $("password").value.trim();
+if(!email || !pass){ alert("Please enter Email and Password"); return; }
+$("errBox").classList.remove("hidden");
+$("errBox").innerText = "Logging in... please wait";
+try{ await auth.signInWithEmailAndPassword(email, pass); $("errBox").innerText = "Login successful. Loading..."; }
+catch(e){ $("errBox").classList.remove("hidden"); $("errBox").innerText = "LOGIN FAILED: " + e.code + " - " + e.message; alert("LOGIN FAILED: " + e.code + "\n" + e.message); }
 };
 $("registerBtn").onclick = async function(){
-  var name = $("username").value.trim(), email = $("email").value.trim(), pass = $("password").value.trim();
-  if(isRegisterMode && !name) return alert("Please enter a Username first");
-  if(!email || !pass) return alert("Please enter Email and Password");
-  if(isRegisterMode){
-    try{
-      localStorage.setItem("wap_username", name);
-      var cred = await auth.createUserWithEmailAndPassword(email, pass);
-      await db.collection("users").doc(email).set({username:name, usernameLower:name.toLowerCase(), email:email, bio:"", profilePic:"", coverPic:"", createdAt:firebase.firestore.FieldValue.serverTimestamp(), lastSeen:firebase.firestore.FieldValue.serverTimestamp()});
-    }catch(e){ $("errBox").classList.remove("hidden"); $("errBox").innerText = e.message; }
-  } else { $("loginBtn").click(); }
+var name = $("username").value.trim(), email = $("email").value.trim(), pass = $("password").value.trim();
+if(isRegisterMode && !name) return alert("Please enter a Username first");
+if(!email || !pass) return alert("Please enter Email and Password");
+if(isRegisterMode){
+try{
+localStorage.setItem("wap_username", name);
+var cred = await auth.createUserWithEmailAndPassword(email, pass);
+await db.collection("users").doc(email).set({username:name, usernameLower:name.toLowerCase(), email:email, bio:"", profilePic:"", coverPic:"", createdAt:firebase.firestore.FieldValue.serverTimestamp(), lastSeen:firebase.firestore.FieldValue.serverTimestamp()});
+}catch(e){ $("errBox").classList.remove("hidden"); $("errBox").innerText = e.message; }
+} else { $("loginBtn").click(); }
 };
 function forgotPass(){
-  var email = $("email").value.trim();
-  if(!email) return alert("Please type your email first");
-  auth.sendPasswordResetEmail(email).then(function(){ alert("Check your email for reset link"); }).catch(function(e){ alert(e.message); });
+var email = $("email").value.trim();
+if(!email) return alert("Please type your email first");
+auth.sendPasswordResetEmail(email).then(function(){ alert("Check your email for reset link"); }).catch(function(e){ alert(e.message); });
 }
-function logout(){ if(unsubCall) unsubCall(); if(unsubCallDoc) unsubCallDoc(); auth.signOut(); }
-auth.onAuthStateChanged(async function(user){
-  document.body.classList.add("auth-checked");
-  if(user){
-    $("authBox").classList.add("hidden");
-    $("mainWrap").classList.remove("hidden");
-    $("searchBtnHeader").style.display = "block";
-    try{
-      var doc = await db.collection("users").doc(user.email).get();
-      if(doc.exists()){
-        myUser = doc.data();
-        if(!myUser.username || myUser.username==="Friend"){
-          var savedLower = myUser.usernameLower;
-          if(savedLower && savedLower!=="friend"){ myUser.username = savedLower; }
-          else {
-            var savedName = localStorage.getItem("wap_username") || "User";
-            myUser.username = savedName;
-            myUser.usernameLower = myUser.username.toLowerCase();
-            await db.collection("users").doc(user.email).set({username:myUser.username, usernameLower:myUser.usernameLower}, {merge:true});
-          }
-        }
-        if(!myUser.usernameLower && myUser.username){
-          myUser.usernameLower = myUser.username.toLowerCase();
-          await db.collection("users").doc(user.email).set({usernameLower:myUser.usernameLower}, {merge:true});
-        }
-      } else {
-        var savedName2 = localStorage.getItem("wap_username") || "User";
-        myUser = {username:savedName2, usernameLower:savedName2.toLowerCase(), email:user.email, bio:"", profilePic:"", coverPic:""};
-      }
-    }catch(e){ myUser = {username: localStorage.getItem("wap_username") || "User", email:user.email}; }
-    myUser.email = user.email;
-    db.collection("users").doc(user.email).set({lastSeen:firebase.firestore.FieldValue.serverTimestamp()}, {merge:true}).catch(function(){});
-    updateProfileUI(); loadFeed(); loadChats(); loadGroups(); loadRequests(); renderFriendList(); startCallListener();
-  } else {
-    $("authBox").classList.remove("hidden");
-    $("mainWrap").classList.add("hidden");
-    $("searchBtnHeader").style.display = "none";
-    myUser = null; if(unsubCall) unsubCall();
+function logout(){
+if(unsubCall) unsubCall();
+if(unsubCallDoc) unsubCallDoc();
+auth.signOut();
   }
+auth.onAuthStateChanged(async function(user){
+document.body.classList.add("auth-checked");
+if(user){
+$("authBox").classList.add("hidden");
+$("mainWrap").classList.remove("hidden");
+$("searchBtnHeader").style.display = "block";
+try{
+var doc = await db.collection("users").doc(user.email).get();
+if(doc.exists()){
+myUser = doc.data();
+if(!myUser.username || myUser.username==="Friend"){
+var savedLower = myUser.usernameLower;
+if(savedLower && savedLower!=="friend"){ myUser.username = savedLower; }
+else {
+var savedName = localStorage.getItem("wap_username") || "User";
+myUser.username = savedName;
+myUser.usernameLower = myUser.username.toLowerCase();
+await db.collection("users").doc(user.email).set({username:myUser.username, usernameLower:myUser.usernameLower}, {merge:true});
+}
+}
+if(!myUser.usernameLower && myUser.username){
+myUser.usernameLower = myUser.username.toLowerCase();
+await db.collection("users").doc(user.email).set({usernameLower:myUser.usernameLower}, {merge:true});
+}
+} else {
+var savedName2 = localStorage.getItem("wap_username") || "User";
+myUser = {username:savedName2, usernameLower:savedName2.toLowerCase(), email:user.email, bio:"", profilePic:"", coverPic:""};
+}
+}catch(e){ myUser = {username: localStorage.getItem("wap_username") || "User", email:user.email}; }
+myUser.email = user.email;
+db.collection("users").doc(user.email).set({lastSeen:firebase.firestore.FieldValue.serverTimestamp()}, {merge:true}).catch(function(){});
+updateProfileUI();
+loadFeed();
+loadChats();
+loadGroups();
+loadRequests();
+renderFriendList();
+startCallListener();
+} else {
+$("authBox").classList.remove("hidden");
+$("mainWrap").classList.add("hidden");
+$("searchBtnHeader").style.display = "none";
+myUser = null;
+if(unsubCall) unsubCall();
+}
 });
 function updateProfileUI(){
-  if(!myUser) return;
-  $("userProfileName").innerText = safeName(myUser);
-  $("userProfileBio").innerText = myUser.bio || "No bio yet";
-  $("userProfileEmail").innerText = "";
-  $("editName").value = myUser.username && myUser.username!=="Friend" ? myUser.username : "";
-  $("editBio").value = myUser.bio || "";
-  var av = $("userProfilePic");
-  if(myUser.profilePic){ av.innerHTML = '<img src="'+myUser.profilePic+'"><div class="plusBtn" onclick="event.stopPropagation();openPicMenu(\'profile\')">+</div>'; }
-  else { av.innerHTML = safeLetter(myUser)+'<div class="plusBtn" onclick="event.stopPropagation();openPicMenu(\'profile\')">+</div>'; }
-  var cov = $("coverPic"); cov.src = myUser.coverPic || "";
+if(!myUser) return;
+$("userProfileName").innerText = safeName(myUser);
+$("userProfileBio").innerText = myUser.bio || "No bio yet";
+$("userProfileEmail").innerText = "";
+$("editName").value = myUser.username && myUser.username!=="Friend" ? myUser.username : "";
+$("editBio").value = myUser.bio || "";
+var av = $("userProfilePic");
+if(myUser.profilePic){ av.innerHTML = '<img src="'+myUser.profilePic+'"><div class="plusBtn" onclick="event.stopPropagation();openPicMenu(\'profile\')">+</div>'; }
+else { av.innerHTML = safeLetter(myUser)+'<div class="plusBtn" onclick="event.stopPropagation();openPicMenu(\'profile\')">+</div>'; }
+var cov = $("coverPic");
+cov.src = myUser.coverPic || "";
 }
 $("saveBtn").onclick = function(){
-  var name = $("editName").value.trim();
-  var bio = $("editBio").value.trim();
-  var update = {bio: bio};
-  if(name){ update.username = name; update.usernameLower = name.toLowerCase(); }
-  db.collection("users").doc(auth.currentUser.email).set(update, {merge:true}).then(function(){
-    if(name){ myUser.username = name; myUser.usernameLower = name.toLowerCase(); localStorage.setItem("wap_username", name); }
-    myUser.bio = bio; updateProfileUI();
-    showToast(name ? "Saved! Your username: "+name : "Saved! Username not changed.");
-  }).catch(function(e){ alert("Save failed: "+e.message); });
+var name = $("editName").value.trim();
+var bio = $("editBio").value.trim();
+var update = {bio: bio};
+if(name){ update.username = name; update.usernameLower = name.toLowerCase(); }
+db.collection("users").doc(auth.currentUser.email).set(update, {merge:true}).then(function(){
+if(name){ myUser.username = name; myUser.usernameLower = name.toLowerCase(); localStorage.setItem("wap_username", name); }
+myUser.bio = bio; updateProfileUI();
+showToast(name ? "Saved! Your username: "+name : "Saved! Username not changed.");
+}).catch(function(e){ alert("Save failed: "+e.message); });
 };
 window.openPicMenu = function(type){ picMenuType = type; $("picMenu").style.display = "flex"; };
 window.changePhoto = function(type){ openPicMenu(type); };
 window.openPicPicker = function(){
-  $("picMenu").style.display = "none";
-  setTimeout(function(){
-    if(picMenuType==="profile") $("picFile").click();
-    else if(picMenuType==="cover") $("coverFile").click();
-  }, 100);
+if(picMenuType==="profile") $("picFile").click();
+else if(picMenuType==="cover") $("coverFile").click();
+$("picMenu").style.display = "none";
 };
 function compressImage(file, cb){
-  showToast("Uploading... please wait");
-  var reader = new FileReader();
-  reader.onerror = function(){ alert("Cannot read this picture. Please try another picture."); };
-  reader.onload = function(e){
-    var img = new Image();
-    img.onerror = function(){ alert("Cannot open this picture. Please take a screenshot of the picture first, then upload the screenshot."); };
-    img.onload = function(){
-      try{
-        var canvas = document.createElement("canvas");
-        var max = 300, scale = Math.min(1, max/Math.max(img.width, img.height));
-        canvas.width = Math.max(1, Math.floor(img.width*scale));
-        canvas.height = Math.max(1, Math.floor(img.height*scale));
-        var ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        var dataUrl = canvas.toDataURL("image/jpeg", 0.7);
-        cb(dataUrl);
-      }catch(err){ alert("Upload failed: " + err.message); }
-    };
-    img.src = e.target.result;
-  };
-  reader.readAsDataURL(file);
+showToast("Uploading... please wait");
+var reader = new FileReader();
+reader.onerror = function(){ alert("Cannot read this picture. Please try another picture."); };
+reader.onload = function(e){
+var img = new Image();
+img.onerror = function(){ alert("Cannot open this picture. Please take a screenshot of the picture first, then upload the screenshot."); };
+img.onload = function(){
+try{
+var canvas = document.createElement("canvas");
+var max = 300, scale = Math.min(1, max/Math.max(img.width, img.height));
+canvas.width = Math.max(1, Math.floor(img.width*scale));
+canvas.height = Math.max(1, Math.floor(img.height*scale));
+var ctx = canvas.getContext("2d");
+ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+var dataUrl = canvas.toDataURL("image/jpeg", 0.7);
+cb(dataUrl);
+}catch(err){ alert("Upload failed: " + err.message); }
+};
+img.src = e.target.result;
+};
+reader.readAsDataURL(file);
 }
 $("picFile").onchange = function(){
-  var f = this.files[0]; if(!f) return;
-  compressImage(f, function(dataUrl){
-    db.collection("users").doc(auth.currentUser.email).set({profilePic:dataUrl}, {merge:true}).then(function(){
-      myUser.profilePic = dataUrl; updateProfileUI(); showToast("Profile photo updated!");
-    }).catch(function(e){ alert("Upload failed: "+e.message); });
-  });
-  this.value = "";
+var f = this.files[0]; if(!f) return;
+compressImage(f, function(dataUrl){
+db.collection("users").doc(auth.currentUser.email).set({profilePic:dataUrl}, {merge:true}).then(function(){
+myUser.profilePic = dataUrl; updateProfileUI(); showToast("Profile photo updated!");
+}).catch(function(e){ alert("Upload failed: "+e.message); });
+});
+this.value = "";
 };
 $("coverFile").onchange = function(){
-  var f = this.files[0]; if(!f) return;
-  compressImage(f, function(dataUrl){
-    db.collection("users").doc(auth.currentUser.email).set({coverPic:dataUrl}, {merge:true}).then(function(){
-      myUser.coverPic = dataUrl; updateProfileUI(); showToast("Cover photo updated!");
-    }).catch(function(e){ alert("Upload failed: "+e.message); });
-  });
-  this.value = "";
+var f = this.files[0]; if(!f) return;
+compressImage(f, function(dataUrl){
+db.collection("users").doc(auth.currentUser.email).set({coverPic:dataUrl}, {merge:true}).then(function(){
+myUser.coverPic = dataUrl; updateProfileUI(); showToast("Cover photo updated!");
+}).catch(function(e){ alert("Upload failed: "+e.message); });
+});
+this.value = "";
 };
 function mediaDocId(){ return (currentMedia || "").replace(/[^a-zA-Z0-9_-]/g, "_"); }
 window.viewMedia = async function(type, email){
-  currentMedia = type + "_" + email;
-  try{
-    var d = await db.collection("users").doc(email).get();
-    var u = d.exists() ? d.data() : {};
-    var src = type==="profile" ? u.profilePic : u.coverPic;
-    if(!src){ alert("No photo yet"); return; }
-    $("mediaImg").src = src;
-    $("mediaModal").style.display = "flex";
-    loadMediaComments(); loadMediaLikes();
-  }catch(e){ alert("Cannot open photo: " + e.message); }
+currentMedia = type + "_" + email;
+try{
+var d = await db.collection("users").doc(email).get();
+var u = d.exists() ? d.data() : {};
+var src = type==="profile" ? u.profilePic : u.coverPic;
+if(!src){ alert("No photo yet"); return; }
+$("mediaImg").src = src;
+$("mediaModal").style.display = "flex";
+loadMediaComments(); loadMediaLikes();
+}catch(e){ alert("Cannot open photo: " + e.message); }
 };
 async function loadMediaLikes(){
-  try{
-    var doc = await db.collection("mediaLikes").doc(mediaDocId()).get();
-    var likes = doc.exists() ? (doc.data().likes || []) : [];
-    var me = (auth.currentUser.email || "").toLowerCase();
-    var liked = likes.map(function(x){ return (x||"").toLowerCase(); }).includes(me);
-    $("mediaLikeBtn").innerText = (liked ? "❤️" : "🤍") + " Like (" + likes.length + ")";
-  }catch(e){}
+try{
+var doc = await db.collection("mediaLikes").doc(mediaDocId()).get();
+var likes = doc.exists() ? (doc.data().likes || []) : [];
+var me = (auth.currentUser.email || "").toLowerCase();
+var liked = likes.map(function(x){ return (x||"").toLowerCase(); }).includes(me);
+$("mediaLikeBtn").innerText = (liked ? "❤️" : "🤍") + " Like (" + likes.length + ")";
+}catch(e){}
 }
 window.likeMedia = async function(){
-  if(!currentMedia) return;
-  try{
-    var ref = db.collection("mediaLikes").doc(mediaDocId());
-    var doc = await ref.get();
-    var likes = doc.exists() ? (doc.data().likes || []) : [];
-    var me = auth.currentUser.email;
-    var lower = likes.map(function(x){ return (x||"").toLowerCase(); });
-    if(lower.includes(me.toLowerCase())){ likes = likes.filter(function(x){ return (x||"").toLowerCase() !== me.toLowerCase(); }); }
-    else { likes.push(me); }
-    await ref.set({likes:likes}, {merge:true});
-    loadMediaLikes();
-  }catch(e){ alert("Like failed: "+e.message); }
+if(!currentMedia) return;
+try{
+var ref = db.collection("mediaLikes").doc(mediaDocId());
+var doc = await ref.get();
+var likes = doc.exists() ? (doc.data().likes || []) : [];
+var me = auth.currentUser.email;
+var lower = likes.map(function(x){ return (x||"").toLowerCase(); });
+if(lower.includes(me.toLowerCase())){ likes = likes.filter(function(x){ return (x||"").toLowerCase() !== me.toLowerCase(); }); }
+else { likes.push(me); }
+await ref.set({likes:likes}, {merge:true});
+loadMediaLikes();
+}catch(e){ alert("Like failed: "+e.message); }
 };
 window.toggleMediaComments = function(){ $("mediaComments").classList.toggle("hidden"); loadMediaComments(); };
 async function loadMediaComments(){
-  if(!currentMedia) return;
-  var box = $("mediaCommentList"); box.innerHTML = "";
-  try{
-    var snap = await db.collection("mediaLikes").doc(mediaDocId()).collection("comments").get();
-    var arr = []; snap.forEach(function(d){ var c = d.data(); c._id = d.id; arr.push(c); });
-    arr.sort(function(a,b){ var ta = a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0; var tb = b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0; return ta - tb; });
-    if(!arr.length){ box.innerHTML = "<div class='comment'>No comments yet</div>"; return; }
-    arr.forEach(function(c){
-      var div = document.createElement("div"); div.className="comment";
-      div.style.display="flex"; div.style.justifyContent="space-between"; div.style.alignItems="center"; div.style.gap="8px";
-      var delBtn = "";
-      if((c.from||"").toLowerCase() === (auth.currentUser.email||"").toLowerCase()){
-        delBtn = '<button onclick="deleteMediaComment(\''+c._id+'\')" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:4px 8px;font-size:11px;cursor:pointer">🗑️</button>';
-      }
-      div.innerHTML = "<span><b>"+displayNameFromObj(c)+":</b> "+(c.text||"")+"</span>"+delBtn;
-      box.appendChild(div);
-    });
-  }catch(e){ box.innerHTML = "<div class='comment'>No comments yet</div>"; }
+if(!currentMedia) return;
+var box = $("mediaCommentList"); box.innerHTML = "";
+try{
+var snap = await db.collection("mediaLikes").doc(mediaDocId()).collection("comments").get();
+var arr = [];
+snap.forEach(function(d){ var c = d.data(); c._id = d.id; arr.push(c); });
+arr.sort(function(a,b){
+var ta = a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0;
+var tb = b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0;
+return ta - tb;
+});
+if(!arr.length){ box.innerHTML = "<div class='comment'>No comments yet</div>"; return; }
+arr.forEach(function(c){
+var div = document.createElement("div");
+div.className="comment";
+div.style.display="flex"; div.style.justifyContent="space-between"; div.style.alignItems="center"; div.style.gap="8px";
+var delBtn = "";
+if((c.from||"").toLowerCase() === (auth.currentUser.email||"").toLowerCase()){
+delBtn = '<button onclick="deleteMediaComment(\''+c._id+'\')" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:4px 8px;font-size:11px;cursor:pointer">🗑️</button>';
+}
+div.innerHTML = "<span><b>"+displayNameFromObj(c)+":</b> "+(c.text||"")+"</span>"+delBtn;
+box.appendChild(div);
+});
+}catch(e){ box.innerHTML = "<div class='comment'>No comments yet</div>"; }
 }
 window.deleteMediaComment = async function(cid){
-  if(!currentMedia) return;
-  if(!confirm("Delete this comment?")) return;
-  try{ await db.collection("mediaLikes").doc(mediaDocId()).collection("comments").doc(cid).delete(); loadMediaComments(); }
-  catch(e){ alert("Delete failed: "+e.message); }
+if(!currentMedia) return;
+if(!confirm("Delete this comment?")) return;
+try{ await db.collection("mediaLikes").doc(mediaDocId()).collection("comments").doc(cid).delete(); loadMediaComments(); }
+catch(e){ alert("Delete failed: "+e.message); }
 };
 window.addMediaComment = async function(){
-  if(!currentMedia) return;
-  var input = $("mediaCommentInput");
-  var text = input.value.trim(); if(!text) return;
-  try{
-    await db.collection("mediaLikes").doc(mediaDocId()).collection("comments").add({text:text, from:auth.currentUser.email, fromName:myUser?myUser.username:"User", createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-    input.value = ""; loadMediaComments();
-  }catch(e){ alert("Comment failed: "+e.message); }
+if(!currentMedia) return;
+var input = $("mediaCommentInput");
+var text = input.value.trim(); if(!text) return;
+try{
+await db.collection("mediaLikes").doc(mediaDocId()).collection("comments").add({text:text, from:auth.currentUser.email, fromName:myUser?myUser.username:"User", createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+input.value = ""; loadMediaComments();
+}catch(e){ alert("Comment failed: "+e.message); }
 };
-window.openSearch = function(){ $("searchOverlay").classList.add("open"); $("searchInput").value=""; $("searchResults").innerHTML=""; setTimeout(function(){ $("searchInput").focus(); },100); };
+window.openSearch = function(){
+$("searchOverlay").classList.add("open");
+$("searchInput").value=""; $("searchResults").innerHTML="";
+setTimeout(function(){ $("searchInput").focus(); },100);
+};
 window.closeSearch = function(){ $("searchOverlay").classList.remove("open"); };
 window.searchUser = async function(){
-  var q = $("searchInput").value.trim().toLowerCase();
-  var box = $("searchResults");
-  if(!q) { box.innerHTML=""; return; }
-  box.innerHTML="Searching...";
-  try{
-    var snap = await db.collection("users").where("usernameLower",">=",q).where("usernameLower","<=",q+"\uf8ff").limit(20).get();
-    var list = []; snap.forEach(function(d){ list.push(d.data()); });
-    if(list.length===0){
-      var all = await db.collection("users").limit(50).get();
-      all.forEach(function(d){ var u = d.data(); var name = (u.username||"").toLowerCase(); if(name.indexOf(q)===0) list.push(u); });
-    }
-    box.innerHTML="";
-    if(!list.length){ box.innerHTML="No results found for '"+q+"'"; return; }
-    list.forEach(function(u){
-      if(!u.email || u.email===auth.currentUser.email) return;
-      var div = document.createElement("div"); div.className="item";
-      div.innerHTML = '<div class="avatar">'+(u.profilePic?'<img src="'+u.profilePic+'">':safeLetter(u))+'</div><div style="flex:1"><b>'+safeName(u)+'</b><div style="font-size:11px;color:#aaa"><span class="dot '+(isOnline(u)?"online":"offline")+'"></span> '+(isOnline(u)?"Online":"Offline")+'</div></div><button>Add Friend</button>';
-      div.querySelector("button").onclick = function(e){ e.stopPropagation(); addFriend(u.email, this); };
-      div.onclick = function(){ openProfile(u.email); };
-      box.appendChild(div);
-    });
-  }catch(e){ box.innerHTML="Search failed: "+e.message; }
-};
-window.addFriend = function(email, btn){
-  var me = auth.currentUser.email;
-  var reqId = [me,email].sort().join("_")+"_req";
-  db.collection("users").doc(email).get().then(function(d){
-    var toName = displayNameFromObj(d.data()||{});
-    return db.collection("friendRequests").doc(reqId).set({from:me, fromName:myUser?myUser.username:"User", to:email, toName:toName, status:"pending", createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){ return toName; });
-  }).then(function(toName){
-    if(btn){ btn.innerHTML="❌ Cancel Request"; btn.onclick=function(){ cancelFriendRequest(email, btn); }; }
-    showToast("Friend Request Sent to "+toName);
-  }).catch(function(e){ alert("Could not send: "+e.message); });
-};
-window.cancelFriendRequest = function(email, btn){
-  var me = auth.currentUser.email;
-  var reqId = [me,email].sort().join("_")+"_req";
-  db.collection("friendRequests").doc(reqId).delete().then(function(){
-    if(btn){ btn.innerHTML="➕ Add Friend"; btn.onclick=function(){ addFriend(email, btn); }; }
-    showToast("Request cancelled");
-  });
-};
-function loadRequests(){
-  var me = auth.currentUser.email;
-  db.collection("friendRequests").where("to","==",me).where("status","==","pending").onSnapshot(function(snap){
-    var box = $("reqList"); box.innerHTML="";
-    if(snap.empty){ box.innerHTML="No requests"; $("badgeFriend").style.display="none"; return; }
-    $("badgeFriend").style.display="flex"; $("badgeFriend").innerText = snap.size;
-    snap.forEach(function(d){
-      var r = d.data();
-      var div = document.createElement("div"); div.className="item";
-      div.innerHTML = '<div class="avatar">'+safeLetter({username:r.fromName})+'</div><div style="flex:1"><b>'+displayNameFromObj(r)+'</b></div><button style="background:#22c55e">Accept</button><button style="background:#ef4444">Decline</button>';
-      var btns = div.querySelectorAll("button");
-      btns[0].onclick = function(e){ e.stopPropagation(); acceptFriendReq(d.id, r); };
-      btns[1].onclick = function(e){ e.stopPropagation(); db.collection("friendRequests").doc(d.id).update({status:"declined"}); };
-      div.onclick = function(){ openProfile(r.from); };
-      box.appendChild(div);
-    });
-  });
+var q = $("searchInput").value.trim().toLowerCase();
+var box = $("searchResults");
+if(!q){ box.innerHTML = ""; return; }
+box.innerHTML = "<div class='card'>Searching...</div>";
+try{
+var snap = await db.collection("users").get();
+var found = [];
+snap.forEach(function(d){
+var u = d.data(); u.email = d.id;
+var name = (u.username||"").toLowerCase();
+if(u.email.toLowerCase() === (auth.currentUser.email||"").toLowerCase()) return;
+if(name.indexOf(q) !== -1 || u.email.toLowerCase().indexOf(q) !== -1){
+found.push(u);
 }
-function acceptFriendReq(id, r){
-  db.collection("friendRequests").doc(id).update({status:"accepted"}).then(function(){ showToast("You are now friends with "+displayNameFromObj(r)); renderFriendList(); });
+});
+if(!found.length){ box.innerHTML = "<div class='card'>No user found</div>"; return; }
+box.innerHTML = "";
+found.slice(0,20).forEach(function(u){
+var div = document.createElement("div");
+div.className="card";
+div.style.display="flex"; div.style.justifyContent="space-between"; div.style.alignItems="center"; div.style.gap="10px";
+var online = isOnline(u) ? '<span class="dot online"></span>' : '<span class="dot offline"></span>';
+var avHTML = u.profilePic ? '<img src="'+u.profilePic+'">' : safeLetter(u);
+div.innerHTML = '<div style="display:flex;gap:10px;align-items:center;cursor:pointer" onclick="openProfile(\''+u.email+'\')"><div class="avatar">'+avHTML+'</div><div><b>'+safeName(u)+'</b><br><span style="font-size:12px;color:#a78bfa">'+online+' '+(isOnline(u)?"Online":"Offline")+'</span></div></div>';
+var btn = document.createElement("button");
+btn.className="btn"; btn.style.width="auto"; btn.innerText="Add";
+btn.onclick = function(){ sendFriendRequest(u.email, u.username); };
+div.appendChild(btn);
+box.appendChild(div);
+});
+}catch(e){ box.innerHTML = "<div class='card'>Search failed: "+e.message+"</div>"; }
+};
+async function sendFriendRequest(toEmail, toName){
+try{
+await db.collection("friendRequests").add({from:auth.currentUser.email, fromName:myUser?myUser.username:"User", to:toEmail, toName:toName||"", status:"pending", createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+showToast("Friend request sent to "+(toName||"User"));
+}catch(e){ alert("Request failed: "+e.message); }
 }
-function renderFriendList(){
-  var me = auth.currentUser.email;
-  db.collection("friendRequests").where("status","==","accepted").onSnapshot(function(snap){
-    var box = $("friendList"); box.innerHTML = ""; myFriends = [];
-    if(snap.empty){ box.innerHTML = "No friends yet. Search and Add!"; return; }
-    snap.forEach(function(d){
-      var r = d.data();
-      var other = r.from === me ? r.to : r.from;
-      var otherName = r.from === me ? r.toName : r.fromName;
-      if(!myFriends.includes(other)) myFriends.push(other);
-      var div = document.createElement("div"); div.className = "item";
-      div.innerHTML = '<div class="avatar">'+safeLetter({username:otherName})+'</div><div style="flex:1"><b>'+displayNameFromObj({username:otherName})+'</b></div><button>Chat</button>';
-      div.querySelector("button").onclick = function(e){ e.stopPropagation(); openChat(other, otherName); };
-      div.onclick = function(){ openProfile(other); };
-      box.appendChild(div);
-    });
-  });
+async function loadRequests(){
+try{
+var snap = await db.collection("friendRequests").where("to","==",auth.currentUser.email).where("status","==","pending").get();
+var box = $("reqList"); box.innerHTML = "";
+var count = 0;
+var promises = [];
+snap.forEach(function(d){ var r = d.data(); r.id = d.id; promises.push(r); });
+if(!promises.length){ box.innerHTML = "No requests"; $("badgeFriend").style.display="none"; return; }
+for(var i=0;i<promises.length;i++){
+var r = promises[i];
+var fromUser = null;
+try{ var ud = await db.collection("users").doc(r.from).get(); if(ud.exists()) fromUser = ud.data(); }catch(e){}
+count++;
+var div = document.createElement("div");
+div.className="card"; div.style.display="flex"; div.style.justifyContent="space-between"; div.style.alignItems="center"; div.style.gap="8px";
+var label = fromUser ? safeName(fromUser) : (r.fromName||r.from);
+var avHTML = fromUser && fromUser.profilePic ? '<img src="'+fromUser.profilePic+'">' : label.charAt(0).toUpperCase();
+div.innerHTML = '<div style="display:flex;gap:10px;align-items:center"><div class="avatar">'+avHTML+'</div><b>'+label+'</b></div>';
+var actions = document.createElement("div"); actions.style.display="flex"; actions.style.gap="6px";
+var ok = document.createElement("button"); ok.className="btn"; ok.style.width="auto"; ok.innerText="Accept";
+ok.onclick = (function(rid, email){ return function(){ acceptRequest(rid, email); }; })(r.id, r.from);
+var no = document.createElement("button"); no.className="btn btn2"; no.style.width="auto"; no.innerText="Decline";
+no.onclick = (function(rid){ return function(){ declineRequest(rid); }; })(r.id);
+actions.appendChild(ok); actions.appendChild(no);
+div.appendChild(actions);
+box.appendChild(div);
+}
+$("badgeFriend").style.display = count>0 ? "flex" : "none";
+$("badgeFriend").innerText = count;
+}catch(e){ if($("reqList")) $("reqList").innerHTML = "Failed to load"; }
+  }
+async function acceptRequest(reqId, fromEmail){
+try{
+await db.collection("friendRequests").doc(reqId).update({status:"accepted"});
+await db.collection("users").doc(auth.currentUser.email).set({friends:firebase.firestore.FieldValue.arrayUnion(fromEmail)}, {merge:true});
+await db.collection("users").doc(fromEmail).set({friends:firebase.firestore.FieldValue.arrayUnion(auth.currentUser.email)}, {merge:true});
+showToast("You are now friends!");
+loadRequests(); renderFriendList();
+}catch(e){ alert("Accept failed: "+e.message); }
+}
+async function declineRequest(reqId){
+try{ await db.collection("friendRequests").doc(reqId).update({status:"declined"}); loadRequests(); }catch(e){ alert("Decline failed: "+e.message); }
+}
+async function renderFriendList(){
+try{
+var doc = await db.collection("users").doc(auth.currentUser.email).get();
+var friends = doc.exists() ? (doc.data().friends || []) : [];
+myFriends = friends;
+var box = $("friendList"); box.innerHTML = "";
+if(!friends.length){ box.innerHTML = "No friends yet. Search and Add!"; return; }
+for(var i=0;i<friends.length;i++){
+var email = friends[i];
+var u = null;
+try{ var ud = await db.collection("users").doc(email).get(); if(ud.exists()) u = ud.data(); }catch(e){}
+var label = u ? safeName(u) : email;
+var online = u && isOnline(u) ? '<span class="dot online"></span>' : '<span class="dot offline"></span>';
+var avHTML = u && u.profilePic ? '<img src="'+u.profilePic+'">' : label.charAt(0).toUpperCase();
+var div = document.createElement("div");
+div.className="card";
+div.style.display="flex"; div.style.justifyContent="space-between"; div.style.alignItems="center"; div.style.gap="10px";
+div.innerHTML = '<div style="display:flex;gap:10px;align-items:center;cursor:pointer" onclick="openProfile(\''+email+'\')"><div class="avatar">'+avHTML+'</div><div><b>'+label+'</b><br><span style="font-size:12px;color:#a78bfa">'+online+' '+(u && isOnline(u)?"Online":"Offline")+'</span></div></div>';
+var actions = document.createElement("div"); actions.style.display="flex"; actions.style.gap="6px";
+var chatBtn = document.createElement("button"); chatBtn.className="btn"; chatBtn.style.width="auto"; chatBtn.innerText="💬";
+chatBtn.onclick = (function(em, nm){ return function(){ openChat(em, nm); }; })(email, label);
+var removeBtn = document.createElement("button"); removeBtn.className="btn btn2"; removeBtn.style.width="auto"; removeBtn.innerText="🗑️";
+removeBtn.onclick = (function(em){ return function(){ removeFriend(em); }; })(email);
+actions.appendChild(chatBtn); actions.appendChild(removeBtn);
+div.appendChild(actions);
+box.appendChild(div);
+}
+}catch(e){ if($("friendList")) $("friendList").innerHTML = "Failed to load friends"; }
+}
+async function removeFriend(email){
+if(!confirm("Remove this friend?")) return;
+try{
+await db.collection("users").doc(auth.currentUser.email).set({friends:firebase.firestore.FieldValue.arrayRemove(email)}, {merge:true});
+await db.collection("users").doc(email).set({friends:firebase.firestore.FieldValue.arrayRemove(auth.currentUser.email)}, {merge:true});
+renderFriendList();
+}catch(e){ alert("Remove failed: "+e.message); }
   }
 window.openProfile = async function(email){
-  currentProfileEmail = email;
-  try{ var d = await db.collection("users").doc(email).get(); var u = d.exists() ? d.data() : {username:"User"}; }catch(e){ var u = {username:"User"}; }
-  var isMe = (email===auth.currentUser.email);
-  var isFriend = myFriends.includes(email);
-  if(!isFriend && !isMe){
-    try{
-      var checkSnap = await db.collection("friendRequests").where("status","==","accepted").get();
-      checkSnap.forEach(function(doc){ var r = doc.data(); if((r.from===auth.currentUser.email && r.to===email) || (r.to===auth.currentUser.email && r.from===email)){ isFriend = true; if(!myFriends.includes(email)) myFriends.push(email); } });
-    }catch(e){}
+try{
+var doc = await db.collection("users").doc(email).get();
+var u = doc.exists() ? doc.data() : {};
+u.email = email;
+var isMe = email.toLowerCase() === (auth.currentUser.email||"").toLowerCase();
+var avatar = u.profilePic ? '<img src="'+u.profilePic+'" style="width:110px;height:110px;border-radius:50%;object-fit:cover;border:4px solid #fff;cursor:pointer" onclick="viewMedia(\'profile\',\''+email+'\')">' : '<div class="avatar" style="width:110px;height:110px;font-size:36px;border:4px solid #fff;cursor:pointer" onclick="viewMedia(\'profile\',\''+email+'\')">'+safeLetter(u)+'</div>';
+var cover = u.coverPic ? '<img src="'+u.coverPic+'" style="width:100%;height:180px;object-fit:cover;display:block;cursor:pointer" onclick="viewMedia(\'cover\',\''+email+'\')">' : '<div style="width:100%;height:180px;background:#2e2350;cursor:pointer" onclick="viewMedia(\'cover\',\''+email+'\')"></div>';
+var online = isOnline(u) ? '<span class="dot online"></span> Online' : '<span class="dot offline"></span> Offline';
+$("profileView").innerHTML = '<div style="width:100%">' +
+'<div class="profile-cover-wrap">'+cover+'</div>' +
+'<div class="profile-avatar-wrap">'+avatar+'</div>' +
+'<div style="padding:16px;text-align:center"><h2>'+safeName(u)+'</h2><p style="font-size:13px;color:#ddd">'+(u.bio||"No bio yet")+'</p><p style="font-size:12px">'+online+'</p></div>' +
+'<div style="padding:0 16px 20px;display:flex;flex-direction:column;gap:8px">' +
+'<button class="btn" onclick="closeProfile()">🔙 Back</button>' +
+(isMe ? '' : '<button class="btn" onclick="openChat(\''+email+'\', \''+safeName(u).replace(/\'/g,"")+'\')">💬 Message</button>') +
+(isMe ? '' : '<button class="btn btn2" onclick="sendFriendRequest(\''+email+'\', \''+safeName(u).replace(/\'/g,"")+'\')">➕ Add Friend</button>') +
+(isMe ? '' : '<button class="btn btn2" onclick="startVoiceCall(\''+email+'\', \''+safeName(u).replace(/\'/g,"")+'\')">📞 Voice Call</button>') +
+(isMe ? '' : '<button class="btn btn2" onclick="startVideoCall(\''+email+'\', \''+safeName(u).replace(/\'/g,"")+'\')">🎥 Video Call</button>') +
+'</div></div>';
+$("profileView").classList.add("open");
+document.body.classList.add("inProfile");
+window.scrollTo(0,0);
+}catch(e){ alert("Cannot open profile: "+e.message); }
+};
+window.closeProfile = function(){
+$("profileView").classList.remove("open");
+document.body.classList.remove("inProfile");
+};
+window.openChat = async function(email, name){
+currentChatEmail = email; currentChatName = name || email; currentGroupId = null;
+document.body.classList.add("inChat");
+$("chatView").classList.add("open");
+$("chatView").innerHTML = "";
+var top = document.createElement("div");
+top.style.cssText="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#0f0a1a;border-bottom:1px solid #4c1d95;position:sticky;top:0;z-index:10";
+top.innerHTML = '<button onclick="closeChat()" style="background:none;border:none;font-size:26px;cursor:pointer;color:#fff">🔙</button><div class="avatar" id="chatAvatar" style="width:42px;height:42px;font-size:16px">?</div><div style="flex:1;cursor:pointer" onclick="openProfile(\''+email+'\')"><b id="chatName">'+name+'</b><br><span id="chatStatus" style="font-size:12px;color:#a78bfa">Loading...</span></div><button onclick="startVoiceCall(\''+email+'\',\''+(name||"").replace(/\'/g,"")+'\')" style="background:none;border:none;font-size:26px;cursor:pointer">📞</button><button onclick="startVideoCall(\''+email+'\',\''+(name||"").replace(/\'/g,"")+'\')" style="background:none;border:none;font-size:26px;cursor:pointer">🎥</button>';
+$("chatView").appendChild(top);
+var msgBox = document.createElement("div");
+msgBox.id="msgBox"; msgBox.style.cssText="flex:1;padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:8px";
+$("chatView").appendChild(msgBox);
+var inputBar = document.createElement("div");
+inputBar.style.cssText="display:flex;gap:8px;padding:10px;background:#0f0a1a;border-top:1px solid #4c1d95;position:sticky;bottom:0";
+inputBar.innerHTML = '<button id="chatImgBtn" style="width:42px;border:none;border-radius:50%;background:#1c1533;font-size:20px;cursor:pointer">📷</button><input id="chatInput" placeholder="Type a message..." style="flex:1;margin:0"><button id="chatSendBtn" class="btn" style="width:auto">Send</button>';
+$("chatView").appendChild(inputBar);
+$("chatSendBtn").onclick = sendChatMessage;
+$("chatInput").onkeydown = function(e){ if(e.key==="Enter") sendChatMessage(); };
+$("chatImgBtn").onclick = function(){ var inp = document.createElement("input"); inp.type="file"; inp.accept="image/*"; inp.onchange = function(){ var f = inp.files[0]; if(f) compressImage(f, function(url){ sendChatImage(url); }); }; inp.click(); };
+try{ var ud = await db.collection("users").doc(email).get(); if(ud.exists()){ var u = ud.data(); $("chatName").innerText = safeName(u); currentChatName = safeName(u); $("chatStatus").innerHTML = isOnline(u) ? '<span class="dot online"></span> Online' : '<span class="dot offline"></span> Offline'; $("chatAvatar").innerHTML = u.profilePic ? '<img src="'+u.profilePic+'">' : safeLetter(u); } }catch(e){}
+loadChatMessages();
+};
+window.closeChat = function(){
+document.body.classList.remove("inChat");
+$("chatView").classList.remove("open");
+currentChatEmail = null; currentGroupId = null;
+if(unsubChat) unsubChat();
+loadChats();
+};
+function chatIdFor(a, b){
+var arr = [a.toLowerCase(), b.toLowerCase()].sort();
+return arr.join("__");
+}
+function loadChatMessages(){
+if(unsubChat) unsubChat();
+var cid = chatIdFor(auth.currentUser.email, currentChatEmail);
+var box = $("msgBox");
+unsubChat = db.collection("chats").doc(cid).collection("messages").orderBy("createdAt").onSnapshot(function(snap){
+box.innerHTML = "";
+snap.forEach(function(d){
+var m = d.data(); m.id = d.id;
+var div = document.createElement("div");
+var isMe = (m.from||"").toLowerCase() === (auth.currentUser.email||"").toLowerCase();
+div.className = "bubble" + (isMe ? " me" : "");
+var seenHtml = "";
+if(isMe){
+if(m.seen) seenHtml = '<div class="seen blue">✓✓ Seen</div>';
+else seenHtml = '<div class="seen">✓ Sent</div>';
+}
+var unsend = isMe ? '<button class="unsendBtn" onclick="unsendMessage(\''+cid+'\',\''+m.id+'\')">Unsend</button>' : '';
+var content = "";
+if(m.image) content += '<img src="'+m.image+'" style="max-width:100%;border-radius:10px;display:block;margin-bottom:4px" onclick="window.open(this.src,\'_blank\')">';
+if(m.text) content += '<div>'+m.text+'</div>';
+content += '<div class="time">'+fmtDate(m.createdAt)+unsend+'</div>'+seenHtml;
+div.innerHTML = content;
+box.appendChild(div);
+});
+box.scrollTop = box.scrollHeight;
+}, function(e){ box.innerHTML = "<div class='bubble'>Cannot load messages: "+e.message+"</div>"; });
+db.collection("chats").doc(cid).collection("messages").where("from","==",currentChatEmail).where("seen","==",false).get().then(function(snap){
+snap.forEach(function(d){ d.ref.update({seen:true}).catch(function(){}); });
+}).catch(function(){});
   }
-  var reqSnap = null;
-  try{ reqSnap = await db.collection("friendRequests").doc([auth.currentUser.email,email].sort().join("_")+"_req").get(); }catch(e){}
-  var isPending = reqSnap && reqSnap.exists && reqSnap.data().status==="pending";
-  var btnHtml = "";
-  if(!isMe){
-    if(isFriend) btnHtml = '<button class="btn" onclick="openChat(\''+email+'\',\''+safeName(u).replace(/\'/g,"")+'\')">💬 Chat</button>';
-    else if(isPending) btnHtml = '<button class="btn btn2" onclick="cancelFriendRequest(\''+email+'\',this)">❌ Cancel Request</button>';
-    else btnHtml = '<button class="btn" onclick="addFriend(\''+email+'\',this)">➕ Add Friend</button>';
-  }
-  try{ $("searchOverlay").classList.remove("open"); }catch(e){}
-  $("profileView").innerHTML = '<div style="padding:12px;display:flex;align-items:center;gap:10px"><button onclick="closeProfile()" style="background:none;border:none;font-size:26px;color:#fff;cursor:pointer">🔙</button><b>Profile</b></div>' + '<div class="profile-cover-wrap"><img src="'+(u.coverPic||"")+'" onclick="viewMedia(\'cover\',\''+email+'\')"></div>' + '<div class="profile-avatar-wrap"><div class="avatar" style="width:90px;height:90px;font-size:32px;border:4px solid #fff" onclick="viewMedia(\'profile\',\''+email+'\')">'+(u.profilePic?'<img src="'+u.profilePic+'">':safeLetter(u))+'</div></div>' + '<div style="text-align:center;padding:14px"><h2>'+safeName(u)+'</h2><p style="font-size:13px;color:#ccc">'+(u.bio||"")+'</p><div style="font-size:12px;margin-top:6px"><span class="dot '+(isOnline(u)?"online":"offline")+'"></span> '+(isOnline(u)?"Online":"Offline")+'</div><div style="margin-top:14px">'+btnHtml+(isFriend?'<button class="btn btn2" onclick="startCall(\''+email+'\',\''+safeName(u).replace(/\'/g,"")+'\')">📞 Video Call</button>':'')+'</div></div>';
-  $("profileView").classList.add("open");
-  document.body.classList.add("inProfile");
+async function sendChatMessage(){
+var input = $("chatInput"); var text = input.value.trim();
+if(!text) return;
+var cid = chatIdFor(auth.currentUser.email, currentChatEmail);
+try{
+await db.collection("chats").doc(cid).collection("messages").add({text:text, from:auth.currentUser.email, fromName:myUser?myUser.username:"User", to:currentChatEmail, seen:false, createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+input.value = "";
+}catch(e){ alert("Send failed: "+e.message); }
+}
+async function sendChatImage(url){
+var cid = chatIdFor(auth.currentUser.email, currentChatEmail);
+try{ await db.collection("chats").doc(cid).collection("messages").add({image:url, from:auth.currentUser.email, fromName:myUser?myUser.username:"User", to:currentChatEmail, seen:false, createdAt:firebase.firestore.FieldValue.serverTimestamp()}); }catch(e){ alert("Send failed: "+e.message); }
+}
+window.unsendMessage = async function(cid, mid){
+if(!confirm("Unsend this message?")) return;
+try{
+if(currentGroupId){ await db.collection("groups").doc(currentGroupId).collection("messages").doc(mid).delete(); }
+else { await db.collection("chats").doc(cid).collection("messages").doc(mid).delete(); }
+}catch(e){ alert("Unsend failed: "+e.message); }
 };
-window.closeProfile = function(){ $("profileView").classList.remove("open"); document.body.classList.remove("inProfile"); };
-window.openChat = function(email, name){
-  currentChatEmail = email; currentChatName = name && name!=="Friend" ? name : "User"; currentGroupId = null;
-  var chatId = [auth.currentUser.email, email].sort().join("_");
-  $("chatView").innerHTML = '<div style="padding:12px;display:flex;align-items:center;gap:10px;background:#1a0b2e;position:sticky;top:0;z-index:10"><button onclick="closeChat()" style="background:none;border:none;font-size:26px;color:#fff;cursor:pointer">🔙</button><div class="avatar" onclick="openProfile(\''+email+'\')">'+safeLetter({username:currentChatName})+'</div><b onclick="openProfile(\''+email+'\')" style="cursor:pointer;flex:1">'+currentChatName+'</b><button onclick="startCall(\''+email+'\',\''+currentChatName.replace(/\'/g,"")+'\',false)" style="background:none;border:none;font-size:24px;cursor:pointer">📞</button><button onclick="startCall(\''+email+'\',\''+currentChatName.replace(/\'/g,"")+'\',true)" style="background:none;border:none;font-size:24px;cursor:pointer">🎥</button></div><div id="chatMessages" style="flex:1;padding:12px;overflow-y:auto"></div><div style="padding:10px;display:flex;gap:8px;background:#1a0b2e"><input id="chatInput" placeholder="Type a message..." style="margin:0"><button onclick="sendMessage()" class="btn" style="width:70px;margin:0">Send</button></div>';
-  $("chatView").classList.add("open"); document.body.classList.add("inChat");
-  if(unsubChat) unsubChat();
-  unsubChat = db.collection("messages").where("chatId","==",chatId).onSnapshot(function(snap){
-    var box = $("chatMessages"); if(!box) return; box.innerHTML="";
-    if(snap.empty){ box.innerHTML = "<div style='text-align:center;opacity:.6;font-size:13px;padding:20px'>No messages yet. Say hi!</div>"; return; }
-    var arr = []; snap.forEach(function(d){ var m = d.data(); m._id = d.id; arr.push(m); });
-    arr.sort(function(a,b){ var ta = a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0; var tb = b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0; return ta - tb; });
-    arr.forEach(function(m){
-      var isMe = m.from===auth.currentUser.email;
-      var div = document.createElement("div"); div.className = "bubble"+(isMe?" me":"");
-      div.innerHTML = (m.text||"")+'<div class="time">'+fmtDate(m.createdAt)+'</div>'+(isMe?'<div class="seen '+(m.seen?"blue":"")+'">'+(m.seen?"Seen ✓✓":"Sent ✓")+'</div>':'')+(isMe?'<button class="unsendBtn" onclick="unsendMsg(\''+m._id+'\')">Unsend</button>':'');
-      box.appendChild(div);
-    });
-    box.scrollTop = box.scrollHeight;
-    arr.forEach(function(m){ if(m.to===auth.currentUser.email && !m.seen){ db.collection("messages").doc(m._id).update({seen:true}).catch(function(){}); } });
-  }, function(err){ var box = $("chatMessages"); if(box) box.innerHTML = "Could not load chat: "+err.message; });
-  setTimeout(function(){ var inp = $("chatInput"); if(inp) inp.focus(); },100);
-};
-window.closeChat = function(){ $("chatView").classList.remove("open"); document.body.classList.remove("inChat"); if(unsubChat) unsubChat(); };
-window.sendMessage = function(){
-  var input = $("chatInput"); if(!input) return;
-  var text = input.value.trim(); if(!text || !currentChatEmail) return;
-  var chatId = [auth.currentUser.email, currentChatEmail].sort().join("_");
-  var me = auth.currentUser.email;
-  db.collection("messages").add({chatId:chatId, text:text, from:me, to:currentChatEmail, fromName:myUser?myUser.username:"User", createdAt:firebase.firestore.FieldValue.serverTimestamp(), seen:false}).catch(function(e){ alert("Send failed: "+e.message); });
-  db.collection("chats").doc(chatId).set({participants:[me,currentChatEmail], lastMessage:text, lastFrom:me, lastAt:firebase.firestore.FieldValue.serverTimestamp()}, {merge:true}).catch(function(){});
-  input.value="";
-};
-window.unsendMsg = function(id){ if(confirm("Unsend this message?")) db.collection("messages").doc(id).delete(); };
-function loadChats(){
-  db.collection("chats").where("participants","array-contains",auth.currentUser.email).onSnapshot(function(snap){
-    var box = $("chatList"); box.innerHTML="";
-    if(snap.empty){ box.innerHTML="No chats yet"; return; }
-    var arr = []; snap.forEach(function(d){ var c = d.data(); c._id = d.id; arr.push(c); });
-    arr.sort(function(a,b){ var ta = a.lastAt && a.lastAt.toMillis ? a.lastAt.toMillis() : 0; var tb = b.lastAt && b.lastAt.toMillis ? b.lastAt.toMillis() : 0; return tb - ta; });
-    arr.forEach(function(c){
-      var other = c.participants.find(function(e){ return e!==auth.currentUser.email; });
-      db.collection("users").doc(other).get().then(function(ud){
-        var u = ud.exists()?ud.data():{username:"User"};
-        var div = document.createElement("div"); div.className="item";
-        div.innerHTML = '<div class="avatar">'+(u.profilePic?'<img src="'+u.profilePic+'">':safeLetter(u))+'</div><div style="flex:1"><b>'+safeName(u)+'</b><div style="font-size:12px;color:#aaa">'+(c.lastMessage||"")+'</div></div>';
-        div.onclick = function(){ openChat(other, safeName(u)); };
-        box.appendChild(div);
-      });
-    });
-  }, function(err){ var box = $("chatList"); if(box) box.innerHTML = "Could not load chats"; });
+async function loadChats(){
+try{
+var box = $("chatList"); box.innerHTML = "";
+var snap = await db.collection("chats").get();
+var chats = [];
+snap.forEach(function(d){
+var cid = d.id;
+if(cid.indexOf("__") === -1) return;
+if(cid.toLowerCase().indexOf(auth.currentUser.email.toLowerCase()) === -1) return;
+chats.push(cid);
+});
+if(!chats.length){ box.innerHTML = "No chats yet"; return; }
+for(var i=0;i<chats.length;i++){
+var cid = chats[i];
+var parts = cid.split("__");
+var other = parts[0].toLowerCase() === auth.currentUser.email.toLowerCase() ? parts[1] : parts[0];
+var u = null;
+try{ var ud = await db.collection("users").doc(other).get(); if(ud.exists()) u = ud.data(); }catch(e){}
+var label = u ? safeName(u) : other;
+var online = u && isOnline(u) ? '<span class="dot online"></span>' : '<span class="dot offline"></span>';
+var avHTML = u && u.profilePic ? '<img src="'+u.profilePic+'">' : label.charAt(0).toUpperCase();
+var div = document.createElement("div");
+div.className="card"; div.style.display="flex"; div.style.justifyContent="space-between"; div.style.alignItems="center"; div.style.gap="10px"; div.style.cursor="pointer";
+div.innerHTML = '<div style="display:flex;gap:10px;align-items:center"><div class="avatar">'+avHTML+'</div><div><b>'+label+'</b><br><span style="font-size:12px;color:#a78bfa">'+online+' '+(u && isOnline(u)?"Online":"Offline")+'</span></div></div><span style="font-size:22px">💬</span>';
+div.onclick = (function(em, nm){ return function(){ openChat(em, nm); }; })(other, label);
+box.appendChild(div);
+}
+}catch(e){ if($("chatList")) $("chatList").innerHTML = "Failed to load chats"; }
 }
 function renderGroupFriendList(){
-  var box = $("groupFriendList"); if(!box) return; box.innerHTML="";
-  db.collection("friendRequests").where("status","==","accepted").get().then(function(snap){
-    snap.forEach(function(d){
-      var r = d.data();
-      var f = (r.to===auth.currentUser.email) ? {email:r.from, name:r.fromName} : {email:r.to, name:r.toName};
-      var label = document.createElement("label");
-      label.style.cssText="display:flex;gap:8px;align-items:center;margin-bottom:6px;font-size:13px";
-      label.innerHTML = '<input type="checkbox" value="'+f.email+'" style="width:auto;margin:0"> '+displayNameFromObj({username:f.name});
-      box.appendChild(label);
-    });
-  });
-}
+var box = $("groupFriendList"); if(!box) return;
+box.innerHTML = "";
+if(!myFriends.length){ box.innerHTML = "<div class='small'>Add friends first to create a group</div>"; return; }
+myFriends.forEach(function(email){
+var label = document.createElement("label");
+label.style.display="block"; label.style.margin="4px 0"; label.style.fontSize="13px";
+label.innerHTML = '<input type="checkbox" value="'+email+'" class="groupMember"> '+email;
+box.appendChild(label);
+});
+  }
 $("createGroupBtn").onclick = async function(){
-  var name = $("groupName").value.trim(); if(!name) return alert("Please enter a group name");
-  var members = [auth.currentUser.email];
-  document.querySelectorAll("#groupFriendList input:checked").forEach(function(c){ members.push(c.value); });
-  try{
-    var ref = await db.collection("groups").add({name:name, members:members, createdBy:auth.currentUser.email, createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-    showToast("Group Created: "+name); $("groupName").value=""; loadGroups();
-  }catch(e){ alert("Create group failed: "+e.message); }
+var name = $("groupName").value.trim();
+if(!name) return alert("Enter group name");
+var checked = Array.prototype.slice.call(document.querySelectorAll(".groupMember:checked")).map(function(c){ return c.value; });
+if(!checked.length) return alert("Select at least 1 friend");
+try{
+var members = [auth.currentUser.email].concat(checked);
+var ref = await db.collection("groups").add({name:name, members:members, createdBy:auth.currentUser.email, createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+$("groupName").value = "";
+showToast("Group created!");
+loadGroups();
+}catch(e){ alert("Create group failed: "+e.message); }
 };
-function loadGroups(){
-  db.collection("groups").where("members","array-contains",auth.currentUser.email).onSnapshot(function(snap){
-    ["groupList","groupList2"].forEach(function(id){
-      var box = $(id); if(!box) return; box.innerHTML="";
-      if(snap.empty){ box.innerHTML="No groups yet"; return; }
-      snap.forEach(function(d){
-        var g = d.data();
-        var div = document.createElement("div"); div.className="item";
-        div.innerHTML = '<div class="avatar">👨‍👩‍👧</div><div style="flex:1"><b>'+g.name+'</b><div style="font-size:11px;color:#aaa">'+g.members.length+' members</div></div><button>Open</button>';
-        div.onclick = function(){ openGroupChat(d.id, g.name); };
-        box.appendChild(div);
-      });
-    });
-  });
+async function loadGroups(){
+try{
+var snap = await db.collection("groups").where("members","array-contains",auth.currentUser.email).get();
+var list1 = $("groupList"); var list2 = $("groupList2");
+if(list1) list1.innerHTML = ""; if(list2) list2.innerHTML = "";
+if(snap.empty){ if(list1) list1.innerHTML = "No groups yet"; if(list2) list2.innerHTML = "No groups yet"; return; }
+snap.forEach(function(d){
+var g = d.data(); g.id = d.id;
+var item = '<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer" onclick="openGroup(\''+g.id+'\',\''+(g.name||"Group").replace(/\'/g,"")+'\')"><b>👨‍👩‍👧 '+(g.name||"Group")+'</b><span style="font-size:12px;color:#a78bfa">'+(g.members||[]).length+' members</span></div>';
+if(list1) list1.innerHTML += item;
+if(list2) list2.innerHTML += item;
+});
+}catch(e){}
 }
-window.openGroupChat = function(gid, gname){
-  currentGroupId = gid; currentChatEmail = null;
-  $("chatView").innerHTML = '<div style="padding:12px;display:flex;align-items:center;gap:10px;background:#1a0b2e;position:sticky;top:0;z-index:10"><button onclick="closeChat()" style="background:none;border:none;font-size:26px;color:#fff;cursor:pointer">🔙</button><div class="avatar">👨‍👩‍👧</div><b style="flex:1">'+gname+'</b></div><div id="chatMessages" style="flex:1;padding:12px;overflow-y:auto"></div><div style="padding:10px;display:flex;gap:8px;background:#1a0b2e"><input id="chatInput" placeholder="Type a message..." style="margin:0"><button onclick="sendGroupMessage()" class="btn" style="width:70px;margin:0">Send</button></div>';
-  $("chatView").classList.add("open"); document.body.classList.add("inChat");
-  if(unsubG) unsubG();
-  unsubG = db.collection("groups").doc(gid).collection("messages").onSnapshot(function(snap){
-    var box = $("chatMessages"); if(!box) return; box.innerHTML="";
-    if(snap.empty){ box.innerHTML = "<div style='text-align:center;opacity:.6;font-size:13px;padding:20px'>No messages yet</div>"; return; }
-    var arr=[]; snap.forEach(function(d){ var m=d.data(); arr.push(m); });
-    arr.sort(function(a,b){ var ta=a.createdAt&&a.createdAt.toMillis?a.createdAt.toMillis():0; var tb=b.createdAt&&b.createdAt.toMillis?b.createdAt.toMillis():0; return ta-tb; });
-    arr.forEach(function(m){
-      var isMe = m.from===auth.currentUser.email;
-      var div = document.createElement("div"); div.className="bubble"+(isMe?" me":"");
-      div.innerHTML = '<b style="font-size:12px">'+(isMe?"You":displayNameFromObj(m))+'</b><br>'+(m.text||"")+'<div class="time">'+fmtDate(m.createdAt)+'</div>';
-      box.appendChild(div);
-    });
-    box.scrollTop = box.scrollHeight;
-  });
+window.openGroup = function(groupId, groupName){
+currentGroupId = groupId; currentChatEmail = null; currentChatName = groupName;
+document.body.classList.add("inChat");
+$("chatView").classList.add("open");
+$("chatView").innerHTML = "";
+var top = document.createElement("div");
+top.style.cssText="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#0f0a1a;border-bottom:1px solid #4c1d95;position:sticky;top:0;z-index:10";
+top.innerHTML = '<button onclick="closeChat()" style="background:none;border:none;font-size:26px;cursor:pointer;color:#fff">🔙</button><div class="avatar" style="width:42px;height:42px;font-size:16px">👨‍👩‍👧</div><div style="flex:1"><b>'+groupName+'</b><br><span style="font-size:12px;color:#a78bfa">Group Chat</span></div><button onclick="startGroupVoiceCall(\''+groupId+'\',\''+groupName.replace(/\'/g,"")+'\')" style="background:none;border:none;font-size:26px;cursor:pointer">📞</button><button onclick="startGroupVideoCall(\''+groupId+'\',\''+groupName.replace(/\'/g,"")+'\')" style="background:none;border:none;font-size:26px;cursor:pointer">🎥</button>';
+$("chatView").appendChild(top);
+var msgBox = document.createElement("div");
+msgBox.id="msgBox"; msgBox.style.cssText="flex:1;padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:8px";
+$("chatView").appendChild(msgBox);
+var inputBar = document.createElement("div");
+inputBar.style.cssText="display:flex;gap:8px;padding:10px;background:#0f0a1a;border-top:1px solid #4c1d95;position:sticky;bottom:0";
+inputBar.innerHTML = '<button id="chatImgBtn" style="width:42px;border:none;border-radius:50%;background:#1c1533;font-size:20px;cursor:pointer">📷</button><input id="chatInput" placeholder="Type a message..." style="flex:1;margin:0"><button id="chatSendBtn" class="btn" style="width:auto">Send</button>';
+$("chatView").appendChild(inputBar);
+$("chatSendBtn").onclick = sendGroupMessage;
+$("chatInput").onkeydown = function(e){ if(e.key==="Enter") sendGroupMessage(); };
+$("chatImgBtn").onclick = function(){ var inp = document.createElement("input"); inp.type="file"; inp.accept="image/*"; inp.onchange = function(){ var f = inp.files[0]; if(f) compressImage(f, function(url){ sendGroupImage(url); }); }; inp.click(); };
+loadGroupMessages();
 };
-window.sendGroupMessage = function(){
-  var input = $("chatInput"); if(!input) return;
-  var text = input.value.trim(); if(!text || !currentGroupId) return;
-  db.collection("groups").doc(currentGroupId).collection("messages").add({text:text, from:auth.currentUser.email, fromName:myUser?myUser.username:"User", createdAt:firebase.firestore.FieldValue.serverTimestamp()}).catch(function(e){ alert("Send failed: "+e.message); });
-  input.value="";
-};
-var _ringCtx = null, _ringTimer = null;
-function startRing(){
-  try{
-    stopRing();
-    _ringCtx = new (window.AudioContext||window.webkitAudioContext)();
-    var playBeep = function(){
-      if(!_ringCtx) return;
-      var o = _ringCtx.createOscillator(), g = _ringCtx.createGain();
-      o.connect(g); g.connect(_ringCtx.destination);
-      o.frequency.value = 880; g.gain.value = 0.15; o.start(); o.stop(_ringCtx.currentTime+0.4);
-    };
-    playBeep(); _ringTimer = setInterval(playBeep, 1000);
-  }catch(e){ try{ $("ringtone").play().catch(function(){}); }catch(e2){} }
-}
-function stopRing(){
-  try{ if(_ringTimer) clearInterval(_ringTimer); }catch(e){}
-  _ringTimer = null;
-  if(_ringCtx){ try{ _ringCtx.close(); }catch(e){} }
-  _ringCtx = null;
-  try{ $("ringtone").pause(); $("ringtone").currentTime = 0; }catch(e){}
-}
-function setCallDebug(txt){ try{ var el = $("callDebug"); if(el) el.innerText = txt; }catch(e){} }
-function createPeer(callId, isCaller){
-  peerConnection = new RTCPeerConnection(rtcConfig);
-  peerConnection.ontrack = function(e){
-    var rv = $("remoteVideo");
-    if(rv){ rv.srcObject = e.streams[0]; rv.style.display = "block"; rv.play().catch(function(){}); }
-    try{ $("callStatus").innerText = "Connected"; }catch(e){}
-  };
-  peerConnection.onicecandidate = function(e){
-    if(e.candidate){ db.collection("calls").doc(callId).collection(isCaller ? "callerCandidates" : "calleeCandidates").add(e.candidate.toJSON()); }
-  };
-  peerConnection.oniceconnectionstatechange = function(){
-    setCallDebug("Network: "+peerConnection.iceConnectionState);
-    if(peerConnection.iceConnectionState==="failed"){ setCallDebug("Network failed - trying TURN again..."); }
-  };
-  peerConnection.onconnectionstatechange = function(){ setCallDebug("Call: "+peerConnection.connectionState); };
-  return peerConnection;
-}
-function listenForCandidates(callId, isCaller){
-  var col = isCaller ? "calleeCandidates" : "callerCandidates";
-  if(callUnsubCandidates) callUnsubCandidates();
-  callUnsubCandidates = db.collection("calls").doc(callId).collection(col).onSnapshot(function(snap){
-    snap.docChanges().forEach(function(ch){
-      if(ch.type==="added" && peerConnection){ try{ peerConnection.addIceCandidate(new RTCIceCandidate(ch.doc.data())); }catch(e){} }
-    });
-  });
-}
-function listenForCallStatus(callId){
-  if(unsubCallDoc) unsubCallDoc();
-  unsubCallDoc = db.collection("calls").doc(callId).onSnapshot(function(doc){
-    if(!doc.exists) return;
-    var data = doc.data();
-    if(data.status==="declined"){ showToast("Call declined"); cleanupCallUI(); }
-    if(data.status==="ended"){ cleanupCallUI(); }
-    if(data.status==="answered" && data.answer){
-      if(peerConnection && peerConnection.signalingState==="have-local-offer"){ peerConnection.setRemoteDescription(new RTCSessionDescription(data.answer)).catch(function(){}); }
-    }
-  });
-}
-function cleanupCallUI(){
-  isCalling = false;
-  stopRing();
-  $("callScreen").classList.remove("open");
-  $("callOverlay").style.display = "none";
-  if(localStream) localStream.getTracks().forEach(function(t){ t.stop(); });
-  localStream = null; currentVideoDeviceId = null;
-  if(peerConnection){ try{ peerConnection.close(); }catch(e){} peerConnection = null; }
-  if(callUnsubCandidates) callUnsubCandidates();
-  if(unsubCallDoc) unsubCallDoc();
-  currentCallId = null;
-  var rv = $("remoteVideo"); if(rv){ rv.srcObject = null; rv.style.display = "none"; }
-  var lv = $("localVideo"); if(lv) lv.srcObject = null;
-  try{ $("muteBtn").innerText = "🎤"; $("camBtn").innerText = "🎥"; isMuted = false; isCamOff = false; }catch(e){}
-  setCallDebug("");
-}
-function startCallListener(){
-  if(unsubCall) unsubCall();
-  unsubCall = db.collection("calls").where("to","==",auth.currentUser.email).onSnapshot(function(snap){
-    snap.docChanges().forEach(function(ch){
-      if(ch.type==="added" || ch.type==="modified"){
-        var call = ch.doc.data(); var callId = ch.doc.id;
-        if(call.from===auth.currentUser.email) return;
-        if(call.status!=="ringing") return;
-        if(window._pendingCall && window._pendingCall.id===callId && $("callOverlay").style.display==="flex") return;
-        currentCallId = callId;
-        try{ startRing(); if(navigator.vibrate) navigator.vibrate([500,300,500,300,500]); }catch(e){}
-        $("callFrom").innerText = displayNameFromObj(call)+" is calling... ("+(call.isVideo?"Video":"Audio")+")";
-        $("callOverlay").style.display="flex";
-        window._pendingCall = {id:callId, data:call};
-        listenForCallStatus(callId);
-      }
-    });
-  });
-}
-async function refreshVideoDevices(){
-  try{
-    var devs = await navigator.mediaDevices.enumerateDevices();
-    videoDevices = devs.filter(function(d){ return d.kind==="videoinput"; });
-    if(currentVideoDeviceId===null && videoDevices.length>0){ currentVideoDeviceId = videoDevices[0].deviceId; }
-  }catch(e){ videoDevices = []; }
-}
-async function getCameraStream(isVideo){
-  await refreshVideoDevices();
-  var constraints = {video:false, audio:true};
-  if(isVideo){
-    if(currentVideoDeviceId) constraints.video = {deviceId:{ideal:currentVideoDeviceId}, width:{ideal:640}, height:{ideal:480}};
-    else constraints.video = {facingMode:"user"};
+function loadGroupMessages(){
+if(unsubChat) unsubChat();
+var box = $("msgBox");
+unsubChat = db.collection("groups").doc(currentGroupId).collection("messages").orderBy("createdAt").onSnapshot(function(snap){
+box.innerHTML = "";
+snap.forEach(function(d){
+var m = d.data(); m.id = d.id;
+var div = document.createElement("div");
+var isMe = (m.from||"").toLowerCase() === (auth.currentUser.email||"").toLowerCase();
+div.className = "bubble" + (isMe ? " me" : "");
+var unsend = isMe ? '<button class="unsendBtn" onclick="unsendMessage(\''+currentGroupId+'\',\''+m.id+'\')">Unsend</button>' : '';
+var content = "";
+if(!isMe) content += '<div style="font-size:11px;color:#a78bfa;font-weight:700;margin-bottom:2px">'+(m.fromName||m.from)+'</div>';
+if(m.image) content += '<img src="'+m.image+'" style="max-width:100%;border-radius:10px;display:block;margin-bottom:4px" onclick="window.open(this.src,\'_blank\')">';
+if(m.text) content += '<div>'+m.text+'</div>';
+content += '<div class="time">'+fmtDate(m.createdAt)+unsend+'</div>';
+div.innerHTML = content;
+box.appendChild(div);
+});
+box.scrollTop = box.scrollHeight;
+});
   }
-  try{ return await navigator.mediaDevices.getUserMedia(constraints); }
-  catch(e){ return await navigator.mediaDevices.getUserMedia({video: isVideo ? {facingMode:"user"} : false, audio:true}); }
-  }
-window.startCall = async function(toEmail, toName, isVideo){
-  if(isCalling) return;
-  isCalling = true;
-  if(isVideo===undefined) isVideo = true;
-  var displayTo = (toName && toName!=="Friend") ? toName : "User";
-  $("callScreen").classList.add("open");
-  $("callName").innerText = displayTo;
-  $("callStatus").innerText = "Connecting...";
-  try{ localStream = await getCameraStream(isVideo); }
-  catch(e){ isCalling = false; cleanupCallUI(); alert("Camera / Mic permission needed: " + e.message + " - Please tap Allow at the top."); return; }
-  var callRef = await db.collection("calls").add({from:auth.currentUser.email, fromName:myUser?myUser.username:"User", to:toEmail, toName:displayTo, isVideo:!!isVideo, status:"ringing", createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-  currentCallId = callRef.id;
-  $("callName").innerText = displayTo;
-  $("callStatus").innerText = "Waiting for answer...";
-  $("localVideo").srcObject = localStream;
-  $("remoteVideo").style.display = "none";
-  if(!isVideo) $("localVideo").style.display = "none"; else $("localVideo").style.display = "block";
-  createPeer(currentCallId, true);
-  localStream.getTracks().forEach(function(t){ peerConnection.addTrack(t, localStream); });
-  listenForCandidates(currentCallId, true);
-  listenForCallStatus(currentCallId);
-  var offer = await peerConnection.createOffer();
-  await peerConnection.setLocalDescription(offer);
-  await callRef.update({offer:{type:offer.type, sdp:offer.sdp}});
-};
-window.answerCall = async function(){
-  $("callOverlay").style.display="none";
-  stopRing();
-  var c = window._pendingCall; if(!c) return;
-  if(isCalling) return;
-  isCalling = true;
-  var isVideo = c.data.isVideo !== false;
-  setCallDebug("Answering...");
-  try{ localStream = await getCameraStream(isVideo); }
-  catch(e){ isCalling = false; alert("Camera / Mic permission needed: "+e.message); return; }
-  $("callName").innerText = displayNameFromObj(c.data);
-  $("callStatus").innerText = "Connected";
-  $("callScreen").classList.add("open");
-  $("localVideo").srcObject = localStream;
-  if(!isVideo) $("localVideo").style.display = "none"; else $("localVideo").style.display = "block";
-  createPeer(c.id, false);
-  localStream.getTracks().forEach(function(t){ peerConnection.addTrack(t, localStream); });
-  listenForCandidates(c.id, false);
-  if(c.data.offer){
-    await peerConnection.setRemoteDescription(new RTCSessionDescription(c.data.offer));
-    var answer = await peerConnection.createAnswer();
-    await peerConnection.setLocalDescription(answer);
-    await db.collection("calls").doc(c.id).update({status:"answered", answer:{type:answer.type, sdp:answer.sdp}});
-  } else { await db.collection("calls").doc(c.id).update({status:"answered"}); }
-};
-window.declineCall = async function(){
-  $("callOverlay").style.display="none";
-  stopRing();
-  if(currentCallId) await db.collection("calls").doc(currentCallId).update({status:"declined"}).catch(function(){});
-  cleanupCallUI();
-};
-window.endCall = async function(){
-  var id = currentCallId;
-  cleanupCallUI();
-  if(id) await db.collection("calls").doc(id).update({status:"ended"}).catch(function(){});
-};
-window.toggleMute = function(){
-  if(!localStream) return;
-  isMuted = !isMuted;
-  localStream.getAudioTracks().forEach(function(t){ t.enabled = !isMuted; });
-  $("muteBtn").innerText = isMuted ? "🔇" : "🎤";
-};
-window.toggleCam = function(){
-  if(!localStream) return;
-  isCamOff = !isCamOff;
-  localStream.getVideoTracks().forEach(function(t){ t.enabled = !isCamOff; });
-  $("camBtn").innerText = isCamOff ? "📷" : "🎥";
-};
-window.flipCamera = async function(){
-  if(!localStream){ alert("No camera is on yet"); return; }
-  await refreshVideoDevices();
-  if(videoDevices.length < 2){ alert("Cannot flip, your phone has only one camera"); return; }
-  var idx = 0;
-  for(var i=0;i<videoDevices.length;i++){ if(videoDevices[i].deviceId===currentVideoDeviceId) idx = i; }
-  var nextIdx = (idx + 1) % videoDevices.length;
-  var nextId = videoDevices[nextIdx].deviceId;
-  try{
-    setCallDebug("Flipping camera...");
-    var oldTrack = localStream.getVideoTracks()[0];
-    if(oldTrack){ try{ oldTrack.stop(); }catch(e){} try{ localStream.removeTrack(oldTrack); }catch(e){} }
-    await new Promise(function(res){ setTimeout(res, 200); });
-    var newStream = await navigator.mediaDevices.getUserMedia({video:{deviceId:{ideal:nextId}, width:{ideal:640}, height:{ideal:480}}, audio:false});
-    var newTrack = newStream.getVideoTracks()[0];
-    if(peerConnection){
-      var sender = peerConnection.getSenders().find(function(s){ return s.track && s.track.kind==="video"; });
-      if(sender) await sender.replaceTrack(newTrack);
-      else peerConnection.addTrack(newTrack, localStream);
-    }
-    localStream.addTrack(newTrack);
-    newStream.getAudioTracks().forEach(function(t){ try{ t.stop(); }catch(e){} });
-    currentVideoDeviceId = nextId; usingFront = !usingFront;
-    $("localVideo").srcObject = localStream;
-    setCallDebug("Flipped - Back camera");
-  }catch(e){ alert("Cannot flip: "+e.message+" - Please try again, camera may still be busy."); setCallDebug("Flip failed, please try again"); }
+async function sendGroupMessage(){
+var input = $("chatInput"); var text = input.value.trim();
+if(!text) return;
+try{
+await db.collection("groups").doc(currentGroupId).collection("messages").add({text:text, from:auth.currentUser.email, fromName:myUser?myUser.username:"User", createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+input.value = "";
+}catch(e){ alert("Send failed: "+e.message); }
+}
+async function sendGroupImage(url){
+try{ await db.collection("groups").doc(currentGroupId).collection("messages").add({image:url, from:auth.currentUser.email, fromName:myUser?myUser.username:"User", createdAt:firebase.firestore.FieldValue.serverTimestamp()}); }catch(e){ alert("Send failed: "+e.message); }
+}
+async function loadFeed(){
+try{
+var snap = await db.collection("posts").orderBy("createdAt","desc").limit(50).get();
+var box = $("feedList"); box.innerHTML = "";
+if(snap.empty){ box.innerHTML = "<div class='card'>No posts yet. Be the first!</div>"; return; }
+snap.forEach(function(d){
+var p = d.data(); p.id = d.id;
+var div = document.createElement("div");
+div.className="card"; div.style.padding="0"; div.style.overflow="hidden";
+var header = document.createElement("div");
+header.style.cssText="display:flex;gap:10px;align-items:center;padding:12px;cursor:pointer";
+header.onclick = function(){ openProfile(p.from); };
+var avHTML = "";
+db.collection("users").doc(p.from).get().then(function(ud){
+var u = ud.exists() ? ud.data() : {};
+var av = div.querySelector(".postAv");
+if(av) av.innerHTML = u.profilePic ? '<img src="'+u.profilePic+'">' : safeLetter(u);
+var nm = div.querySelector(".postName");
+if(nm) nm.innerText = safeName(u);
+}).catch(function(){});
+header.innerHTML = '<div class="avatar postAv">'+(p.fromName||"U").charAt(0).toUpperCase()+'</div><div><b class="postName">'+(p.fromName||p.from)+'</b><br><span style="font-size:11px;color:#a78bfa">'+fmtDate(p.createdAt)+'</span></div>';
+div.appendChild(header);
+var body = document.createElement("div");
+body.style.padding="0 12px 12px";
+var txt = document.createElement("div"); txt.innerText = p.text||"";
+body.appendChild(txt);
+var likes = p.likes || [];
+var likeBtn = document.createElement("button");
+likeBtn.className="feedBtn" + (likes.map(function(x){ return (x||"").toLowerCase(); }).includes((auth.currentUser.email||"").toLowerCase()) ? " liked" : "");
+likeBtn.innerText = "❤️ Like ("+likes.length+")";
+likeBtn.onclick = function(){ togglePostLike(p.id, likes); };
+var commentBtn = document.createElement("button");
+commentBtn.className="feedBtn"; commentBtn.innerText="💬 Comments";
+var commentBox = document.createElement("div");
+commentBox.className="commentBox hidden";
+commentBox.innerHTML = '<div class="commentList"></div><div style="display:flex;gap:6px;margin-top:8px"><input class="cInput" placeholder="Write a comment..."><button class="btn" style="width:auto">Send</button></div>';
+commentBtn.onclick = function(){ commentBox.classList.toggle("hidden"); if(!commentBox.classList.contains("hidden")) loadPostComments(p.id, commentBox.querySelector(".commentList")); };
+commentBox.querySelector(".btn").onclick = function(){ var inp = commentBox.querySelector(".cInput"); var t = inp.value.trim(); if(!t) return; db.collection("posts").doc(p.id).collection("comments").add({text:t, from:auth.currentUser.email, fromName:myUser?myUser.username:"User", createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){ inp.value=""; loadPostComments(p.id, commentBox.querySelector(".commentList")); }); };
+body.appendChild(document.createElement("br"));
+body.appendChild(likeBtn); body.appendChild(commentBtn);
+if(p.from && p.from.toLowerCase() === (auth.currentUser.email||"").toLowerCase()){
+var del = document.createElement("button"); del.className="feedBtn del"; del.innerText="🗑️ Delete";
+del.onclick = function(){ if(confirm("Delete this post?")) db.collection("posts").doc(p.id).delete().then(function(){ loadFeed(); }); };
+body.appendChild(del);
+}
+body.appendChild(commentBox);
+div.appendChild(body);
+box.appendChild(div);
+});
+}catch(e){ if($("feedList")) $("feedList").innerHTML = "<div class='card'>Failed to load feed: "+e.message+"</div>"; }
+}
+async function togglePostLike(postId, oldLikes){
+try{
+var ref = db.collection("posts").doc(postId);
+var doc = await ref.get();
+var likes = doc.exists() ? (doc.data().likes || []) : [];
+var me = auth.currentUser.email;
+var lower = likes.map(function(x){ return (x||"").toLowerCase(); });
+if(lower.includes(me.toLowerCase())) likes = likes.filter(function(x){ return (x||"").toLowerCase() !== me.toLowerCase(); });
+else likes.push(me);
+await ref.set({likes:likes}, {merge:true});
+loadFeed();
+}catch(e){ alert("Like failed: "+e.message); }
+}
+async function loadPostComments(postId, box){
+try{
+var snap = await db.collection("posts").doc(postId).collection("comments").get();
+var arr = [];
+snap.forEach(function(d){ var c = d.data(); c._id = d.id; arr.push(c); });
+arr.sort(function(a,b){ var ta = a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0; var tb = b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0; return ta-tb; });
+box.innerHTML = "";
+if(!arr.length){ box.innerHTML = "<div class='comment'>No comments yet</div>"; return; }
+arr.forEach(function(c){
+var div = document.createElement("div"); div.className="comment"; div.style.display="flex"; div.style.justifyContent="space-between"; div.style.alignItems="center"; div.style.gap="8px";
+var del = "";
+if((c.from||"").toLowerCase() === (auth.currentUser.email||"").toLowerCase()) del = '<button onclick="deletePostComment(\''+postId+'\',\''+c._id+'\')" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:4px 8px;font-size:11px;cursor:pointer">🗑️</button>';
+div.innerHTML = "<span><b>"+displayNameFromObj(c)+":</b> "+(c.text||"")+"</span>"+del;
+box.appendChild(div);
+});
+}catch(e){ box.innerHTML = "<div class='comment'>No comments yet</div>"; }
+}
+window.deletePostComment = async function(postId, cid){
+if(!confirm("Delete this comment?")) return;
+try{ await db.collection("posts").doc(postId).collection("comments").doc(cid).delete(); loadFeed(); }catch(e){ alert("Delete failed: "+e.message); }
 };
 $("postBtn").onclick = async function(){
-  var text = $("caption").value.trim(); if(!text) return;
-  try{
-    await db.collection("posts").add({text:text, caption:text, message:text, from:auth.currentUser.email, fromName:myUser?myUser.username:"User", fromPic:myUser?myUser.profilePic:"", createdAt:firebase.firestore.FieldValue.serverTimestamp(), likes:[]});
-    $("caption").value=""; showToast("Posted!");
-  }catch(e){ alert("Post failed: "+e.message); }
+var text = $("caption").value.trim();
+if(!text) return alert("Write something first");
+try{
+await db.collection("posts").add({text:text, from:auth.currentUser.email, fromName:myUser?myUser.username:"User", likes:[], createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+$("caption").value = ""; loadFeed(); showToast("Posted!");
+}catch(e){ alert("Post failed: "+e.message); }
 };
-function loadFeed(){
-  db.collection("posts").limit(30).onSnapshot(function(snap){
-    var box = $("feedList"); if(!box) return; box.innerHTML="";
-    if(snap.empty){ box.innerHTML="No posts yet. Be the first!"; return; }
-    var arr = []; snap.forEach(function(d){ var p = d.data(); p._id = d.id; arr.push(p); });
-    arr.sort(function(a,b){ var ta = a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0; var tb = b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0; return tb - ta; });
-    arr.forEach(function(p){
-      var myEmail = (auth.currentUser.email || "").toLowerCase().trim();
-      var postFrom = (p.from || "").toLowerCase().trim();
-      var isMe = postFrom !== "" && postFrom === myEmail;
-      var liked = (p.likes||[]).map(function(x){ return (x||"").toLowerCase().trim(); }).includes(myEmail);
-      var captionText = p.text || p.caption || p.message || "";
-      var div = document.createElement("div"); div.className="card";
-      div.innerHTML = '<div style="display:flex;gap:10px;align-items:center"><div class="avatar" onclick="openProfile(\''+p.from+'\')">'+(p.fromPic?'<img src="'+p.fromPic+'">':safeLetter({username:p.fromName}))+'</div><div style="flex:1"><b onclick="openProfile(\''+p.from+'\')" style="cursor:pointer">'+displayNameFromObj(p)+'</b><div style="font-size:11px;color:#aaa">'+fmtDate(p.createdAt)+'</div></div>'+(isMe?'<button class="feedBtn del" onclick="deletePost(\''+p._id+'\')">🗑️</button>':'')+'</div><p style="margin:10px 0;white-space:pre-wrap">'+captionText+'</p><div><button class="feedBtn '+(liked?"liked":"")+'" onclick="toggleLike(\''+p._id+'\')">❤️ '+(p.likes?p.likes.length:0)+'</button><button class="feedBtn" onclick="toggleComments(this)">💬 Comments</button></div><div class="commentBox hidden"><div id="c-'+p._id+'"></div><div style="display:flex;gap:6px;margin-top:8px"><input id="ci-'+p._id+'" placeholder="Write a comment..." style="margin:0"><button onclick="addComment(\''+p._id+'\')" class="btn" style="width:auto;margin:0">Send</button></div></div>';
-      box.appendChild(div); loadComments(p._id);
-    });
-  }, function(err){ var box = $("feedList"); if(box) box.innerHTML = "Could not load feed: "+err.message+"<br><button class='btn' onclick='loadFeed()'>Try Again</button>"; });
+async function getMediaForCall(wantVideo, isFront){
+try{
+if(localStream){ localStream.getTracks().forEach(function(t){ t.stop(); }); localStream = null; }
+var constraints = {audio:true, video:false};
+if(wantVideo){
+constraints.video = {facingMode: isFront ? "user" : "environment", width:{ideal:640}, height:{ideal:480}};
+if(currentVideoDeviceId) constraints.video = {deviceId:{exact:currentVideoDeviceId}, width:{ideal:640}, height:{ideal:480}};
 }
-window.loadFeed = loadFeed;
-var liking = {};
-window.toggleLike = async function(postId){
-  if(liking[postId]) return; liking[postId] = true;
-  try{
-    var ref = db.collection("posts").doc(postId);
-    var doc = await ref.get(); if(!doc.exists) return;
-    var likes = doc.data().likes||[];
-    var me = (auth.currentUser.email || "").toLowerCase().trim();
-    var lower = likes.map(function(x){ return (x||"").toLowerCase().trim(); });
-    if(lower.includes(me)){ likes = likes.filter(function(x){ return (x||"").toLowerCase().trim() !== me; }); }
-    else { likes.push(auth.currentUser.email); }
-    await ref.update({likes:likes});
-  }catch(e){ alert("Like failed: "+e.message); }
-  liking[postId] = false;
-};
-window.deletePost = function(id){
-  if(confirm("Delete this post?")) db.collection("posts").doc(id).delete().catch(function(e){ alert("Delete failed: "+e.message); });
-};
-window.toggleComments = function(btn){ btn.parentElement.nextElementSibling.classList.toggle("hidden"); };
-function loadComments(postId){
-  db.collection("posts").doc(postId).collection("comments").onSnapshot(function(snap){
-    var box = $("c-"+postId); if(!box) return; box.innerHTML="";
-    if(snap.empty){ box.innerHTML = "<div class='comment'>No comments yet</div>"; return; }
-    var arr=[]; snap.forEach(function(d){ var c=d.data(); c._id=d.id; arr.push(c); });
-    arr.sort(function(a,b){ var ta=a.createdAt&&a.createdAt.toMillis?a.createdAt.toMillis():0; var tb=b.createdAt&&b.createdAt.toMillis?b.createdAt.toMillis():0; return ta-tb; });
-    arr.forEach(function(c){
-      var div = document.createElement("div"); div.className="comment";
-      div.style.display="flex"; div.style.justifyContent="space-between"; div.style.alignItems="center"; div.style.gap="8px";
-      var delBtn = "";
-      if((c.from||"").toLowerCase() === (auth.currentUser.email||"").toLowerCase()){
-        delBtn = '<button onclick="deleteComment(\''+postId+'\',\''+c._id+'\')" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:4px 8px;font-size:11px;cursor:pointer">🗑️</button>';
-      }
-      div.innerHTML = "<span><b style='cursor:pointer' onclick=\"openProfile('"+c.from+"')\">"+displayNameFromObj(c)+":</b> "+(c.text||c.caption||"")+"</span>"+delBtn;
-      box.appendChild(div);
-    });
-  });
+var stream = await navigator.mediaDevices.getUserMedia(constraints);
+localStream = stream;
+var localV = $("localVideo");
+if(localV){ localV.srcObject = stream; localV.style.display = wantVideo ? "block" : "none"; }
+try{ var devs = await navigator.mediaDevices.enumerateDevices(); videoDevices = devs.filter(function(d){ return d.kind==="videoinput"; }); }catch(e){}
+return stream;
+}catch(e){
+alert("Cannot access camera/mic: "+e.message+"\n\nAllow camera & mic permission, then try again.");
+throw e;
 }
-window.deleteComment = function(postId, commentId){
-  if(!confirm("Delete this comment?")) return;
-  db.collection("posts").doc(postId).collection("comments").doc(commentId).delete().catch(function(e){ alert("Delete failed: "+e.message); });
+}
+async function createPeer(callDocRef, stream, isCaller){
+peerConnection = new RTCPeerConnection(rtcConfig);
+stream.getTracks().forEach(function(t){ peerConnection.addTrack(t, stream); });
+peerConnection.ontrack = function(ev){
+var rv = $("remoteVideo");
+if(rv){ rv.srcObject = ev.streams[0]; rv.style.display = "block"; }
+$("callStatus").innerText = "Connected";
 };
-window.addComment = function(postId){
-  var input = $("ci-"+postId); if(!input) return;
-  var text = input.value.trim(); if(!text) return;
-  db.collection("posts").doc(postId).collection("comments").add({text:text, caption:text, from:auth.currentUser.email, fromName:myUser?myUser.username:"User", createdAt:firebase.firestore.FieldValue.serverTimestamp()}).catch(function(e){ alert("Comment failed: "+e.message); });
-  input.value="";
+peerConnection.onicecandidate = function(ev){
+if(ev.candidate){
+callDocRef.collection(isCaller ? "offerCandidates" : "answerCandidates").add(ev.candidate.toJSON()).catch(function(){});
+}
+};
+peerConnection.onconnectionstatechange = function(){
+if(peerConnection.connectionState === "connected") $("callStatus").innerText = "Connected";
+if(peerConnection.connectionState === "failed") $("callStatus").innerText = "Connection failed - try again";
+};
+return peerConnection;
+}
+async function startVoiceCall(toEmail, toName){ startCall(toEmail, toName, false, false); }
+async function startVideoCall(toEmail, toName){ startCall(toEmail, toName, true, false); }
+async function startGroupVoiceCall(groupId, groupName){ startCallGroup(groupId, groupName, false); }
+async function startGroupVideoCall(groupId, groupName){ startCallGroup(groupId, groupName, true); }
+async function startCall(toEmail, toName, wantVideo, isGroup){
+if(isCalling) return alert("Already in a call");
+isCalling = true;
+try{
+var stream = await getMediaForCall(wantVideo, true);
+$("callScreen").classList.add("open");
+$("callName").innerText = "Calling " + toName + "...";
+$("callStatus").innerText = "Ringing...";
+if(!wantVideo){ $("remoteVideo").style.display = "none"; }
+var callRef = db.collection("calls").doc();
+currentCallId = callRef.id;
+await callRef.set({from:auth.currentUser.email, fromName:myUser?myUser.username:"User", to:toEmail, toName:toName, type:wantVideo?"video":"voice", status:"ringing", isGroup:false, createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+await createPeer(callRef, stream, true);
+var offer = await peerConnection.createOffer();
+await peerConnection.setLocalDescription(offer);
+await callRef.update({offer:{type:offer.type, sdp:offer.sdp}});
+listenForAnswer(callRef);
+listenForCallEnd(callRef);
+}catch(e){ isCalling = false; }
+}
+async function startCallGroup(groupId, groupName, wantVideo){
+if(isCalling) return alert("Already in a call");
+isCalling = true;
+try{
+var stream = await getMediaForCall(wantVideo, true);
+$("callScreen").classList.add("open");
+$("callName").innerText = "Calling Group: " + groupName;
+$("callStatus").innerText = "Ringing group...";
+if(!wantVideo){ $("remoteVideo").style.display = "none"; }
+var callRef = db.collection("calls").doc();
+currentCallId = callRef.id;
+await callRef.set({from:auth.currentUser.email, fromName:myUser?myUser.username:"User", groupId:groupId, toName:groupName, type:wantVideo?"video":"voice", status:"ringing", isGroup:true, createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+await createPeer(callRef, stream, true);
+var offer = await peerConnection.createOffer();
+await peerConnection.setLocalDescription(offer);
+await callRef.update({offer:{type:offer.type, sdp:offer.sdp}});
+listenForAnswer(callRef);
+listenForCallEnd(callRef);
+}catch(e){ isCalling = false; }
+  }
+function listenForAnswer(callRef){
+if(unsubCallDoc) unsubCallDoc();
+unsubCallDoc = callRef.onSnapshot(function(doc){
+var data = doc.data(); if(!data) return;
+if(data.answer && peerConnection && !peerConnection.currentRemoteDescription){
+peerConnection.setRemoteDescription(new RTCSessionDescription(data.answer)).catch(function(){});
+}
+if(data.status === "declined"){ showToast("Call declined"); endCallCleanup(); }
+if(data.status === "ended"){ showToast("Call ended"); endCallCleanup(); }
+});
+callRef.collection("answerCandidates").onSnapshot(function(snap){
+snap.docChanges().forEach(function(change){
+if(change.type === "added" && peerConnection){
+peerConnection.addIceCandidate(new RTCIceCandidate(change.doc.data())).catch(function(){});
+}
+});
+});
+}
+function listenForCallEnd(callRef){
+callRef.onSnapshot(function(doc){
+var data = doc.data(); if(!data) return;
+if(data.status === "ended" || data.status === "declined"){
+if($("callScreen").classList.contains("open") || $("callOverlay").style.display === "flex"){
+endCallCleanup();
+}
+}
+});
+}
+function startCallListener(){
+if(unsubCall) unsubCall();
+unsubCall = db.collection("calls").where("to","==",auth.currentUser.email).where("status","==","ringing").onSnapshot(function(snap){
+snap.docChanges().forEach(function(change){
+if(change.type === "added"){
+var data = change.doc.data();
+if(data.from === auth.currentUser.email) return;
+if(currentCallId === change.doc.id) return;
+currentCallId = change.doc.id;
+$("callFrom").innerText = (data.fromName || data.from) + " is calling... (" + (data.type || "voice") + ")";
+$("callOverlay").style.display = "flex";
+try{ var r = $("ringtone"); if(r) r.play().catch(function(){}); }catch(e){}
+}
+});
+});
+db.collection("groups").where("members","array-contains",auth.currentUser.email).get().then(function(gsnap){
+gsnap.forEach(function(gdoc){
+db.collection("calls").where("groupId","==",gdoc.id).where("status","==","ringing").onSnapshot(function(snap){
+snap.docChanges().forEach(function(change){
+if(change.type === "added"){
+var data = change.doc.data();
+if(data.from === auth.currentUser.email) return;
+if(currentCallId === change.doc.id) return;
+currentCallId = change.doc.id;
+$("callFrom").innerText = (data.fromName || "Someone") + " is calling group " + (data.toName || "") + " (" + (data.type || "voice") + ")";
+$("callOverlay").style.display = "flex";
+try{ var r2 = $("ringtone"); if(r2) r2.play().catch(function(){}); }catch(e){}
+}
+});
+});
+});
+}).catch(function(){});
+}
+window.answerCall = async function(){
+$("callOverlay").style.display = "none";
+try{ var r = $("ringtone"); if(r){ r.pause(); r.currentTime = 0; } }catch(e){}
+if(!currentCallId) return;
+try{
+var callRef = db.collection("calls").doc(currentCallId);
+var doc = await callRef.get();
+if(!doc.exists()) return;
+var data = doc.data();
+var wantVideo = data.type === "video";
+var stream = await getMediaForCall(wantVideo, true);
+isCalling = true;
+$("callScreen").classList.add("open");
+$("callName").innerText = "In call with " + (data.fromName || data.from);
+$("callStatus").innerText = "Connecting...";
+if(!wantVideo) $("remoteVideo").style.display = "none";
+await createPeer(callRef, stream, false);
+await peerConnection.setRemoteDescription(new RTCSessionDescription(data.offer));
+var answer = await peerConnection.createAnswer();
+await peerConnection.setLocalDescription(answer);
+await callRef.update({answer:{type:answer.type, sdp:answer.sdp}, status:"answered"});
+callRef.collection("offerCandidates").onSnapshot(function(snap){
+snap.docChanges().forEach(function(change){
+if(change.type === "added" && peerConnection){
+peerConnection.addIceCandidate(new RTCIceCandidate(change.doc.data())).catch(function(){});
+}
+});
+});
+listenForCallEnd(callRef);
+}catch(e){ alert("Cannot answer call: " + e.message); endCallCleanup(); }
+};
+window.declineCall = async function(){
+$("callOverlay").style.display = "none";
+try{ var r = $("ringtone"); if(r){ r.pause(); r.currentTime = 0; } }catch(e){}
+if(currentCallId){
+try{ await db.collection("calls").doc(currentCallId).update({status:"declined"}); }catch(e){}
+}
+currentCallId = null;
+};
+window.endCall = async function(){
+if(currentCallId){
+try{ await db.collection("calls").doc(currentCallId).update({status:"ended"}); }catch(e){}
+}
+endCallCleanup();
+};
+function endCallCleanup(){
+try{ var r = $("ringtone"); if(r){ r.pause(); r.currentTime = 0; } }catch(e){}
+$("callOverlay").style.display = "none";
+$("callScreen").classList.remove("open");
+$("remoteVideo").srcObject = null;
+$("remoteVideo").style.display = "none";
+if(localStream){ localStream.getTracks().forEach(function(t){ t.stop(); }); localStream = null; }
+if(peerConnection){ try{ peerConnection.close(); }catch(e){} peerConnection = null; }
+if(unsubCallDoc) { unsubCallDoc(); unsubCallDoc = null; }
+currentCallId = null; isCalling = false; isMuted = false; isCamOff = false;
+$("muteBtn").innerText = "🎤"; $("camBtn").innerText = "🎥";
+}
+window.toggleMute = function(){
+if(!localStream) return;
+localStream.getAudioTracks().forEach(function(t){ t.enabled = !t.enabled; });
+isMuted = !isMuted;
+$("muteBtn").innerText = isMuted ? "🔇" : "🎤";
+};
+window.toggleCam = function(){
+if(!localStream) return;
+localStream.getVideoTracks().forEach(function(t){ t.enabled = !t.enabled; });
+isCamOff = !isCamOff;
+$("camBtn").innerText = isCamOff ? "📷" : "🎥";
+};
+window.flipCamera = async function(){
+if(!localStream || !localStream.getVideoTracks().length) return;
+usingFront = !usingFront;
+try{
+var newStream = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode: usingFront ? "user" : "environment"}});
+var newTrack = newStream.getVideoTracks()[0];
+var sender = peerConnection ? peerConnection.getSenders().find(function(s){ return s.track && s.track.kind === "video"; }) : null;
+if(sender) await sender.replaceTrack(newTrack);
+var oldTrack = localStream.getVideoTracks()[0];
+if(oldTrack) oldTrack.stop();
+localStream.removeTrack(oldTrack);
+localStream.addTrack(newTrack);
+$("localVideo").srcObject = localStream;
+showToast(usingFront ? "Front camera" : "Back camera");
+}catch(e){
+if(videoDevices.length > 1){
+var idx = videoDevices.findIndex(function(d){ return d.deviceId === currentVideoDeviceId; });
+var next = videoDevices[(idx + 1) % videoDevices.length];
+currentVideoDeviceId = next.deviceId;
+try{
+var s2 = await navigator.mediaDevices.getUserMedia({audio:false, video:{deviceId:{exact:currentVideoDeviceId}}});
+var t2 = s2.getVideoTracks()[0];
+var sender2 = peerConnection ? peerConnection.getSenders().find(function(s){ return s.track && s.track.kind === "video"; }) : null;
+if(sender2) await sender2.replaceTrack(t2);
+var old2 = localStream.getVideoTracks()[0]; if(old2) old2.stop();
+localStream.removeTrack(old2); localStream.addTrack(t2);
+$("localVideo").srcObject = localStream;
+}catch(e2){ alert("Cannot switch camera: " + e2.message); }
+} else { alert("Cannot switch camera: " + e.message); }
+}
 };
 window.addEventListener("online", function(){ document.body.classList.remove("offline"); });
 window.addEventListener("offline", function(){ document.body.classList.add("offline"); });
 if(!navigator.onLine) document.body.classList.add("offline");
-setTimeout(function(){ document.body.classList.add("auth-checked"); }, 3000);
-</script></body></html>  
+setInterval(function(){
+if(auth.currentUser){
+db.collection("users").doc(auth.currentUser.email).set({lastSeen:firebase.firestore.FieldValue.serverTimestamp()}, {merge:true}).catch(function(){});
+}
+}, 60000);
+</script></body></html>
+  
