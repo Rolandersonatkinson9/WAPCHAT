@@ -222,7 +222,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0} /* Line */
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script> <!-- Firebase App, for connection -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script> <!-- Firebase Auth, for login -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script> <!-- Firebase Firestore, for database -->
-<script> <!-- Start of JS -->
+
 const firebaseConfig = { /* Config of WAPCHAT in Firebase */
   apiKey: "AIzaSyDc2Yx3c3MtujTck2_lHHUqV0vrbgu6sZY", /* Key of your project */
   authDomain: "wapchat-f6126.firebaseapp.com", /* Domain for auth */
@@ -414,7 +414,7 @@ $("searchBtn").onclick = async()=>{ // When Search button in Search Modal is tap
   users.forEach(u=>{ // For each user found
     let div=document.createElement("div"); div.className="person row"; // Create row
     div.innerHTML=`<img class="avatar" src="${u.profilePic||"data:image/svg+xml,[STRIPPED]
-<script>
+
 // === CALLS - BIG VIDEO + FLIP + DURATION + MISSED CALLS ===
 async function mediaForCall(video){ // Function: open mic and camera
   localStream = await navigator.mediaDevices.getUserMedia({audio:true, video: video ? {width:{ideal:1280},height:{ideal:720},facingMode:usingFront?"user":"environment"} : false}); // If video call, open camera. If voice only, mic only
