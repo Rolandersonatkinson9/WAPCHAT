@@ -43,8 +43,25 @@ jobs:
           cp wapchat_icon.png assets/splash.png || true
           npx @capacitor/assets generate --android || true
           npx cap sync android
-          python3 -c "import pathlib; p=pathlib.Path('android/app/src/main/AndroidManifest.xml'); t=p.read_text(); perms='<uses-permission android:name=\"android.permission.INTERNET\" /><uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\" /><uses-permission android:name=\"android.permission.RECORD_AUDIO\" /><uses-permission android:name=\"android.permission.MODIFY_AUDIO_SETTINGS\" /><uses-permission android:name=\"android.permission.CAMERA\" />'; t=t.replace('<application', perms+'<application') if 'POST_NOTIFICATIONS' not in t else t; p.write_text(t); print('perms done')"
-          cd android && chmod +x gradlew && ./gradlew assembleDebug --stacktrace --max-workers=2
+          # --- FIX 429: GOOGLE MIRROR ---
+          mkdir -p ~/.gradle
+          cat > ~/.gradle/init.gradle << 'GRADLEEOF'
+          allprojects {
+            buildscript {
+              repositories {
+                maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
+                google()
+                gradlePluginPortal()
+              }
+            }
+            repositories {
+              maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
+              google()
+            }
+          }
+          GRADLEEOF
+          cd android && chmod +x gradlew
+          for i in 1 2 3; do echo "=== ATTEMPT $i ==="; ./gradlew assembleDebug --stacktrace --max-workers=2 && break || { echo "Failed, wait 120s"; sleep 120; }; done
         env:
           GRADLE_OPTS: -Dorg.gradle.network.retry=5 -Dorg.gradle.network.timeout=120000
       - name: Upload APK
