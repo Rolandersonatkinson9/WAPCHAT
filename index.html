@@ -6,194 +6,230 @@
 <title>WAPCHAT</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0A0A12;color:#fff;overflow-x:hidden}
-body.lightTheme{background:#f2f2f2;color:#111}
-body.lightTheme .card,body.lightTheme .appHeader,body.lightTheme .iconNav{background:#fff;color:#111}
+body{background:#000000;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:hidden}
+body.lightTheme{background:#f2f2f7;color:#111}
 .hidden{display:none!important}
-button{cursor:pointer;border:none;outline:none}
-/* PINAKATAAS - WAPCHAT + SEARCH */
-.appHeader{position:fixed;top:0;left:0;right:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:14px 12px 10px;background:linear-gradient(90deg,#0A0A12,#2A0A3D 45%,#5B0A2E);border-bottom:1px solid #3B1F6B}
-.appHeader h1{font-size:32px;font-weight:900;letter-spacing:2px;flex:1;text-align:center}
-.appHeader h1 span{color:#FF2D78}
-#searchOpen{position:absolute;right:12px;top:10px;width:48px;height:48px;border-radius:14px;background:#1E0F3D;border:1px solid #5B2A8A;font-size:24px}
-/* ICON NAV - NASA BABA NG KONTI NG WAPCHAT */
-.iconNav{position:fixed;top:68px;left:12px;right:12px;z-index:55;display:flex;gap:6px;padding:8px;background:#120826;border:1px solid #3B1F6B;border-radius:18px}
-.iconNav button{flex:1;padding:12px 2px;background:transparent;color:#5B8DEF;border-radius:14px;font-size:28px;line-height:1}
-.iconNav button.active{background:linear-gradient(90deg,#8B5CF6,#FF2D78);color:#fff;box-shadow:0 4px 14px rgba(255,45,120,.4)}
-.container{padding:140px 12px 20px;max-width:720px;margin:auto}
-.card{background:#1A102E;border:1px solid #2A1660;border-radius:18px;padding:16px;margin-bottom:12px}
-.row{display:flex;gap:10px;align-items:center}
+button{cursor:pointer;border:none}
+#appLoader{position:fixed;inset:0;background:#000;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:60px;gap:12px}
+.loaderLogo{font-size:52px;font-weight:900;letter-spacing:1px}
+.loaderLogo span{color:#ff2d55}
+#topHeader{position:sticky;top:0;z-index:100;background:#000;border-bottom:2px solid #7c3aed;padding:10px 14px;display:flex;align-items:center;gap:10px}
+body.lightTheme #topHeader{background:#fff;border-color:#7c3aed}
+.logo{font-size:24px;font-weight:900;letter-spacing:.5px;color:#fff}
+.logo span{color:#ff2d55}
+#searchOpen{flex:1;background:#1a0b2e;border:1.5px solid #7c3aed;color:#fff;padding:9px 12px;border-radius:20px;text-align:left;font-size:14px}
+#themeToggle{background:#1a0b2e;color:#fff;width:36px;height:36px;border-radius:50%;font-size:16px;border:1px solid #7c3aed}
+#topNav{position:sticky;top:53px;z-index:99;background:#000;display:flex;justify-content:space-around;padding:6px 0;border-bottom:2px solid #7c3aed}
+body.lightTheme #topNav{background:#fff}
+.tabBtn{flex:1;background:none;color:#888;font-size:22px;padding:8px;position:relative}
+.tabBtn.active{color:#fff}
+.tabBtn.active:after{content:"";position:absolute;left:30%;right:30%;bottom:0;height:3px;background:linear-gradient(90deg,#8b5cf6,#ff2d55);border-radius:10px}
+.badge{position:absolute;top:2px;right:22%;background:#ff2d55;color:#fff;font-size:10px;min-width:18px;height:18px;border-radius:10px;display:none;align-items:center;justify-content:center;padding:0 4px}
+.badge.show{display:flex}
+#mainBox{padding:12px;max-width:600px;margin:0 auto;padding-bottom:80px}
+.sectionTitle{font-size:18px;font-weight:800;margin:8px 0 10px;color:#fff}
+.card{background:#1a0b2e;border:1.5px solid #7c3aed;border-radius:14px;padding:12px;margin-bottom:10px}
+body.lightTheme .card{background:#fff;border-color:#7c3aed}
+.row{display:flex;align-items:center;gap:10px}
 .grow{flex:1;min-width:0}
-input,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid #4C2A8A;background:#1E0F3D;color:#fff;font-size:15px}
-body.lightTheme input,body.lightTheme textarea{background:#eee;color:#111}
-.btn{width:100%;padding:13px;background:#8B5CF6;color:#fff;border-radius:10px;font-weight:700;font-size:15px;margin-top:10px}
-.btn:disabled{opacity:.6}
-.btn.secondary{background:#3B2A6B}
-.small{font-size:12px;color:#C4B5FD}
-.avatar{width:44px;height:44px;min-width:44px;border-radius:50%;background:linear-gradient(135deg,#8B5CF6,#FF2D78);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;color:#fff}
-.chatitem,.person{padding:10px;border-radius:12px;background:#241245;margin-bottom:8px;cursor:pointer}
-.smallAdd{padding:8px 10px;background:#8B5CF6;color:#fff;border-radius:8px;font-size:12px;font-weight:700;margin-left:4px}
-.smallAdd.secondary{background:#3B2A6B}
-.onlineDot{width:10px;height:10px;border-radius:50%;background:#00E676}
-.offlineDot{width:10px;height:10px;border-radius:50%;background:#777}
-#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#8B5CF6;color:#fff;padding:10px 18px;border-radius:20px;z-index:9999;display:none;font-weight:600;font-size:14px}
-#offlineBar{position:fixed;top:0;left:0;right:0;z-index:999;background:#F59E0B;color:#000;text-align:center;padding:6px;font-size:13px;font-weight:700;display:none}
-#notifBanner{position:fixed;top:130px;left:10px;right:10px;z-index:999;background:#fff;color:#111;padding:12px;border-radius:12px;display:none;box-shadow:0 4px 20px rgba(0,0,0,.4)}
-#notifBanner.show{display:block}
-#notifBanner b{color:#7C3AED}
-.badge{background:#FF1744;color:#fff;border-radius:50%;min-width:20px;height:20px;display:none;align-items:center;justify-content:center;font-size:11px;font-weight:800;padding:0 5px;margin-left:6px}
-.badge.show{display:inline-flex}
-#appLoader{position:fixed;inset:0;background:#0A0A12;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-weight:800;font-size:22px}
-.loader{width:44px;height:44px;border:4px solid #3B1F6B;border-top-color:#FF2D78;border-radius:50%;animation:spin 1s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-#authBox{max-width:420px;margin:20px auto}
-.authLogo{font-size:44px;font-weight:900;text-align:center;margin-bottom:4px}
-.authLogo span{color:#FF2D78}
-#chatPanel{position:fixed;inset:0;z-index:80;background:#0A0A12;display:flex;flex-direction:column}
-.chatHead{padding:10px;display:flex;gap:10px;align-items:center;background:#120826;border-bottom:1px solid #3B1F6B}
-#messages{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
-.bubble{max-width:78%;padding:10px 12px;border-radius:14px;background:#241245;font-size:15px;word-break:break-word}
-.bubble.mine{align-self:flex-end;background:linear-gradient(135deg,#8B5CF6,#FF2D78);color:#fff}
+.avatar{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#8b5cf6,#ff2d55);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;flex-shrink:0}
+.small{font-size:12px;color:#b8a6e8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chatitem,.person{padding:10px;border-bottom:1px solid #3b1a6e;cursor:pointer}
+body.lightTheme .chatitem,body.lightTheme .person{border-color:#eee}
+.smallAdd{background:linear-gradient(90deg,#8b5cf6,#ff2d55);color:#fff;padding:7px 12px;border-radius:20px;font-size:13px;font-weight:700}
+.smallAdd.secondary{background:#2a144d;color:#fff;border:1px solid #7c3aed}
+input,textarea{width:100%;background:#1a0b2e;border:1.5px solid #7c3aed;color:#fff;padding:11px 12px;border-radius:12px;outline:none;font-size:15px}
+body.lightTheme input,body.lightTheme textarea{background:#f0f0f5;color:#111;border-color:#7c3aed}
+.btnMain{width:100%;background:linear-gradient(90deg,#8b5cf6,#ff2d55);color:#fff;padding:13px;border-radius:12px;font-weight:800;font-size:15px;margin-top:10px}
+.linkBtn{background:none;color:#ff2d55;font-weight:700;margin-top:10px;width:100%}
+#authBox{max-width:400px;margin:0 auto;padding:16px;padding-top:28px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
+#authBox h1{font-size:42px;text-align:center;line-height:1}
+#authBox h1 span{color:#ff2d55}
+#authBox p{text-align:center;color:#b8a6e8;margin:8px 0 14px}
+#authCard{width:100%;background:#1a0b2e;border:1.5px solid #7c3aed;border-radius:18px;padding:16px}
+#chatPanel{position:fixed;inset:0;background:#000;z-index:200;display:flex;flex-direction:column}
+body.lightTheme #chatPanel{background:#fff}
+.chatHead{display:flex;align-items:center;gap:10px;padding:10px;border-bottom:2px solid #7c3aed;background:#000}
+.iconBtn{background:#1a0b2e;color:#fff;width:38px;height:38px;border-radius:50%;font-size:16px;border:1px solid #7c3aed}
+#messages{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:#000}
+.bubble{max-width:78%;background:#1a0b2e;border:1px solid #7c3aed;padding:9px 11px;border-radius:14px;align-self:flex-start;word-break:break-word}
+.bubble.mine{background:linear-gradient(135deg,#8b5cf6,#ff2d55);border:none;align-self:flex-end}
 .bubble img{max-width:100%;border-radius:10px}
 .bdate{font-size:10px;opacity:.7;margin-top:4px}
-.bseen{font-size:10px;text-align:right;margin-top:2px}
-.unsendBtn{background:none;color:#FFB3B3;font-size:11px;margin-top:4px;text-decoration:underline}
-.chatInput{display:flex;gap:8px;padding:10px;background:#120826}
-.chatInput input{flex:1}
-.iconBtn{width:46px;height:46px;border-radius:50%;background:#3B2A6B;color:#fff;font-size:18px}
-.sendBtn{background:linear-gradient(135deg,#8B5CF6,#FF2D78)}
-.callHistRow{display:flex;gap:8px;align-items:center;padding:8px;background:#241245;border-radius:10px;margin-bottom:6px;font-size:13px}
-.delCallBtn{background:#FF1744;color:#fff;border-radius:50%;width:24px;height:24px;font-size:12px}
-.modal{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px}
-.modalBox{background:#1A102E;width:100%;max-width:420px;border-radius:16px;padding:16px;max-height:85vh;overflow-y:auto}
-#callScreen{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column}
-#remoteVideo{flex:1;width:100%;object-fit:cover;background:#000}
-#localVideo{position:absolute;top:16px;right:16px;width:120px;height:170px;object-fit:cover;border-radius:12px;border:2px solid #fff;z-index:5;background:#222}
-#localVideo.backCam{border-color:#FF2D78}
-.callTop{position:absolute;top:0;left:0;right:0;padding:16px;text-align:center;z-index:6;background:linear-gradient(to bottom,rgba(0,0,0,.7),transparent)}
-.callControls{position:absolute;bottom:0;left:0;right:0;padding:20px;display:flex;justify-content:center;gap:12px;flex-wrap:wrap;z-index:6;background:linear-gradient(to top,rgba(0,0,0,.8),transparent)}
-.callBtn{width:60px;height:60px;border-radius:50%;font-size:22px;color:#fff;background:#3B2A6B}
-.callBtn.end{background:#FF1744;width:70px;height:70px}
-.callBtn.on{background:linear-gradient(135deg,#8B5CF6,#FF2D78)}
-#incomingBox{position:fixed;bottom:20px;left:12px;right:12px;z-index:300;background:#fff;color:#111;border-radius:16px;padding:16px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5)}
-#qualityBadge{background:linear-gradient(90deg,#8B5CF6,#FF2D78);color:#fff;font-size:11px;padding:4px 8px;border-radius:20px;font-weight:700}
-.tab{padding-bottom:20px}
+.bseen{font-size:10px;opacity:.8}
+.unsendBtn{background:none;color:#fff;font-size:11px;text-decoration:underline;margin-top:4px;opacity:.8}
+.chatInputRow{display:flex;gap:8px;padding:10px;border-top:2px solid #7c3aed;align-items:center;background:#000}
+.chatInputRow input{flex:1}
+.sendBtn{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#8b5cf6,#ff2d55);color:#fff;font-size:18px}
+.callHistRow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #3b1a6e;font-size:13px}
+.delCallBtn{background:none;color:#ff2d55;font-size:14px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:300;display:flex;align-items:flex-end;justify-content:center}
+.modalBox{background:#1a0b2e;border-top:2px solid #7c3aed;width:100%;max-width:500px;border-radius:20px 20px 0 0;padding:16px;max-height:85vh;overflow:auto}
+body.lightTheme .modalBox{background:#fff}
+#callScreen{position:fixed;inset:0;background:#000;z-index:400;display:flex;flex-direction:column}
+#remoteVideo{flex:1;width:100%;object-fit:cover;background:#111}
+#localVideo{position:absolute;top:70px;right:14px;width:110px;height:150px;object-fit:cover;border-radius:12px;border:2px solid #ff2d55;z-index:2}
+.callControls{position:absolute;bottom:20px;left:0;right:0;display:flex;justify-content:center;gap:12px;z-index:3;flex-wrap:wrap}
+.callBtn{width:56px;height:56px;border-radius:50%;background:#1a0b2e;color:#fff;font-size:20px;border:1px solid #7c3aed}
+.callBtn.on{background:#ff2d55}
+.callBtn.end{background:#ff2d55;width:64px;height:64px;border:none}
+#incomingBox{position:fixed;top:16px;left:12px;right:12px;background:#1a0b2e;border:2px solid #ff2d55;border-radius:16px;padding:14px;z-index:500;display:flex;flex-direction:column;gap:10px}
+#notifBanner{position:fixed;top:12px;left:12px;right:12px;background:#fff;color:#111;padding:12px;border-radius:14px;z-index:600;transform:translateY(-150%);transition:.3s;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#notifBanner.show{transform:translateY(0)}
+#toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#fff;color:#111;padding:10px 16px;border-radius:20px;z-index:700;display:none;font-size:14px;font-weight:600;white-space:nowrap}
+#offlineBar{background:#ff2d55;color:#fff;text-align:center;padding:6px;font-size:12px;display:none}
+.onlineDot{width:10px;height:10px;background:#22c55e;border-radius:50%;display:inline-block}
+.offlineDot{width:10px;height:10px;background:#555;border-radius:50%;display:inline-block}
+.settingRow{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #3b1a6e}
+body.lightTheme .settingRow{border-color:#eee}
 </style>
 </head>
 <body>
-<div id="appLoader"><div class="loader"></div><div>WAP<span style="color:#FF2D78">CHAT</span></div><div class="small">Loading...</div></div>
-<div id="offlineBar">You are offline - App still works</div>
-<div id="toast"></div>
+<div id="appLoader"><div class="loaderLogo">WAP<span>CHAT</span></div><div class="small">Loading...</div></div>
 <div id="notifBanner"><b id="nbTitle"></b><div id="nbBody" class="small" style="color:#333"></div></div>
-<div id="authBox" class="container hidden">
-<div class="authLogo">WAP<span>CHAT</span></div>
+<div id="toast"></div>
+<div id="offlineBar">No internet — your chats are still saved</div>
+<!-- LOGIN - TOP -->
+<div id="authBox">
+<h1>WAP<span style="color:#ff2d55">CHAT</span></h1>
+<p>Welcome to WAPCHAT</p>
+<div id="authCard">
+<h2 id="authTitle" style="text-align:center;margin-bottom:12px">Welcome to WAPCHAT</h2>
+<input id="authEmail" type="email" placeholder="Email" style="margin-bottom:10px">
+<input id="authPass" type="password" placeholder="Password" style="margin-bottom:4px">
+<button id="authBtn" class="btnMain">Login</button>
+<button id="authToggle" class="linkBtn">Don't have an account? Create account</button>
+</div>
+</div>
+
+<!-- HEADER - ICONS -->
+<div id="topHeader" class="hidden">
+<div class="logo">WAP<span>CHAT</span></div>
+<button id="searchOpen">🔍 Search</button>
+<button id="themeToggle">🌙</button>
+</div>
+
+<!-- NAV - ICON ONLY, NO TEXT -->
+<div id="topNav" class="hidden">
+<button id="tabChats" class="tabBtn active">💬<span id="unreadBadge" class="badge">0</span></button>
+<button id="tabFriends" class="tabBtn">👥</button>
+<button id="tabProfile" class="tabBtn">👤</button>
+<button id="tabSettings" class="tabBtn">⚙️</button>
+</div>
+
+<!-- MAIN -->
+<div id="mainBox" class="hidden">
+<!-- CHATS -->
+<div id="tabChatsContent">
+<div class="sectionTitle">💬 Chats</div>
+<div id="chatList"><div class="small">No chats yet. Tap 🔍 to search users.</div></div>
+</div>
+
+<!-- FRIENDS -->
+<div id="tabFriendsContent" class="hidden">
+<div class="sectionTitle">👥 Friends</div>
+<div class="card"><b>Friend Requests</b><div id="requestsList" style="margin-top:8px"><div class="small">No requests</div></div></div>
+<div class="card"><b>All Friends</b><div id="friendsList" style="margin-top:8px"><div class="small">No friends yet</div></div></div>
+</div>
+
+<!-- PROFILE -->
+<div id="tabProfileContent" class="hidden">
+<div class="card" style="text-align:center">
+<div id="profileLetter" class="avatar" style="width:80px;height:80px;font-size:36px;margin:0 auto">W</div>
+<h2 id="profileName" style="margin-top:10px">User</h2>
+<div id="profileBioText" class="small" style="text-align:center">No bio</div>
+</div>
 <div class="card">
-<h2 id="authTitle" style="text-align:center">Welcome to WAPCHAT</h2>
-<input id="authEmail" type="email" placeholder="Email" style="margin-top:12px">
-<input id="authPass" type="password" placeholder="Password" style="margin-top:10px">
-<button id="authBtn" class="btn">Login</button>
-<p style="text-align:center;margin-top:12px;font-size:14px">Don't have an account? <a href="#" id="authToggle" style="color:#FF2D78;font-weight:700">Create account</a></p>
+<input id="editName" placeholder="Username" style="margin-bottom:10px">
+<textarea id="editBio" placeholder="Bio" rows="2"></textarea>
+<button id="saveProfileBtn" class="btnMain">💾 Save Profile</button>
 </div>
 </div>
 
-<!-- PINAKATAAS: WAPCHAT + SEARCH SA KANAN -->
-<div id="topHeader" class="appHeader hidden">
-<h1>WAP<span>CHAT</span></h1>
-<button id="searchOpen">🔍</button>
-</div>
-
-<!-- NASA BABA NG KONTI: ICON NAV LANG -->
-<div id="topNav" class="iconNav hidden">
-<button id="tabChats" class="active" title="Chats">💬 <span id="unreadBadge" class="badge"></span></button>
-<button id="tabFriends" title="Friends">👥</button>
-<button id="tabProfile" title="Profile">👤</button>
-<button id="tabSettings" title="Settings">⚙️</button>
-</div>
-
-<div id="mainBox" class="container hidden">
-<div id="tabChatsContent" class="tab">
-<div class="card"><h3>💬 Chats</h3><p class="small" style="margin-top:4px">Your conversations are saved to your account.</p></div>
-<div id="chatList" style="margin-top:10px"></div>
-</div>
-<div id="tabFriendsContent" class="tab hidden">
-<div class="card"><h3>👥 Friends</h3></div>
-<div class="card"><h4>📩 Friend Requests</h4><div id="requestsList" style="margin-top:8px"></div></div>
-<div class="card"><h4>👥 My Friends</h4><div id="friendsList" style="margin-top:8px"></div></div>
-</div>
-<div id="tabProfileContent" class="tab hidden">
-<div class="card"><div class="row"><div class="avatar" id="profileLetter">W</div><div class="grow"><b id="profileName">User</b><div class="small" id="profileBioText"></div><div class="small">● Online</div></div></div>
-<input id="editName" placeholder="Username" style="margin-top:12px">
-<textarea id="editBio" placeholder="Bio" style="margin-top:10px"></textarea>
-<button id="saveProfileBtn" class="btn">💾 Save Profile</button>
-</div>
-</div>
-<div id="tabSettingsContent" class="tab hidden">
-<div class="card"><h4>⚙️ Settings</h4>
-<p class="small" style="margin-top:8px">📧 Email</p><b id="settingsEmail"></b>
-<p class="small" style="margin-top:12px">🎨 Theme</p>
-<button id="themeToggle" class="btn secondary" style="margin-top:6px">🌗 Switch Theme</button>
-<p class="small" style="margin-top:12px">🔔 Notification</p>
-<button id="notifToggle" class="btn secondary" style="margin-top:6px">🔔 Notification</button>
-<button id="logoutBtn" class="btn secondary" style="margin-top:16px;background:#ff1744">🚪 Logout</button>
+<!-- SETTINGS - WITH SWITCH THEME -->
+<div id="tabSettingsContent" class="hidden">
+<div class="card">
+<div class="settingRow"><span>📧 Email</span><span id="settingsEmail" class="small"></span></div>
+<div class="settingRow"><span>🌙 Theme</span><button id="settingsThemeToggle" class="smallAdd">🌙 Dark</button></div>
+<div class="settingRow"><span>🔔 Notification</span><button id="notifToggle" class="smallAdd">ON</button></div>
+<div class="settingRow"><span>🚪 Logout</span><button id="logoutBtn" class="smallAdd secondary">Logout</button></div>
 </div>
 </div>
 </div>
 
+<!-- CHAT PANEL - ICON BUTTONS -->
 <div id="chatPanel" class="hidden">
 <div class="chatHead">
 <button id="backChat" class="iconBtn">←</button>
-<div class="avatar" id="chatAvatar">W</div>
-<div class="grow"><b id="chatTitle">Chat</b><div class="small" id="chatStatus">Tap to chat</div></div>
+<div id="chatAvatar" class="avatar">W</div>
+<div class="grow"><b id="chatTitle">Chat</b><div id="chatStatus" class="small">Tap to chat</div></div>
 <button id="chatAudioBtn" class="iconBtn">📞</button>
 <button id="chatVideoBtn" class="iconBtn">📹</button>
 </div>
 <div id="chatCallHistory"></div>
 <div id="messages"></div>
-<div class="chatInput">
+<div class="chatInputRow">
 <button id="attachBtn" class="iconBtn">📎</button>
 <input id="messageInput" placeholder="Type a message...">
 <input type="file" id="chatFile" accept="image/*" class="hidden">
-<button id="sendBtn" class="iconBtn sendBtn">➤</button>
+<button id="sendBtn" class="sendBtn">➤</button>
 </div>
 </div>
 
-<div id="searchModal" class="modal hidden"><div class="modalBox"><div class="row"><h3 class="grow">🔍 Search Users</h3><button id="closeSearch" class="iconBtn">✕</button></div><div class="row" style="margin-top:10px"><input id="searchInput" placeholder="Search by username"><button id="searchBtn" class="btn" style="width:auto;margin-top:0">Search</button></div><div id="searchResults" style="margin-top:12px"></div></div></div>
-
-<div id="stalkModal" class="modal hidden"><div class="modalBox" style="text-align:center"><div class="avatar" id="stalkLetter" style="margin:auto;width:70px;height:70px;font-size:30px">W</div><h3 id="stalkName" style="margin-top:10px">User</h3><p id="stalkBio" class="small"></p><p id="stalkPosts" class="small"></p><button id="stalkMessageBtn" class="btn">💬 Message</button><button id="stalkUnfriendBtn" class="btn secondary">Unfriend</button><button id="stalkClose" class="btn secondary">Close</button></div></div>
-
-<div id="incomingBox" class="hidden">
-<h3 id="incomingName">Someone is calling...</h3>
-<p class="small">Incoming Call</p>
-<div class="row" style="margin-top:14px;justify-content:center">
-<button id="acceptCallBtn" class="btn" style="width:120px;background:#00c853">✅ Accept</button>
-<button id="rejectCallBtn" class="btn" style="width:120px;background:#ff1744">❌ Decline</button>
+<!-- SEARCH MODAL -->
+<div id="searchModal" class="modal hidden">
+<div class="modalBox">
+<div class="row"><b class="grow">🔍 Search Users</b><button id="closeSearch" class="iconBtn">✕</button></div>
+<div style="display:flex;gap:8px;margin:12px 0"><input id="searchInput" placeholder="Search username..."><button id="searchBtn" class="smallAdd">Search</button></div>
+<div id="searchResults"></div>
 </div>
 </div>
 
+<!-- PROFILE VIEW MODAL -->
+<div id="stalkModal" class="modal hidden">
+<div class="modalBox" style="text-align:center">
+<div id="stalkLetter" class="avatar" style="width:70px;height:70px;margin:0 auto">W</div>
+<h3 id="stalkName" style="margin-top:8px">User</h3>
+<div id="stalkBio" class="small" style="text-align:center">No bio</div>
+<div id="stalkPosts" class="small" style="margin-top:6px">Posts: 0</div>
+<div class="row" style="margin-top:14px"><button id="stalkMessageBtn" class="btnMain" style="margin:0">💬 Message</button><button id="stalkUnfriendBtn" class="smallAdd secondary" style="padding:12px 16px">Unfriend</button></div>
+<button id="stalkClose" class="linkBtn">Close</button>
+</div>
+</div>
+
+<!-- CALL SCREEN - ICONS -->
 <div id="callScreen" class="hidden">
+<div style="padding:12px;display:flex;justify-content:space-between;align-items:center;position:absolute;top:0;left:0;right:0;z-index:2"><b id="callStatusText">Calling...</b><b id="qualityBadge">ULTRA HD</b></div>
 <video id="remoteVideo" autoplay playsinline></video>
 <video id="localVideo" autoplay playsinline muted></video>
-<div class="callTop"><h3>WAPCHAT Call</h3><p id="callStatusText">Connecting...</p><p id="callTimer">00:00</p><span id="qualityBadge">ULTRA HD</span></div>
+<div style="position:absolute;top:44px;left:0;right:0;text-align:center;z-index:2"><b id="callTimer">00:00</b></div>
 <div class="callControls">
-<button id="muteBtn" class="callBtn">🔇</button>
+<button id="muteBtn" class="callBtn">🎤</button>
 <button id="camBtn" class="callBtn">📷</button>
 <button id="flipBtn" class="callBtn">🔄</button>
-<button id="speakerBtn" class="callBtn on">🔊</button>
+<button id="speakerBtn" class="callBtn">🔊</button>
 <button id="endCallBtn" class="callBtn end">📞</button>
 </div>
+</div>
+
+<!-- INCOMING CALL - ICONS -->
+<div id="incomingBox" class="hidden">
+<div class="row"><div class="avatar">📞</div><div class="grow"><b id="incomingName">Someone is calling...</b><div class="small">Incoming call</div></div></div>
+<div class="row"><button id="acceptCallBtn" class="btnMain" style="margin:0;background:#22c55e">✅ Accept</button><button id="rejectCallBtn" class="btnMain" style="margin:0;background:#ff2d55">❌ Decline</button></div>
 </div>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
 <script>
-// ILAGAY MO DITO YUNG FIREBASE CONFIG MO - HUWAG MO BAGUHIN YUNG IBA
+// YOUR REAL FIREBASE - DO NOT CHANGE
 const firebaseConfig = {
-apiKey: "AIzaSyB_1sX2RlXqT1hZzZ2Z3Z4Z5Z6Z7Z8Z9Z0",
-authDomain: "wapchat-xxxx.firebaseapp.com",
-projectId: "wapchat-xxxx",
-storageBucket: "wapchat-xxxx.appspot.com",
-messagingSenderId: "000000000000",
-appId: "1:000000000000:web:xxxxxxxxxxxx"
+  apiKey: "AIzaSyDc2Yx3c3MtujTck2_lHHUqV0vrbgu6sZY",
+  authDomain: "wapchat-f6126.firebaseapp.com",
+  projectId: "wapchat-f6126",
+  storageBucket: "wapchat-f6126.firebasestorage.app",
+  messagingSenderId: "257085623528",
+  appId: "1:257085623528:web:8f7c3e27eaabeec19bcd5d",
+  measurementId: "G-EXD1XBTTVH"
 };
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
@@ -213,7 +249,6 @@ const chatId = (a,b) => [a,b].sort().join("__");
 function toast(msg){ let t = $("toast"); t.textContent = msg; t.style.display = "block"; setTimeout(()=> t.style.display = "none", 2200); }
 function formatChatDate(ts){ if(!ts || !ts.toDate) return ""; let d = ts.toDate(); return d.toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}); }
 function formatDuration(s){ let m = Math.floor(s/60), sec = s%60; return String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0"); }
-// KEEP CHATS + FRIENDS - HINDI BUBURAHIN PAG RELOAD / LOGOUT / EMPTY SNAPSHOT
 function showCachedChatsFast(){
 try{
 let c = localStorage.getItem("wapchat_cached_chats");
@@ -224,7 +259,6 @@ if(f && $("friendsList")) $("friendsList").innerHTML = f;
 }
 window.addEventListener("online", ()=> $("offlineBar").style.display="none");
 window.addEventListener("offline", ()=> $("offlineBar").style.display="block");
-// TAB SWITCH - ICON LANG
 function switchTab(name){
 ["Chats","Friends","Profile","Settings"].forEach(t=>{
 $("tab"+t+"Content").classList.toggle("hidden", t!==name);
@@ -232,17 +266,25 @@ $("tab"+t).classList.toggle("active", t===name);
 });
 }
 ["Chats","Friends","Profile","Settings"].forEach(t=>{ $("tab"+t).onclick = ()=> switchTab(t); });
-$("themeToggle").onclick = ()=>{ document.body.classList.toggle("lightTheme"); toast("Theme switched"); };
-$("logoutBtn").onclick = async ()=>{ if(confirm("Logout?")){ try{ if(me) await db.collection("users").doc(me.email.toLowerCase()).update({online:false, lastSeen:FV.serverTimestamp()}); }catch(e){} await auth.signOut(); } };
+// THEME - HEADER + SETTINGS - SAME FUNCTION
+function toggleTheme(){
+document.body.classList.toggle("lightTheme");
+let isLight = document.body.classList.contains("lightTheme");
+if($("settingsThemeToggle")) $("settingsThemeToggle").textContent = isLight ? "☀️ Light" : "🌙 Dark";
+toast(isLight ? "Light theme" : "Dark theme");
+}
+$("themeToggle").onclick = toggleTheme;
+$("settingsThemeToggle").onclick = toggleTheme;
+$("logoutBtn").onclick = async ()=>{ if(confirm("Log out?")){ try{ if(me) await db.collection("users").doc(me.email.toLowerCase()).update({online:false, lastSeen:FV.serverTimestamp()}); }catch(e){} await auth.signOut(); } };
 $("saveProfileBtn").onclick = async ()=>{
 let n = $("editName").value.trim(), b = $("editBio").value.trim();
-if(!n) return toast("Enter username");
-try{ await db.collection("users").doc(me.email.toLowerCase()).set({ username:n, bio:b }, {merge:true}); meData.username = n; meData.bio = b; $("profileName").textContent = n; $("profileBioText").textContent = b; toast("Profile saved"); }catch(e){ toast("Save failed"); }
+if(!n) return toast("Enter your name");
+try{ await db.collection("users").doc(me.email.toLowerCase()).set({ username:n, bio:b }, {merge:true}); meData.username = n; meData.bio = b; $("profileName").textContent = n; $("profileBioText").textContent = b; toast("Profile saved"); }catch(e){ toast("Not saved"); }
 };
 function setBadge(n){ let b = $("unreadBadge"); if(!b) return; if(n>0){ b.textContent = n>99?"99+":n; b.classList.add("show"); } else b.classList.remove("show"); }
 function applyQualityLabel(){ $("qualityBadge").textContent = ["ULTRA HD","HD","SD"][qualityIndex] || "ULTRA HD"; }
 function getUltraConstraints(isVideo){ return isVideo ? { video:{ width:{ideal:1920}, height:{ideal:1080}, facingMode:"user", frameRate:{ideal:30} }, audio:{ echoCancellation:true, noiseSuppression:true, autoGainControl:true } } : { video:false, audio:{ echoCancellation:true, noiseSuppression:true, autoGainControl:true } }; }
-// ===== NOTIFICATION - AYAW NA NG "NOT SUPPORTED" - LAGING TUTUNOG =====
+// ===== NOTIFICATION - ALWAYS LOUD =====
 let audioCtx = null;
 function ensureMaxAudio(){
 try{
@@ -254,9 +296,7 @@ document.addEventListener("click", ensureMaxAudio, { once:false });
 document.addEventListener("touchstart", ensureMaxAudio, { once:false });
 function playLoudRing(){
 ensureMaxAudio();
-// 1. VIBRATE - kahit naka-silent, ramdam
 try{ if(navigator.vibrate) navigator.vibrate([400,100,400,100,400]); }catch(e){}
-// 2. WEB AUDIO - 3x oscillator, napakalakas, hindi kailangan ng Notification API
 try{
 if(!audioCtx) return;
 let t = audioCtx.currentTime;
@@ -271,24 +311,20 @@ o.connect(g); g.connect(audioCtx.destination);
 o.start(t + i*0.75); o.stop(t + i*0.75 + 0.7);
 }
 }catch(e){}
-// 3. FALLBACK BEEP - HTML Audio beep kahit walang file
 try{
-let a = new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=");
+let a = new Audio("data:audio/wav;base64,[STRIPPED]");
 a.volume = 1.0; a.play().catch(()=>{});
 }catch(e){}
 }
-function boostElementVolume(el){ try{ el.volume = 1.0; if(audioCtx){ let src = audioCtx.createMediaElementSource(el); let g = audioCtx.createGain(); g.gain.value = 2.0; src.connect(g); g.connect(audioCtx.destination); } }catch(e){} }
 function stopAllRing(){ try{ if(navigator.vibrate) navigator.vibrate(0); }catch(e){} }
 function loudNotify(title, body, isCall){
 ensureMaxAudio();
 playLoudRing();
-// Banner sa loob ng app - laging lalabas kahit walang Notification permission
 let b = $("notifBanner"); if(b){
 $("nbTitle").textContent = title; $("nbBody").textContent = body;
 b.classList.add("show");
 setTimeout(()=> b.classList.remove("show"), 4000);
 }
-// Try system notification, pero HINDI na mag-eerror kahit not supported
 try{
 if("Notification" in window){
 if(Notification.permission === "granted") new Notification(title, { body: body });
@@ -299,578 +335,656 @@ if(isCall) document.title = "📞 " + title;
 else document.title = "💬 " + title;
 setTimeout(()=> document.title = "WAPCHAT", 4000);
 }
-// NOTIFICATION BUTTON SA SETTINGS - LAGING GAGANA, LAGING TUTUNOG
 $("notifToggle").onclick = async ()=>{
 ensureMaxAudio();
 playLoudRing();
-toast("🔔 Notification ON - Tumunog ng malakas!");
-// Try permission pero hindi pipilitin, tutunog pa rin kahit denied
+toast("🔔 Notification ON - Loud sound!");
 try{
 if("Notification" in window && Notification.permission !== "granted"){
 await Notification.requestPermission();
 }
 }catch(e){}
-loudNotify("WAPCHAT Notification", "Gumagana na! Malakas na tunog!", false);
+loudNotify("WAPCHAT Notification", "Working! Loud sound is ON!", false);
 };
 </script>
 <script>
-let authMode = "login";
-$("authToggle").onclick = e=>{
-e.preventDefault();
-authMode = authMode === "login" ? "signup" : "login";
-$("authTitle").textContent = authMode === "login" ? "Welcome to WAPCHAT" : "Create Account";
-$("authBtn").textContent = authMode === "login" ? "Login" : "Create Account";
-$("authToggle").textContent = authMode === "login" ? "Create account" : "Login instead";
-};
+// ===== AUTH - LOGIN / CREATE ACCOUNT =====
+let isLogin = true;
+function updateAuthUI(){
+$("authTitle").textContent = isLogin ? "Welcome to WAPCHAT" : "Create Account";
+$("authBtn").textContent = isLogin ? "Login" : "Create Account";
+$("authToggle").textContent = isLogin ? "Don't have an account? Create account" : "Already have an account? Login";
+}
+$("authToggle").onclick = ()=>{ isLogin = !isLogin; updateAuthUI(); };
 $("authBtn").onclick = async ()=>{
 let email = $("authEmail").value.trim().toLowerCase();
 let pass = $("authPass").value;
-if(!email || !email.includes("@")) return toast("Enter a valid email");
-if(!pass || pass.length < 6) return toast("Password must be at least 6 characters");
+if(!email || !pass) return toast("Enter email and password");
+if(pass.length < 6) return toast("Password must be at least 6 characters");
+$("authBtn").textContent = "Please wait...";
 $("authBtn").disabled = true;
 try{
-if(authMode === "login"){
+if(isLogin){
 await auth.signInWithEmailAndPassword(email, pass);
 } else {
 let cred = await auth.createUserWithEmailAndPassword(email, pass);
-let uname = email.split("@")[0];
-await db.collection("users").doc(email).set({ email: email, username: uname, bio:"", online:true, createdAt:FV.serverTimestamp(), lastSeen:FV.serverTimestamp() }, { merge:true });
+let username = email.split("@")[0];
+await db.collection("users").doc(email).set({
+email: email,
+username: username,
+bio: "Hi, I'm using WAPCHAT",
+online: true,
+lastSeen: FV.serverTimestamp(),
+createdAt: FV.serverTimestamp()
+});
 }
-toast("Welcome to WAPCHAT");
-}catch(e){
-let msg = e.message || "";
-if(msg.includes("user-not-found")) msg = "No account found for this email";
-if(msg.includes("wrong-password")) msg = "Wrong password";
-if(msg.includes("email-already-in-use")) msg = "Email already in use";
+} catch(e){
+let msg = e.message || "Error";
+if(e.code === "auth/user-not-found") msg = "No account found. Create account first.";
+if(e.code === "auth/wrong-password") msg = "Wrong password.";
+if(e.code === "auth/email-already-in-use") msg = "Email already used. Try login.";
+if(e.code === "auth/invalid-email") msg = "Invalid email.";
 toast(msg);
-$("authBtn").disabled = false;
 }
+$("authBtn").textContent = isLogin ? "Login" : "Create Account";
+$("authBtn").disabled = false;
 };
-// SHOW CACHED AGAD PARA HINDI MUKHANG NAWALA - BAGO PA MAG-LOAD FIREBASE
-showCachedChatsFast();
+// AUTO LOGIN CHECK
 auth.onAuthStateChanged(async user=>{
-if(user){
-me = user;
 $("appLoader").style.display = "none";
-$("authBox").classList.add("hidden");
-$("topHeader").classList.remove("hidden");
-$("topNav").classList.remove("hidden");
-$("mainBox").classList.remove("hidden");
-let emailLower = user.email.toLowerCase();
-let snap = await db.collection("users").doc(emailLower).get();
-if(snap.exists) meData = snap.data();
-else { meData = { email: emailLower, username: emailLower.split("@")[0], bio:"" }; }
-$("settingsEmail").textContent = emailLower;
-$("profileLetter").textContent = letterAvatar(meData.username);
-$("profileName").textContent = meData.username || emailLower;
-$("profileBioText").textContent = meData.bio || "";
-$("editName").value = meData.username || "";
-$("editBio").value = meData.bio || "";
-// MERGE LANG - HINDI BUBURAHIN YUNG FRIENDS / CHATS MO
-await db.collection("users").doc(emailLower).set({ online:true, lastSeen:FV.serverTimestamp(), email: emailLower }, { merge:true });
-// Ipakita agad yung naka-save bago mag-load
-showCachedChatsFast();
-loadChatList(); listenFriends(); listenRequests(); listenIncomingCalls(); listenGlobalUnread(); listenNewMessages();
-switchTab("Chats");
-} else {
+if(!user){
 me = null;
-// HINDI NA BUBURAHIN YUNG CACHE PAG LOGOUT - PARA PAG BALIK MO NANDYAN PA RIN
-$("appLoader").style.display = "none";
 $("authBox").classList.remove("hidden");
 $("topHeader").classList.add("hidden");
 $("topNav").classList.add("hidden");
 $("mainBox").classList.add("hidden");
-$("authBtn").disabled = false;
-if(chatUnsub) chatUnsub();
-if(incomingUnsub) incomingUnsub();
+return;
 }
+me = user;
+let email = user.email.toLowerCase();
+$("authBox").classList.add("hidden");
+$("topHeader").classList.remove("hidden");
+$("topNav").classList.remove("hidden");
+$("mainBox").classList.remove("hidden");
+$("settingsEmail").textContent = email;
+showCachedChatsFast();
+try{
+let doc = await db.collection("users").doc(email).get();
+if(doc.exists) meData = doc.data();
+else {
+let username = email.split("@")[0];
+meData = { email: email, username: username, bio: "Hi, I'm using WAPCHAT" };
+await db.collection("users").doc(email).set(meData, {merge:true});
+}
+$("profileName").textContent = meData.username || email.split("@")[0];
+$("profileBioText").textContent = meData.bio || "No bio";
+$("profileLetter").textContent = letterAvatar(meData.username || email);
+$("editName").value = meData.username || "";
+$("editBio").value = meData.bio || "";
+await db.collection("users").doc(email).update({ online:true, lastSeen:FV.serverTimestamp() });
+} catch(e){ console.log(e); }
+loadChats();
+loadFriends();
+listenIncomingCalls();
+loadCallHistory();
 });
-setInterval(async ()=>{
-if(me) await db.collection("users").doc(me.email.toLowerCase()).update({ lastSeen:FV.serverTimestamp(), online:true }).catch(()=>{});
-}, 30000);
+// ONLINE / OFFLINE STATUS
 document.addEventListener("visibilitychange", async ()=>{
-if(me && document.hidden) await db.collection("users").doc(me.email.toLowerCase()).update({ online:false, lastSeen:FV.serverTimestamp() }).catch(()=>{});
-if(me && !document.hidden) await db.collection("users").doc(me.email.toLowerCase()).update({ online:true, lastSeen:FV.serverTimestamp() }).catch(()=>{});
+if(!me) return;
+try{
+await db.collection("users").doc(me.email.toLowerCase()).update({
+online: document.visibilityState === "visible",
+lastSeen: FV.serverTimestamp()
+});
+}catch(e){}
+});
+window.addEventListener("beforeunload", ()=>{
+if(me){
+try{ db.collection("users").doc(me.email.toLowerCase()).update({ online:false, lastSeen:FV.serverTimestamp() }); }catch(e){}
+}
 });
 </script>
 <script>
-function loadChatList(){
-if(!me) return;
-db.collection("chats").where("participants","array-contains", me.email.toLowerCase()).orderBy("lastMessageAt","desc").onSnapshot(async snap=>{
-let list = $("chatList");
-// FIX: Pag empty galing Firebase pero may cache ka, HUWAG burahin - baka loading lang
-if(snap.empty){
-let cached = "";
-try{ cached = localStorage.getItem("wapchat_cached_chats") || ""; }catch(e){}
-if(cached){ list.innerHTML = cached; return; }
-list.innerHTML = "<div class='small'>No chats yet. Search users with 🔍 and add friends.</div>"; return;
-}
-let html = "";
-for(let doc of snap.docs){
-let c = doc.data();
-let other = (c.participants||[]).find(x=>x!==me.email.toLowerCase()) || "";
-let name = c.names?.[other] || other;
-let last = c.lastMessage || "";
-let unread = 0;
-if(c.unreadFor && c.unreadFor[me.email.toLowerCase()]) unread = c.unreadFor[me.email.toLowerCase()];
-html += `<div class="chatitem" onclick="openChat('${esc(other)}','${esc(name)}')">
-<div class="row"><div class="avatar">${esc(letterAvatar(name))}</div><div class="grow"><b>${esc(name)}</b><div class="small">${esc(last.slice(0,50))}</div></div>${unread>0?`<span class="badge show">${unread}</span>`:""}</div></div>`;
-}
-list.innerHTML = html;
-try{ localStorage.setItem("wapchat_cached_chats", html); }catch(e){}
-});
-}
-function listenGlobalUnread(){
-db.collection("chats").where("participants","array-contains", me.email.toLowerCase()).onSnapshot(snap=>{
-let total = 0;
-snap.forEach(d=>{
-let c = d.data();
-if(c.unreadFor && c.unreadFor[me.email.toLowerCase()]) total += c.unreadFor[me.email.toLowerCase()];
-});
-setBadge(total);
-});
-}
-$("searchOpen").onclick = ()=>{ $("searchModal").classList.remove("hidden"); $("searchResults").innerHTML = ""; };
+// ===== SEARCH USERS =====
+$("searchOpen").onclick = ()=> $("searchModal").classList.remove("hidden");
 $("closeSearch").onclick = ()=> $("searchModal").classList.add("hidden");
-async function doSearch(){
+$("searchModal").onclick = e=>{ if(e.target.id === "searchModal") $("searchModal").classList.add("hidden"); };
+$("searchBtn").onclick = searchUsers;
+$("searchInput").onkeydown = e=>{ if(e.key === "Enter") searchUsers(); };
+async function searchUsers(){
 let q = $("searchInput").value.trim().toLowerCase();
 if(!q) return toast("Type a username to search");
-let res = $("searchResults"); res.innerHTML = "Searching...";
+$("searchResults").innerHTML = "<div class='small'>Searching...</div>";
 try{
-let snap = await db.collection("users").where("username",">=",q).where("username","<=",q+"\uf8ff").get();
-if(snap.empty){ res.innerHTML = "<div class='small'>No users found</div>"; return; }
-let h = "";
+let snap = await db.collection("users").get();
+let found = [];
 snap.forEach(d=>{
 let u = d.data();
-if(u.email === me.email.toLowerCase()) return;
-h += `<div class="person"><div class="row"><div class="avatar">${esc(letterAvatar(u.username))}</div><div class="grow"><b>${esc(u.username)}</b><div class="small">${esc(u.bio||"")}</div></div><button class="smallAdd" onclick="sendFriendReq('${esc(u.email)}')">Add</button><button class="smallAdd secondary" onclick="viewStalk('${esc(u.email)}','${esc(u.username)}')">View</button></div></div>`;
+if(!u.email || u.email.toLowerCase() === me.email.toLowerCase()) return;
+let name = (u.username||"").toLowerCase();
+let email = u.email.toLowerCase();
+if(name.includes(q) || email.includes(q)) found.push(u);
 });
-res.innerHTML = h || "<div class='small'>No users found</div>";
-}catch(e){ res.innerHTML = "Search failed"; }
+if(found.length === 0){
+$("searchResults").innerHTML = "<div class='small'>No user found</div>";
+return;
 }
-$("searchBtn").onclick = doSearch;
-$("searchInput").addEventListener("keydown", e=>{ if(e.key === "Enter") doSearch(); });
-async function sendFriendReq(toEmail){
+$("searchResults").innerHTML = found.map(u=>{
+let isFriend = (meData.friends||[]).includes(u.email.toLowerCase());
+return `<div class="person row">
+<div class="avatar">${esc(letterAvatar(u.username))}</div>
+<div class="grow"><b>${esc(u.username||"User")}</b><div class="small">${esc(u.bio||"No bio")}</div></div>
+${isFriend
+? `<button class="smallAdd secondary" onclick="openChat('${esc(u.email.toLowerCase())}','${esc(u.username||"User")}')">💬</button>`
+: `<button class="smallAdd" onclick="sendFriendRequest('${esc(u.email.toLowerCase())}','${esc(u.username||"User")}')">➕ Add</button>`}
+</div>`;
+}).join("");
+}catch(e){ $("searchResults").innerHTML = "<div class='small'>Search failed</div>"; }
+}
+async function sendFriendRequest(toEmail, toName){
 try{
-await db.collection("friendRequests").add({ from: me.email.toLowerCase(), fromName: meData.username||me.email, to: toEmail, status:"pending", createdAt:FV.serverTimestamp() });
-toast("Friend request sent");
-}catch(e){ toast("Request failed"); }
+await db.collection("friendRequests").add({
+from: me.email.toLowerCase(),
+fromName: meData.username || me.email.split("@")[0],
+to: toEmail,
+toName: toName,
+status: "pending",
+createdAt: FV.serverTimestamp()
+});
+toast("Friend request sent to " + toName);
+}catch(e){ toast("Failed to send request"); }
 }
-function listenRequests(){
-db.collection("friendRequests").where("to","==", me.email.toLowerCase()).where("status","==","pending").onSnapshot(snap=>{
-let el = $("requestsList"); if(snap.empty){ el.innerHTML = "<div class='small'>No requests</div>"; return; }
-let h = "";
-snap.forEach(d=>{
+// ===== FRIENDS + REQUESTS =====
+async function loadFriends(){
+try{
+let myEmail = me.email.toLowerCase();
+// REQUESTS - INCOMING
+let reqSnap = await db.collection("friendRequests").where("to","==",myEmail).where("status","==","pending").get();
+if(reqSnap.empty){
+$("requestsList").innerHTML = "<div class='small'>No requests</div>";
+} else {
+let html = "";
+reqSnap.forEach(d=>{
 let r = d.data();
-h += `<div class="person"><div class="row"><div class="avatar">${esc(letterAvatar(r.fromName))}</div><div class="grow"><b>${esc(r.fromName)}</b><div class="small">${esc(r.from)}</div></div><button class="smallAdd" onclick="acceptReq('${d.id}','${esc(r.from)}','${esc(r.fromName)}')">Accept</button><button class="smallAdd secondary" onclick="declineReq('${d.id}')">Decline</button></div></div>`;
+html += `<div class="person row">
+<div class="avatar">${esc(letterAvatar(r.fromName))}</div>
+<div class="grow"><b>${esc(r.fromName)}</b><div class="small">${esc(r.from)}</div></div>
+<button class="smallAdd" onclick="acceptRequest('${d.id}','${esc(r.from)}','${esc(r.fromName)}')">✅</button>
+<button class="smallAdd secondary" onclick="declineRequest('${d.id}')">❌</button>
+</div>`;
 });
-el.innerHTML = h;
-});
+$("requestsList").innerHTML = html;
 }
-async function acceptReq(id, fromEmail, fromName){
+// FRIENDS LIST
+let doc = await db.collection("users").doc(myEmail).get();
+let friends = [];
+if(doc.exists) friends = doc.data().friends || [];
+if(friends.length === 0){
+$("friendsList").innerHTML = "<div class='small'>No friends yet</div>";
+return;
+}
+let fHtml = "";
+for(let fEmail of friends){
 try{
-await db.collection("friendRequests").doc(id).update({ status:"accepted" });
-await db.collection("users").doc(me.email.toLowerCase()).collection("friends").doc(fromEmail).set({ email:fromEmail, username:fromName, addedAt:FV.serverTimestamp() });
-await db.collection("users").doc(fromEmail).collection("friends").doc(me.email.toLowerCase()).set({ email:me.email.toLowerCase(), username:meData.username||me.email, addedAt:FV.serverTimestamp() });
-toast("Friend added");
-}catch(e){ toast("Failed to accept"); }
+let fDoc = await db.collection("users").doc(fEmail).get();
+let f = fDoc.exists ? fDoc.data() : { username: fEmail.split("@")[0], bio:"", email:fEmail };
+let online = f.online ? `<span class="onlineDot"></span> Online` : `<span class="offlineDot"></span> Offline`;
+fHtml += `<div class="person row" onclick="openProfile('${esc(f.email)}')">
+<div class="avatar">${esc(letterAvatar(f.username))}</div>
+<div class="grow"><b>${esc(f.username||"User")}</b><div class="small">${online} • ${esc(f.bio||"")}</div></div>
+<button class="smallAdd" onclick="event.stopPropagation(); openChat('${esc(f.email)}','${esc(f.username||"User")}')">💬</button>
+</div>`;
+}catch(e){}
 }
-async function declineReq(id){ await db.collection("friendRequests").doc(id).update({ status:"declined" }); toast("Request declined"); }
-function listenFriends(){
-db.collection("users").doc(me.email.toLowerCase()).collection("friends").onSnapshot(async snap=>{
-let el = $("friendsList");
-// FIX: Pag empty pero may cache, huwag burahin
-if(snap.empty){
-let cached = "";
-try{ cached = localStorage.getItem("wapchat_cached_friends") || ""; }catch(e){}
-if(cached){ el.innerHTML = cached; return; }
-el.innerHTML = "<div class='small'>No friends yet</div>"; return;
+$("friendsList").innerHTML = fHtml;
+localStorage.setItem("wapchat_cached_friends", fHtml);
+}catch(e){ console.log(e); }
 }
-let h = "";
-for(let d of snap.docs){
-let f = d.data();
-let usnap = await db.collection("users").doc(f.email).get();
-let ud = usnap.exists ? usnap.data() : f;
-let online = ud.online ? `<span class="onlineDot"></span>` : `<span class="offlineDot"></span>`;
-h += `<div class="person"><div class="row"><div class="avatar">${esc(letterAvatar(ud.username||f.username))}</div><div class="grow"><b>${esc(ud.username||f.username)}</b><div class="small">${esc(ud.bio||"")}</div></div>${online}<button class="smallAdd" onclick="openChat('${esc(f.email)}','${esc(ud.username||f.username)}')">Chat</button><button class="smallAdd secondary" onclick="viewStalk('${esc(f.email)}','${esc(ud.username||f.username)}')">View</button></div></div>`;
-}
-el.innerHTML = h;
-try{ localStorage.setItem("wapchat_cached_friends", h); }catch(e){}
-});
-}
-async function viewStalk(email, name){
-stalkEmail = email; stalkName = name;
+async function acceptRequest(reqId, fromEmail, fromName){
 try{
-let snap = await db.collection("users").doc(email).get();
-let u = snap.exists ? snap.data() : { username:name, bio:"" };
-$("stalkLetter").textContent = letterAvatar(u.username);
-$("stalkName").textContent = u.username || name;
+let myEmail = me.email.toLowerCase();
+await db.collection("friendRequests").doc(reqId).update({ status:"accepted" });
+await db.collection("users").doc(myEmail).update({ friends: FV.arrayUnion(fromEmail) });
+await db.collection("users").doc(fromEmail).update({ friends: FV.arrayUnion(myEmail) });
+toast("You are now friends with " + fromName);
+loadFriends(); loadChats();
+}catch(e){ toast("Failed"); }
+}
+async function declineRequest(reqId){
+try{ await db.collection("friendRequests").doc(reqId).update({ status:"declined" }); toast("Request declined"); loadFriends(); }catch(e){}
+}
+// ===== PROFILE VIEW =====
+async function openProfile(email){
+try{
+let doc = await db.collection("users").doc(email.toLowerCase()).get();
+if(!doc.exists) return;
+let u = doc.data();
+stalkEmail = u.email.toLowerCase();
+stalkName = u.username || "User";
+$("stalkLetter").textContent = letterAvatar(stalkName);
+$("stalkName").textContent = stalkName;
 $("stalkBio").textContent = u.bio || "No bio";
-let postsSnap = await db.collection("posts").where("email","==",email).get();
-$("stalkPosts").textContent = "Posts: " + postsSnap.size;
-}catch(e){ $("stalkName").textContent = name; }
+$("stalkPosts").textContent = "Posts: 0";
 $("stalkModal").classList.remove("hidden");
+}catch(e){}
 }
 $("stalkClose").onclick = ()=> $("stalkModal").classList.add("hidden");
+$("stalkModal").onclick = e=>{ if(e.target.id === "stalkModal") $("stalkModal").classList.add("hidden"); };
 $("stalkMessageBtn").onclick = ()=>{ $("stalkModal").classList.add("hidden"); openChat(stalkEmail, stalkName); };
 $("stalkUnfriendBtn").onclick = async ()=>{
 if(!confirm("Unfriend " + stalkName + "?")) return;
 try{
-await db.collection("users").doc(me.email.toLowerCase()).collection("friends").doc(stalkEmail).delete();
-await db.collection("users").doc(stalkEmail).collection("friends").doc(me.email.toLowerCase()).delete();
-try{ localStorage.removeItem("wapchat_cached_friends"); }catch(e){}
+let myEmail = me.email.toLowerCase();
+await db.collection("users").doc(myEmail).update({ friends: FV.arrayRemove(stalkEmail) });
+await db.collection("users").doc(stalkEmail).update({ friends: FV.arrayRemove(myEmail) });
 toast("Unfriended");
 $("stalkModal").classList.add("hidden");
+loadFriends(); loadChats();
 }catch(e){ toast("Failed"); }
 };
 </script>
 <script>
-async function openChat(otherEmail, otherName){
+// ===== CHAT LIST =====
+function loadChats(){
 if(!me) return;
-activeChat = chatId(me.email.toLowerCase(), otherEmail);
+db.collection("chats").where("members","array-contains", me.email.toLowerCase())
+.orderBy("lastAt","desc")
+.onSnapshot(snap=>{
+if(snap.empty){
+$("chatList").innerHTML = "<div class='small'>No chats yet. Tap 🔍 to search users.</div>";
+return;
+}
+let html = "";
+let unreadTotal = 0;
+snap.forEach(doc=>{
+let c = doc.data();
+let otherEmail = (c.members||[]).find(m=> m !== me.email.toLowerCase()) || "User";
+let otherName = c.otherName || otherEmail.split("@")[0];
+let last = c.lastMsg || "";
+if(last.length > 40) last = last.slice(0,40) + "...";
+let unread = c["unread_"+me.email.toLowerCase().replace(/[^a-z0-9]/g,"_")] || 0;
+unreadTotal += unread;
+html += `<div class="chatitem row" onclick="openChat('${esc(otherEmail)}','${esc(otherName)}')">
+<div class="avatar">${esc(letterAvatar(otherName))}</div>
+<div class="grow"><b>${esc(otherName)}</b><div class="small">${esc(last || "Start chatting")}</div></div>
+<div style="text-align:right"><div class="small">${formatChatDate(c.lastAt)}</div>${unread>0?`<div style="background:#ff2d55;color:#fff;font-size:11px;min-width:20px;height:20px;border-radius:10px;display:flex;align-items:center;justify-content:center;margin-top:4px;margin-left:auto">${unread}</div>`:""}</div>
+</div>`;
+});
+$("chatList").innerHTML = html;
+localStorage.setItem("wapchat_cached_chats", html);
+setBadge(unreadTotal);
+}, err=>{ console.log(err); });
+}
+// ===== OPEN CHAT =====
+async function openChat(otherEmail, otherName){
+activeChat = chatId(me.email.toLowerCase(), otherEmail.toLowerCase());
 activeChatName = otherName;
 $("chatTitle").textContent = otherName;
 $("chatAvatar").textContent = letterAvatar(otherName);
-$("chatPanel").classList.remove("hidden");
 $("chatStatus").textContent = "Tap to chat";
+$("chatPanel").classList.remove("hidden");
+$("messages").innerHTML = "<div class='small' style='text-align:center'>Loading messages...</div>";
+// MARK AS READ + RESET UNREAD
 try{
-let usnap = await db.collection("users").doc(otherEmail).get();
-if(usnap.exists && usnap.data().online) $("chatStatus").textContent = "Online";
+let cid = activeChat;
+let key = "unread_"+me.email.toLowerCase().replace(/[^a-z0-9]/g,"_");
+await db.collection("chats").doc(cid).set({ [key]:0 }, {merge:true});
 }catch(e){}
-await db.collection("chats").doc(activeChat).set({ participants:[me.email.toLowerCase(), otherEmail], names:{ [me.email.toLowerCase()]: meData.username||me.email, [otherEmail]: otherName }, lastMessageAt:FV.serverTimestamp(), unreadFor:{ [me.email.toLowerCase()]:0 } }, { merge:true });
+// LISTEN MESSAGES
 if(chatUnsub) chatUnsub();
 chatUnsub = db.collection("chats").doc(activeChat).collection("messages").orderBy("createdAt","asc").onSnapshot(snap=>{
-let box = $("messages"); box.innerHTML = "";
-snap.forEach(d=>{
-let m = d.data();
-let mine = m.from === me.email.toLowerCase();
+let html = "";
+snap.forEach(doc=>{
+let m = doc.data();
+let isMine = m.from === me.email.toLowerCase();
 let time = formatChatDate(m.createdAt);
-let html = `<div class="bubble ${mine?"mine":""}">`;
-if(m.type === "image") html += `<img src="${esc(m.text)}">`;
-else html += esc(m.text);
-html += `<div class="bdate">${time}</div>`;
-if(mine) html += `<div class="bseen">${m.seen ? "Seen ✓✓" : "Sent ✓"}</div><button class="unsendBtn" onclick="unsendMsg('${d.id}')">Unsend</button>`;
-html += `</div>`;
-box.innerHTML += html;
-});
-box.scrollTop = box.scrollHeight;
-markSeen();
-});
-loadCallHistory(otherEmail);
+let content = "";
+if(m.type === "image" && m.url) content = `<img src="${esc(m.url)}">`;
+else content = esc(m.text||"");
+let seen = "";
+if(isMine){
+seen = m.seen ? `<div class="bseen">✓✓ Seen</div>` : `<div class="bseen">✓ Sent</div>`;
 }
-async function markSeen(){
-if(!activeChat) return;
+html += `<div class="bubble ${isMine?"mine":""}">
+${content}
+<div class="bdate">${time}</div>
+${seen}
+${isMine?`<button class="unsendBtn" onclick="unsendMsg('${doc.id}')">Unsend</button>`:""}
+</div>`;
+});
+if(!html) html = "<div class='small' style='text-align:center'>Say hi 👋</div>";
+$("messages").innerHTML = html;
+$("messages").scrollTop = $("messages").scrollHeight;
+// MARK SEEN
+snap.forEach(doc=>{
+let m = doc.data();
+if(m.from !== me.email.toLowerCase() && !m.seen){
+db.collection("chats").doc(activeChat).collection("messages").doc(doc.id).update({seen:true}).catch(()=>{});
+}
+});
+});
+loadCallHistory();
+}
+$("backChat").onclick = ()=>{ $("chatPanel").classList.add("hidden"); if(chatUnsub) chatUnsub(); activeChat = null; };
+// ===== SEND MESSAGE =====
+async function sendMessage(){
+let text = $("messageInput").value.trim();
+if(!text || !activeChat) return;
+$("messageInput").value = "";
+let myEmail = me.email.toLowerCase();
+let otherEmail = activeChat.split("__").find(e=> e !== myEmail);
 try{
-let snap = await db.collection("chats").doc(activeChat).collection("messages").where("from","!=",me.email.toLowerCase()).where("seen","==",false).get();
-snap.forEach(async d=>{ await d.ref.update({ seen:true }).catch(()=>{}); });
-await db.collection("chats").doc(activeChat).update({ [`unreadFor.${me.email.toLowerCase()}`]: 0 }).catch(()=>{});
-}catch(e){}
+await db.collection("chats").doc(activeChat).set({
+members: [myEmail, otherEmail],
+otherName: activeChatName,
+lastMsg: text,
+lastAt: FV.serverTimestamp(),
+["unread_"+otherEmail.replace(/[^a-z0-9]/g,"_")]: FV.increment(1)
+}, {merge:true});
+await db.collection("chats").doc(activeChat).collection("messages").add({
+from: myEmail,
+to: otherEmail,
+text: text,
+type: "text",
+seen: false,
+createdAt: FV.serverTimestamp()
+});
+}catch(e){ toast("Failed to send"); }
 }
+$("sendBtn").onclick = sendMessage;
+$("messageInput").onkeydown = e=>{ if(e.key === "Enter") sendMessage(); };
+// ===== IMAGE MESSAGE =====
+$("attachBtn").onclick = ()=> $("chatFile").click();
+$("chatFile").onchange = async e=>{
+let file = e.target.files[0];
+if(!file || !activeChat) return;
+let reader = new FileReader();
+reader.onload = async ()=>{
+let dataUrl = reader.result;
+let myEmail = me.email.toLowerCase();
+let otherEmail = activeChat.split("__").find(x=> x !== myEmail);
+try{
+await db.collection("chats").doc(activeChat).set({
+members:[myEmail, otherEmail],
+otherName: activeChatName,
+lastMsg: "📷 Photo",
+lastAt: FV.serverTimestamp(),
+["unread_"+otherEmail.replace(/[^a-z0-9]/g,"_")]: FV.increment(1)
+}, {merge:true});
+await db.collection("chats").doc(activeChat).collection("messages").add({
+from: myEmail, to: otherEmail, type:"image", url: dataUrl, text:"📷 Photo", seen:false, createdAt: FV.serverTimestamp()
+});
+toast("Photo sent");
+}catch(err){ toast("Failed to send photo"); }
+};
+reader.readAsDataURL(file);
+$("chatFile").value = "";
+};
+// ===== UNSEND =====
 async function unsendMsg(msgId){
 if(!confirm("Unsend this message?")) return;
 try{
 await db.collection("chats").doc(activeChat).collection("messages").doc(msgId).delete();
 toast("Message unsent");
-}catch(e){ toast("Unsend failed"); }
+}catch(e){ toast("Failed"); }
 }
-$("backChat").onclick = ()=>{
-$("chatPanel").classList.add("hidden");
-activeChat = null;
-if(chatUnsub) chatUnsub();
-};
-async function sendMsg(){
-let text = $("messageInput").value.trim();
-if(!text || !activeChat) return;
-$("messageInput").value = "";
-try{
-await db.collection("chats").doc(activeChat).collection("messages").add({ from: me.email.toLowerCase(), text: text, type:"text", seen:false, createdAt:FV.serverTimestamp() });
-await db.collection("chats").doc(activeChat).update({ lastMessage:text, lastMessageAt:FV.serverTimestamp() });
-let other = activeChat.split("__").find(x=>x!==me.email.toLowerCase());
-await db.collection("chats").doc(activeChat).update({ [`unreadFor.${other}`]: FV.increment(1) }).catch(()=>{});
-}catch(e){ toast("Send failed"); }
-}
-$("sendBtn").onclick = sendMsg;
-$("messageInput").addEventListener("keydown", e=>{ if(e.key === "Enter") sendMsg(); });
-$("attachBtn").onclick = ()=> $("chatFile").click();
-$("chatFile").onchange = async e=>{
-let file = e.target.files[0]; if(!file || !activeChat) return;
-let reader = new FileReader();
-reader.onload = async ()=>{
-try{
-await db.collection("chats").doc(activeChat).collection("messages").add({ from: me.email.toLowerCase(), text: reader.result, type:"image", seen:false, createdAt:FV.serverTimestamp() });
-await db.collection("chats").doc(activeChat).update({ lastMessage:"📷 Photo", lastMessageAt:FV.serverTimestamp() });
-toast("Photo sent");
-}catch(e){ toast("Photo too large - try smaller"); }
-};
-reader.readAsDataURL(file);
-e.target.value = "";
-};
-async function loadCallHistory(otherEmail){
-try{
-let snap = await db.collection("callLogs").where("participants","array-contains", me.email.toLowerCase()).orderBy("createdAt","desc").limit(20).get();
-let box = $("chatCallHistory"); let h = "";
-snap.forEach(d=>{
-let l = d.data();
-let other = (l.participants||[]).find(x=>x!==me.email.toLowerCase());
-if(other !== otherEmail) return;
-let icon = l.type === "video" ? "📹" : "📞";
-h += `<div class="callHistRow"><span>${icon}</span><div class="grow">${l.type} • ${l.status} • ${formatDuration(l.duration||0)}</div><button class="delCallBtn" onclick="deleteCallLog('${d.id}')">✕</button></div>`;
-});
-box.innerHTML = h ? `<div style="padding:8px 12px"><b class="small">Call History</b>${h}</div>` : "";
-}catch(e){}
-}
-async function deleteCallLog(id){
-await db.collection("callLogs").doc(id).delete();
-toast("Call history deleted");
-if(activeChat){ let other = activeChat.split("__").find(x=>x!==me.email.toLowerCase()); loadCallHistory(other); }
-}
-async function writeCallLog(type, status, duration){
-if(callLogWritten || !activeChat) return;
-callLogWritten = true;
-try{
-let other = activeChat.split("__").find(x=>x!==me.email.toLowerCase());
-if(!other) return;
-await db.collection("callLogs").add({ participants:[me.email.toLowerCase(), other], type:type, status:status, duration:duration||0, createdAt:FV.serverTimestamp() });
-}catch(e){}
-}
+// ===== CALL BUTTONS IN CHAT =====
+$("chatAudioBtn").onclick = ()=>{ if(activeChat) startCall(activeChat.split("__").find(e=> e !== me.email.toLowerCase()), activeChatName, "audio"); };
+$("chatVideoBtn").onclick = ()=>{ if(activeChat) startCall(activeChat.split("__").find(e=> e !== me.email.toLowerCase()), activeChatName, "video"); };
 </script>
 <script>
-function listenIncomingCalls(){
-if(incomingUnsub) incomingUnsub();
-incomingUnsub = db.collection("calls").where("to","==", me.email.toLowerCase()).where("status","==","ringing").onSnapshot(snap=>{
-snap.docChanges().forEach(ch=>{
-if(ch.type === "added"){
-let d = ch.doc.data();
-let created = d.createdAt ? d.createdAt.toDate().getTime() : Date.now();
-if(Date.now() - created > 60000){
-db.collection("calls").doc(ch.doc.id).update({ status:"missed" }).catch(()=>{});
-return;
-}
-if(currentCallId) return;
-currentCallId = ch.doc.id;
-currentCallType = d.type || "audio";
-isEndingCall = false; callLogWritten = false;
-$("incomingName").textContent = (d.fromName || d.from) + " is calling...";
-$("incomingBox").classList.remove("hidden");
-ensureMaxAudio();
-playLoudRing();
-ringTimer = setInterval(()=>{ playLoudRing(); }, 4000);
-loudNotify("Incoming Call", (d.fromName||d.from) + " is calling you", true);
-}
-});
-});
-}
-setTimeout(()=>{ if(!currentCallId) $("incomingBox").classList.add("hidden"); }, 2000);
-</script>
-<script>
-let lastMsgNotified = "";
-function listenNewMessages(){
+// ===== INCOMING MESSAGES - NOTIFICATION WHEN NOT IN CHAT =====
+let lastMsgCheck = {};
+function listenIncomingMessages(){
 if(!me) return;
-db.collectionGroup("messages").where("from","!=", me.email.toLowerCase()).orderBy("createdAt","desc").limit(1).onSnapshot(snap=>{
-snap.docChanges().forEach(ch=>{
-if(ch.type === "added"){
-let m = ch.doc.data();
-let key = ch.doc.id + (m.createdAt?.toMillis?.() || "");
-if(key === lastMsgNotified) return;
-lastMsgNotified = key;
-let chatDocId = ch.doc.ref.parent.parent.id;
+// We use chats listener already in loadChats, here we listen for new messages across chats
+db.collectionGroup("messages").where("to","==", me.email.toLowerCase()).orderBy("createdAt","desc").limit(10)
+.onSnapshot(snap=>{
+snap.docChanges().forEach(change=>{
+if(change.type === "added"){
+let m = change.doc.data();
+let msgId = change.doc.id;
+if(lastMsgCheck[msgId]) return;
+lastMsgCheck[msgId] = true;
+// Don't notify if you are currently in that chat
+let chatDocId = change.doc.ref.parent.parent.id;
 if(activeChat === chatDocId) return;
-if(m.type === "image") loudNotify("New Photo", "Someone sent you a photo", false);
-else loudNotify("New Message", String(m.text||"").slice(0,60), false);
+// Don't notify your own messages
+if(m.from === me.email.toLowerCase()) return;
+// Only notify if recent (within 10 seconds)
+if(m.createdAt && m.createdAt.toDate){
+let diff = Date.now() - m.createdAt.toDate().getTime();
+if(diff > 15000) return;
+}
+let senderName = m.from.split("@")[0];
+let body = m.type === "image" ? "📷 Sent a photo" : (m.text||"New message");
+loudNotify("💬 " + senderName, body, false);
 }
 });
-});
+}, err=>{ console.log("Incoming msg listener:", err); });
 }
-setInterval(async ()=>{
-if(!currentCallId) return;
-if($("incomingBox").classList.contains("hidden")) return;
+// Call it after login - we hook it in Part 4 flow via timeout
+setTimeout(()=>{ if(me) listenIncomingMessages(); }, 3000);
+
+// ===== CALL HISTORY =====
+async function loadCallHistory(){
+if(!me || !activeChat) return;
 try{
-let snap = await db.collection("calls").doc(currentCallId).get();
-if(!snap.exists) return;
-let d = snap.data();
-let created = d.createdAt ? d.createdAt.toDate().getTime() : Date.now();
-if(d.status === "ringing" && Date.now() - created > 45000){
-await db.collection("calls").doc(currentCallId).update({ status:"missed" });
-stopAllRing();
-clearInterval(ringTimer); ringTimer = null;
-$("incomingBox").classList.add("hidden");
-currentCallId = null;
-toast("Missed call");
+let snap = await db.collection("calls").where("chatId","==", activeChat).orderBy("createdAt","desc").limit(20).get();
+if(snap.empty){
+$("chatCallHistory").innerHTML = "";
+return;
 }
-}catch(e){}
-}, 5000);
+let html = `<div class="card" style="margin:10px"><b>📞 Call History</b>`;
+snap.forEach(doc=>{
+let c = doc.data();
+let isMine = c.from === me.email.toLowerCase();
+let who = isMine ? "You" : activeChatName;
+let typeIcon = c.type === "video" ? "📹" : "📞";
+let dur = c.duration ? formatDuration(c.duration) : "0:00";
+let status = c.status || "ended";
+html += `<div class="callHistRow">
+<span>${typeIcon}</span>
+<div class="grow"><b>${who}</b> • ${status} • ${dur}<div class="small">${formatChatDate(c.createdAt)}</div></div>
+<button class="delCallBtn" onclick="deleteCallLog('${doc.id}')">🗑️</button>
+</div>`;
+});
+html += `</div>`;
+$("chatCallHistory").innerHTML = html;
+}catch(e){ console.log(e); }
+}
+async function deleteCallLog(callId){
+if(!confirm("Delete this call log?")) return;
+try{
+await db.collection("calls").doc(callId).delete();
+toast("Call log deleted");
+loadCallHistory();
+}catch(e){ toast("Failed"); }
+}
+// ===== INCOMING CALLS LISTENER =====
+function listenIncomingCalls(){
+if(!me) return;
+if(incomingUnsub) incomingUnsub();
+incomingUnsub = db.collection("calls").where("to","==", me.email.toLowerCase()).where("status","==","ringing")
+.onSnapshot(snap=>{
+snap.forEach(doc=>{
+let c = doc.data();
+if(c.from === me.email.toLowerCase()) return;
+showIncomingCall(doc.id, c);
+});
+});
+}
+function showIncomingCall(callId, callData){
+currentCallId = callId;
+currentCallType = callData.type || "audio";
+$("incomingName").textContent = (callData.fromName || callData.from.split("@")[0]) + " is calling... " + (currentCallType === "video" ? "📹 Video" : "📞 Audio");
+$("incomingBox").classList.remove("hidden");
+playLoudRing();
+ringTimer = setInterval(()=> playLoudRing(), 2500);
+}
+function hideIncomingCall(){
+$("incomingBox").classList.add("hidden");
+stopAllRing();
+if(ringTimer) clearInterval(ringTimer);
+}
+$("rejectCallBtn").onclick = async ()=>{
+hideIncomingCall();
+if(currentCallId){
+try{ await db.collection("calls").doc(currentCallId).update({ status:"declined" }); }catch(e){}
+}
+currentCallId = null;
+};
+$("acceptCallBtn").onclick = async ()=>{
+hideIncomingCall();
+if(!currentCallId) return;
+let callId = currentCallId;
+try{
+let doc = await db.collection("calls").doc(callId).get();
+if(!doc.exists) return;
+let c = doc.data();
+await db.collection("calls").doc(callId).update({ status:"answered" });
+startCallAnswer(callId, c);
+}catch(e){ toast("Failed to answer"); }
+};
 </script>
 <script>
-$("chatAudioBtn").onclick = ()=> startCall("audio");
-$("chatVideoBtn").onclick = ()=> startCall("video");
-async function startCall(type){
-if(!activeChat || !me) return toast("Open a chat first");
-if(currentCallId) return toast("Already in a call");
-ensureMaxAudio();
-let myEmail = me.email.toLowerCase();
-let other = activeChat.split("__").find(x=>x!==myEmail);
-if(!other) return toast("No contact found");
-isEndingCall = false; callLogWritten = false;
-currentCallType = type;
-qualityIndex = 0; applyQualityLabel();
-try{
-localStream = await navigator.mediaDevices.getUserMedia(getUltraConstraints(type==="video"));
-}catch(e){
-toast("Allow camera and mic to make a call");
-return;
-}
-$("callScreen").classList.remove("hidden");
-$("callStatusText").textContent = "Calling...";
-$("localVideo").srcObject = localStream;
-if(type === "audio"){ $("localVideo").style.display = "none"; } else { $("localVideo").style.display = "block"; }
-try{
-let ref = await db.collection("calls").add({
-from: myEmail, fromName: meData.username||myEmail,
-to: other, type: type, status: "ringing",
-createdAt: FV.serverTimestamp(), callerSignal: null, calleeSignal: null
-});
-currentCallId = ref.id;
-listenCallDoc(currentCallId, true);
-pc = new RTCPeerConnection({ iceServers:[{ urls:"stun:stun.l.google.com:19302" }] });
-localStream.getTracks().forEach(t=> pc.addTrack(t, localStream));
-pc.onicecandidate = async e=>{
-if(e.candidate) await db.collection("calls").doc(currentCallId).collection("callerCandidates").add(e.candidate.toJSON()).catch(()=>{});
-};
-pc.ontrack = e=>{
-let rv = $("remoteVideo"); rv.srcObject = e.streams[0]; boostElementVolume(rv); rv.volume = 1.0; rv.play().catch(()=>{});
-};
-pc.onconnectionstatechange = ()=>{ if(pc && pc.connectionState === "connected"){ $("callStatusText").textContent = "Connected - " + ["ULTRA HD","HD","SD"][qualityIndex]; startCallTimer(); } };
-let offer = await pc.createOffer(); await pc.setLocalDescription(offer);
-await db.collection("calls").doc(currentCallId).update({ callerSignal: { type: offer.type, sdp: offer.sdp } });
-toast("Calling... Ringing loud on other phone");
-}catch(e){ toast("Call failed - please try again"); endCallLocal("ended"); }
-}
-async function listenCallDoc(callId, isCaller){
-if(callUnsub) callUnsub();
-let answered = false;
-callUnsub = db.collection("calls").doc(callId).onSnapshot(async snap=>{
-if(!snap.exists) return;
-let d = snap.data();
-if(d.status === "ended" || d.status === "rejected" || d.status === "missed"){
-if(currentCallId === callId){
-stopAllRing();
-clearInterval(ringTimer); ringTimer = null;
-if(!isEndingCall){
-isEndingCall = true;
-let dur = callStartTime ? Math.floor((Date.now() - callStartTime)/1000) : 0;
-writeCallLog(currentCallType, "ended", dur);
-endCallLocal("ended");
-}
-}
-return;
-}
-if(isCaller && !answered && d.calleeSignal){
-try{ await pc.setRemoteDescription(new RTCSessionDescription(d.calleeSignal)); answered = true; stopAllRing(); $("callStatusText").textContent = "Connected"; startCallTimer(); }catch(e){}
-}
-});
-if(isCaller){
-db.collection("calls").doc(callId).collection("calleeCandidates").onSnapshot(s=>{
-s.docChanges().forEach(async ch=>{
-if(ch.type === "added" && pc){ try{ await pc.addIceCandidate(new RTCIceCandidate(ch.doc.data())); }catch(e){} }
-});
-});
-} else {
-db.collection("calls").doc(callId).collection("callerCandidates").onSnapshot(s=>{
-s.docChanges().forEach(async ch=>{
-if(ch.type === "added" && pc){ try{ await pc.addIceCandidate(new RTCIceCandidate(ch.doc.data())); }catch(e){} }
-});
-});
-}
-}
+// ===== WEBRTC CONFIG =====
+const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] };
 function startCallTimer(){
-if(callTimerInt) return;
 callStartTime = Date.now();
-clearInterval(callTimerInt);
 callTimerInt = setInterval(()=>{
 let s = Math.floor((Date.now() - callStartTime)/1000);
 $("callTimer").textContent = formatDuration(s);
 }, 1000);
 }
-function endCallLocal(status){
-stopAllRing();
-clearInterval(ringTimer); ringTimer = null;
-clearInterval(callTimerInt); callTimerInt = null;
-$("callScreen").classList.add("hidden");
-$("incomingBox").classList.add("hidden");
-$("callTimer").textContent = "00:00";
-if(localStream) localStream.getTracks().forEach(t=>t.stop());
-if(pc){ try{ pc.close(); }catch(e){} }
-pc = null; localStream = null;
-currentCallId = null;
+function stopCallTimer(){ if(callTimerInt) clearInterval(callTimerInt); $("callTimer").textContent = "00:00"; }
+// ===== START CALL (CALLER) =====
+async function startCall(toEmail, toName, type){
+if(!toEmail) return;
+currentCallType = type;
 isEndingCall = false;
-}
-async function endCall(){
-if(isEndingCall) return;
-isEndingCall = true;
-let dur = callStartTime ? Math.floor((Date.now() - callStartTime)/1000) : 0;
-let oldId = currentCallId;
-if(oldId){
-try{ await db.collection("calls").doc(oldId).update({ status:"ended" }); }catch(e){}
-}
-writeCallLog(currentCallType, "ended", dur);
-if(callUnsub){ callUnsub(); callUnsub = null; }
-endCallLocal("ended");
-toast("Call ended");
-}
-$("endCallBtn").onclick = endCall;
-$("acceptCallBtn").onclick = async ()=>{
-stopAllRing();
-clearInterval(ringTimer); ringTimer = null;
-$("incomingBox").classList.add("hidden");
-if(!currentCallId) return;
-let callId = currentCallId;
-let callType = currentCallType;
-isEndingCall = false; callLogWritten = false;
-qualityIndex = 0; applyQualityLabel();
-try{
-let snap = await db.collection("calls").doc(callId).get();
-if(!snap.exists || snap.data().status !== "ringing"){
-toast("Call already ended"); currentCallId = null; return;
-}
-let d = snap.data();
-let from = d.from;
-let fromName = d.fromName || from;
-activeChat = chatId(me.email.toLowerCase(), from);
-activeChatName = fromName;
-$("chatTitle").textContent = fromName;
-$("chatPanel").classList.remove("hidden");
-localStream = await navigator.mediaDevices.getUserMedia(getUltraConstraints(callType==="video"));
+callLogWritten = false;
+$("callStatusText").textContent = "Calling " + toName + "... " + (type === "video" ? "📹" : "📞");
 $("callScreen").classList.remove("hidden");
-$("callStatusText").textContent = "Connecting...";
+$("callTimer").textContent = "00:00";
+try{
+localStream = await navigator.mediaDevices.getUserMedia(getUltraConstraints(type === "video"));
 $("localVideo").srcObject = localStream;
-if(callType === "audio") $("localVideo").style.display = "none"; else $("localVideo").style.display = "block";
-pc = new RTCPeerConnection({ iceServers:[{ urls:"stun:stun.l.google.com:19302" }] });
+if(type === "video") $("localVideo").style.display = "block"; else $("localVideo").style.display = "none";
+pc = new RTCPeerConnection(rtcConfig);
 localStream.getTracks().forEach(t=> pc.addTrack(t, localStream));
-pc.onicecandidate = async e=>{ if(e.candidate) await db.collection("calls").doc(callId).collection("calleeCandidates").add(e.candidate.toJSON()).catch(()=>{}); };
-pc.ontrack = e=>{ let rv = $("remoteVideo"); rv.srcObject = e.streams[0]; boostElementVolume(rv); rv.volume = 1.0; rv.play().catch(()=>{}); };
-pc.onconnectionstatechange = ()=>{ if(pc && pc.connectionState === "connected"){ $("callStatusText").textContent = "Connected - " + ["ULTRA HD","HD","SD"][qualityIndex]; startCallTimer(); } };
-await pc.setRemoteDescription(new RTCSessionDescription(d.callerSignal));
-let answer = await pc.createAnswer(); await pc.setLocalDescription(answer);
-await db.collection("calls").doc(callId).update({ calleeSignal:{ type: answer.type, sdp: answer.sdp }, status:"answered" });
-listenCallDoc(callId, false);
-}catch(e){ toast("Could not answer call"); endCallLocal("ended"); }
-};
-$("rejectCallBtn").onclick = async ()=>{
-let id = currentCallId;
-stopAllRing();
-clearInterval(ringTimer); ringTimer = null;
-$("incomingBox").classList.add("hidden");
-if(id){
-try{ await db.collection("calls").doc(id).update({ status:"rejected" }); }catch(e){}
+pc.ontrack = e=>{ $("remoteVideo").srcObject = e.streams[0]; };
+pc.onicecandidate = async e=>{
+if(e.candidate && currentCallId){
+await db.collection("calls").doc(currentCallId).collection("callerCandidates").add(e.candidate.toJSON());
 }
-currentCallId = null;
-toast("Call declined");
 };
+// CREATE CALL DOC
+let callRef = await db.collection("calls").add({
+chatId: chatId(me.email.toLowerCase(), toEmail.toLowerCase()),
+from: me.email.toLowerCase(),
+fromName: meData.username || me.email.split("@")[0],
+to: toEmail.toLowerCase(),
+toName: toName,
+type: type,
+status: "ringing",
+createdAt: FV.serverTimestamp()
+});
+currentCallId = callRef.id;
+// LISTEN FOR ANSWER
+callUnsub = db.collection("calls").doc(currentCallId).onSnapshot(async snap=>{
+if(!snap.exists) return;
+let data = snap.data();
+if(data.answer && !pc.currentRemoteDescription){
+try{ await pc.setRemoteDescription(new RTCSessionDescription(data.answer)); $("callStatusText").textContent = "Connected - " + toName; startCallTimer(); }catch(e){}
+}
+if(data.status === "declined"){
+toast("Call declined");
+endCall(false);
+}
+if(data.status === "ended"){
+endCall(false);
+}
+});
+// LISTEN FOR CALLEE CANDIDATES
+db.collection("calls").doc(currentCallId).collection("calleeCandidates").onSnapshot(snap=>{
+snap.docChanges().forEach(async ch=>{
+if(ch.type === "added"){
+try{ await pc.addIceCandidate(new RTCIceCandidate(ch.doc.data())); }catch(e){}
+}
+});
+});
+let offer = await pc.createOffer();
+await pc.setLocalDescription(offer);
+await db.collection("calls").doc(currentCallId).update({ offer: { type: offer.type, sdp: offer.sdp } });
+playLoudRing();
+// AUTO END IF NO ANSWER IN 30s
+setTimeout(async ()=>{
+if(currentCallId){
+let d = await db.collection("calls").doc(currentCallId).get();
+if(d.exists && d.data().status === "ringing"){
+toast("No answer");
+endCall(true);
+}
+}
+}, 30000);
+}catch(e){
+console.log(e);
+toast("Cannot access mic / camera. Allow permission.");
+$("callScreen").classList.add("hidden");
+}
+}
+// ===== ANSWER CALL (RECEIVER) =====
+async function startCallAnswer(callId, callData){
+currentCallId = callId;
+currentCallType = callData.type || "audio";
+isEndingCall = false;
+callLogWritten = false;
+$("callStatusText").textContent = "Connected - " + (callData.fromName || "Caller");
+$("callScreen").classList.remove("hidden");
+$("callTimer").textContent = "00:00";
+try{
+localStream = await navigator.mediaDevices.getUserMedia(getUltraConstraints(currentCallType === "video"));
+$("localVideo").srcObject = localStream;
+if(currentCallType === "video") $("localVideo").style.display = "block"; else $("localVideo").style.display = "none";
+pc = new RTCPeerConnection(rtcConfig);
+localStream.getTracks().forEach(t=> pc.addTrack(t, localStream));
+pc.ontrack = e=>{ $("remoteVideo").srcObject = e.streams[0]; };
+pc.onicecandidate = async e=>{
+if(e.candidate && currentCallId){
+await db.collection("calls").doc(currentCallId).collection("calleeCandidates").add(e.candidate.toJSON());
+}
+};
+await pc.setRemoteDescription(new RTCSessionDescription(callData.offer));
+db.collection("calls").doc(currentCallId).collection("callerCandidates").onSnapshot(snap=>{
+snap.docChanges().forEach(async ch=>{
+if(ch.type === "added"){
+try{ await pc.addIceCandidate(new RTCIceCandidate(ch.doc.data())); }catch(e){}
+}
+});
+});
+let answer = await pc.createAnswer();
+await pc.setLocalDescription(answer);
+await db.collection("calls").doc(currentCallId).update({ answer: { type: answer.type, sdp: answer.sdp }, status: "answered" });
+startCallTimer();
+callUnsub = db.collection("calls").doc(currentCallId).onSnapshot(snap=>{
+if(!snap.exists) return;
+let d = snap.data();
+if(d.status === "ended") endCall(false);
+});
+}catch(e){
+console.log(e);
+toast("Cannot access mic / camera");
+$("callScreen").classList.add("hidden");
+}
+}
+// ===== CALL CONTROLS =====
 $("muteBtn").onclick = ()=>{
 if(!localStream) return;
 isMuted = !isMuted;
 localStream.getAudioTracks().forEach(t=> t.enabled = !isMuted);
 $("muteBtn").classList.toggle("on", isMuted);
+$("muteBtn").textContent = isMuted ? "🔇" : "🎤";
 toast(isMuted ? "Muted" : "Unmuted");
 };
 $("camBtn").onclick = ()=>{
@@ -880,42 +994,63 @@ localStream.getVideoTracks().forEach(t=> t.enabled = !isCamOff);
 $("camBtn").classList.toggle("on", isCamOff);
 toast(isCamOff ? "Camera off" : "Camera on");
 };
-$("flipBtn").onclick = async ()=>{
-if(!localStream) return;
-try{
-let oldTracks = localStream.getVideoTracks();
-let newStream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode: $("localVideo").classList.contains("backCam") ? "user" : "environment" }, audio:false });
-let newTrack = newStream.getVideoTracks()[0];
-let sender = pc.getSenders().find(s=> s.track && s.track.kind === "video");
-if(sender) await sender.replaceTrack(newTrack);
-oldTracks.forEach(t=>t.stop());
-localStream.removeTrack(oldTracks[0]); localStream.addTrack(newTrack);
-$("localVideo").srcObject = localStream;
-$("localVideo").classList.toggle("backCam");
-toast("Camera switched");
-}catch(e){ toast("Could not switch camera"); }
+$("flipBtn").onclick = ()=>{
+qualityIndex = (qualityIndex + 1) % 3;
+applyQualityLabel();
+toast("Quality: " + ["ULTRA HD","HD","SD"][qualityIndex]);
 };
 $("speakerBtn").onclick = ()=>{
 isSpeakerOn = !isSpeakerOn;
-$("speakerBtn").classList.toggle("on", isSpeakerOn);
-let rv = $("remoteVideo");
-if(rv){ rv.volume = 1.0; boostElementVolume(rv); }
+$("speakerBtn").classList.toggle("on", !isSpeakerOn);
+if($("remoteVideo")) $("remoteVideo").muted = !isSpeakerOn;
 toast(isSpeakerOn ? "Speaker on" : "Speaker off");
 };
+// ===== END CALL =====
+async function endCall(writeLog = true){
+if(isEndingCall) return;
+isEndingCall = true;
+stopCallTimer();
+stopAllRing();
+let duration = 0;
+if(callStartTime) duration = Math.floor((Date.now() - callStartTime)/1000);
+try{
+if(pc){ pc.close(); pc = null; }
+if(localStream){ localStream.getTracks().forEach(t=> t.stop()); localStream = null; }
+$("remoteVideo").srcObject = null;
+$("localVideo").srcObject = null;
+if(currentCallId && writeLog && !callLogWritten){
+callLogWritten = true;
+await db.collection("calls").doc(currentCallId).update({ status:"ended", duration: duration, endedAt: FV.serverTimestamp() }).catch(()=>{});
+}
+if(callUnsub){ callUnsub(); callUnsub = null; }
+}catch(e){}
+$("callScreen").classList.add("hidden");
+hideIncomingCall();
+currentCallId = null;
+isEndingCall = false;
+if(activeChat) loadCallHistory();
+if(duration > 0) toast("Call ended - " + formatDuration(duration));
+}
+$("endCallBtn").onclick = ()=> endCall(true);
 </script>
 <script>
+// ===== FINAL CHECK - MAKE SURE EVERYTHING LOADS =====
 window.addEventListener("load", ()=>{
 setTimeout(()=>{
-if(!me) return;
-let box = document.getElementById("incomingBox");
-if(box && !currentCallId) box.classList.add("hidden");
-stopAllRing();
-}, 1000);
+$("appLoader").style.display = "none";
+}, 1200);
 });
-setTimeout(()=>{
-let l = document.getElementById("appLoader");
-if(l) l.style.display = "none";
-}, 5000);
+// If user clicks outside call screen timer, keep timer visible
+// Prevent zoom on double tap on mobile
+document.addEventListener("touchstart", function(e){
+if(e.touches.length > 1) e.preventDefault();
+}, { passive:false });
+let lastTouchEnd = 0;
+document.addEventListener("touchend", function(e){
+let now = Date.now();
+if(now - lastTouchEnd <= 300) e.preventDefault();
+lastTouchEnd = now;
+}, false);
 </script>
 </body>
 </html>
