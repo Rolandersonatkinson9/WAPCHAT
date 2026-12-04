@@ -114,17 +114,16 @@ body.lightTheme input,body.lightTheme textarea{background:#eee;color:#111}
 <input id="editName" placeholder="Username" style="margin-top:12px">
 <textarea id="editBio" placeholder="Bio" style="margin-top:10px"></textarea>
 <button id="saveProfileBtn" class="btn">Save Profile</button>
-<button id="logoutBtn" class="btn secondary" style="background:#ff1744">Logout</button>
 </div>
 </div>
 <div id="tabSettingsContent" class="tab hidden">
-<div class="card"><h4>Settings</h4>
-<p class="small" style="margin-top:8px">Email</p><b id="settingsEmail"></b>
-<p class="small" style="margin-top:12px">Theme</p>
-<button id="themeToggle" class="btn secondary" style="margin-top:6px">Toggle Light / Dark</button>
-<p class="small" style="margin-top:12px">Notifications</p>
-<button id="notifToggle" class="btn secondary" style="margin-top:6px">Enable Notifications</button>
-<button id="testSoundBtn" class="btn secondary" style="margin-top:10px">Test Ring Sound</button>
+<div class="card"><h4>⚙️ Settings</h4>
+<p class="small" style="margin-top:8px">📧 Email</p><b id="settingsEmail"></b>
+<p class="small" style="margin-top:12px">🎨 Theme</p>
+<button id="themeToggle" class="btn secondary" style="margin-top:6px">🌗 Switch Theme</button>
+<p class="small" style="margin-top:12px">🔔 Notification</p>
+<button id="notifToggle" class="btn secondary" style="margin-top:6px">🔔 Notification</button>
+<button id="logoutBtn" class="btn secondary" style="margin-top:16px;background:#ff1744">🚪 Logout</button>
 </div>
 </div>
 </div>
@@ -299,9 +298,6 @@ b.onclick = ()=> b.classList.remove("show");
 async function loudNotify(title, body, isCall){
 showNotifBanner(title, body);
 if(isCall) playLoudRing();
-else {
-try{ let a = new Audio(); a.volume = 1.0; }catch(e){}
-}
 try{
 if("Notification" in window && Notification.permission === "granted"){
 new Notification(title, { body: body });
@@ -354,15 +350,15 @@ toast(next === "light" ? "Light theme on" : "Dark theme on");
 $("notifToggle").onclick = async ()=>{
 try{
 let p = await Notification.requestPermission();
-if(p === "granted") toast("Notifications enabled");
-else toast("Notifications blocked - allow in browser settings");
-}catch(e){ toast("Notifications not supported"); }
-};
-$("testSoundBtn").onclick = ()=>{
+if(p === "granted"){
+toast("Notifications enabled");
 ensureMaxAudio();
 playLoudRing();
-toast("Playing loud ring - tap again to stop");
 setTimeout(()=> stopAllRing(), 3000);
+} else {
+toast("Notifications blocked - allow in browser settings");
+}
+}catch(e){ toast("Notifications not supported"); }
 };
 $("saveProfileBtn").onclick = async ()=>{
 if(!me) return;
@@ -390,405 +386,385 @@ await auth.signOut();
 };
 </script>
 <script>
-let isLogin = true;
-$("authToggle").onclick = (e)=>{
+let authMode = "login";
+$("authToggle").onclick = e=>{
 e.preventDefault();
-isLogin = !isLogin;
-$("authTitle").textContent = isLogin ? "Welcome to WAPCHAT" : "Create Account";
-$("authBtn").textContent = isLogin ? "Login" : "Create Account";
-$("authToggle").textContent = isLogin ? "Create account" : "Back to Login";
+authMode = authMode === "login" ? "signup" : "login";
+$("authTitle").textContent = authMode === "login" ? "Welcome to WAPCHAT" : "Create Account";
+$("authBtn").textContent = authMode === "login" ? "Login" : "Create Account";
+$("authToggle").textContent = authMode === "login" ? "Create account" : "Login instead";
 };
 $("authBtn").onclick = async ()=>{
 let email = $("authEmail").value.trim().toLowerCase();
 let pass = $("authPass").value;
-if(!email || !pass){ toast("Please enter email and password."); return; }
-if(pass.length < 6){ toast("Password must be at least 6 characters."); return; }
+if(!email || !email.includes("@")) return toast("Enter a valid email");
+if(!pass || pass.length < 6) return toast("Password must be at least 6 characters");
 $("authBtn").disabled = true;
-$("authBtn").textContent = "Please wait...";
 try{
-if(isLogin){
+if(authMode === "login"){
 await auth.signInWithEmailAndPassword(email, pass);
-toast("Welcome back!");
 } else {
-await auth.createUserWithEmailAndPassword(email, pass);
-toast("Account created! Welcome to WAPCHAT");
+let cred = await auth.createUserWithEmailAndPassword(email, pass);
+let uname = email.split("@")[0];
+await db.collection("users").doc(email).set({ email: email, username: uname, bio:"", online:true, createdAt:FV.serverTimestamp(), lastSeen:FV.serverTimestamp() });
 }
+toast("Welcome to WAPCHAT");
 }catch(e){
-toast("Login failed. Please check email and password.");
-}
+let msg = e.message || "";
+if(msg.includes("user-not-found")) msg = "No account found for this email";
+if(msg.includes("wrong-password")) msg = "Wrong password";
+if(msg.includes("email-already-in-use")) msg = "Email already in use";
+toast(msg);
 $("authBtn").disabled = false;
-$("authBtn").textContent = isLogin ? "Login" : "Create Account";
+}
 };
-</script>
-<script>
 auth.onAuthStateChanged(async user=>{
-let loader = $("appLoader");
-if(!user){
-if(loader) loader.style.display = "none";
-$("authBox").classList.remove("hidden");
-$("topNav").classList.add("hidden");
-$("mainBox").classList.add("hidden");
-$("container") && $("container").classList.remove("hidden");
-return;
-}
+if(user){
 me = user;
-let myEmail = me.email.toLowerCase();
-try{
-let snap = await db.collection("users").doc(myEmail).get();
-if(snap.exists) meData = snap.data();
-else {
-meData = { username: myEmail.split("@")[0], email: myEmail, bio: "Hey! I am using WAPCHAT.", online: true };
-await db.collection("users").doc(myEmail).set({ ...meData, createdAt: FV.serverTimestamp() });
-}
-}catch(e){}
+$("appLoader").style.display = "none";
 $("authBox").classList.add("hidden");
 $("topNav").classList.remove("hidden");
 $("mainBox").classList.remove("hidden");
-if(loader) loader.style.display = "none";
+let emailLower = user.email.toLowerCase();
+let snap = await db.collection("users").doc(emailLower).get();
+if(snap.exists) meData = snap.data();
+else { meData = { email: emailLower, username: emailLower.split("@")[0], bio:"" }; }
+$("settingsEmail").textContent = emailLower;
 $("profileLetter").textContent = letterAvatar(meData.username);
-$("profileName").textContent = meData.username || myEmail;
+$("profileName").textContent = meData.username || emailLower;
 $("profileBioText").textContent = meData.bio || "";
 $("editName").value = meData.username || "";
 $("editBio").value = meData.bio || "";
-$("settingsEmail").textContent = myEmail;
-try{ await db.collection("users").doc(myEmail).update({ online:true, lastSeen:FV.serverTimestamp() }); }catch(e){}
-setInterval(()=>{ if(me) db.collection("users").doc(myEmail).update({ lastSeen:FV.serverTimestamp() }).catch(()=>{}); }, 30000);
-document.addEventListener("visibilitychange", ()=>{
-if(document.visibilityState === "visible" && me) db.collection("users").doc(myEmail).update({ online:true, lastSeen:FV.serverTimestamp() }).catch(()=>{});
-if(document.visibilityState === "hidden" && me) db.collection("users").doc(myEmail).update({ online:false, lastSeen:FV.serverTimestamp() }).catch(()=>{});
-});
+await db.collection("users").doc(emailLower).set({ online:true, lastSeen:FV.serverTimestamp(), email: emailLower }, { merge:true });
 showCachedChatsFast();
-listenIncomingCalls();
-loadChats();
-loadFriendsAndRequests();
+loadChatList(); listenFriends(); listenRequests(); listenIncomingCalls(); listenGlobalUnread();
+switchTab("Chats");
+} else {
+me = null;
+$("appLoader").style.display = "none";
+$("authBox").classList.remove("hidden");
+$("topNav").classList.add("hidden");
+$("mainBox").classList.add("hidden");
+$("authBtn").disabled = false;
+if(chatUnsub) chatUnsub();
+if(incomingUnsub) incomingUnsub();
+}
+});
+window.addEventListener("beforeunload", ()=>{
+if(me && navigator.sendBeacon){ }
+});
+setInterval(async ()=>{
+if(me) await db.collection("users").doc(me.email.toLowerCase()).update({ lastSeen:FV.serverTimestamp(), online:true }).catch(()=>{});
+}, 30000);
+document.addEventListener("visibilitychange", async ()=>{
+if(me && document.hidden) await db.collection("users").doc(me.email.toLowerCase()).update({ online:false, lastSeen:FV.serverTimestamp() }).catch(()=>{});
+if(me && !document.hidden) await db.collection("users").doc(me.email.toLowerCase()).update({ online:true, lastSeen:FV.serverTimestamp() }).catch(()=>{});
 });
 </script>
 <script>
-$("searchOpen").onclick = ()=> $("searchModal").classList.remove("hidden");
+function loadChatList(){
+if(!me) return;
+db.collection("chats").where("participants","array-contains", me.email.toLowerCase()).orderBy("lastMessageAt","desc").onSnapshot(async snap=>{
+let list = $("chatList");
+let html = "";
+let cached = "";
+if(snap.empty){ list.innerHTML = "<div class='small'>No chats yet. Search users with 🔍 and add friends.</div>"; return; }
+for(let doc of snap.docs){
+let c = doc.data();
+let other = (c.participants||[]).find(x=>x!==me.email.toLowerCase()) || "";
+let name = c.names?.[other] || other;
+let last = c.lastMessage || "";
+let unread = 0;
+if(c.unreadFor && c.unreadFor[me.email.toLowerCase()]) unread = c.unreadFor[me.email.toLowerCase()];
+html += `<div class="chatitem" onclick="openChat('${esc(other)}','${esc(name)}')">
+<div class="row"><div class="avatar">${esc(letterAvatar(name))}</div><div class="grow"><b>${esc(name)}</b><div class="small">${esc(last.slice(0,50))}</div></div>${unread>0?`<span class="badge show">${unread}</span>`:""}</div></div>`;
+}
+list.innerHTML = html;
+try{ localStorage.setItem("wapchat_cached_chats", html); }catch(e){}
+});
+}
+function listenGlobalUnread(){
+db.collection("chats").where("participants","array-contains", me.email.toLowerCase()).onSnapshot(snap=>{
+let total = 0;
+snap.forEach(d=>{
+let c = d.data();
+if(c.unreadFor && c.unreadFor[me.email.toLowerCase()]) total += c.unreadFor[me.email.toLowerCase()];
+});
+setBadge(total);
+});
+}
+$("searchOpen").onclick = ()=>{ $("searchModal").classList.remove("hidden"); $("searchResults").innerHTML = ""; };
 $("closeSearch").onclick = ()=> $("searchModal").classList.add("hidden");
-$("searchBtn").onclick = async ()=>{
+async function doSearch(){
 let q = $("searchInput").value.trim().toLowerCase();
 if(!q) return toast("Type a username to search");
-$("searchResults").innerHTML = "<p class='small'>Searching...</p>";
+let res = $("searchResults"); res.innerHTML = "Searching...";
 try{
-let snap = await db.collection("users").where("username", ">=", q).where("username", "<=", q + "\uf8ff").get();
-let html = "";
-if(snap.empty) html = "<p class='small'>No users found.</p>";
+let snap = await db.collection("users").where("username",">=",q).where("username","<=",q+"\uf8ff").get();
+if(snap.empty){ res.innerHTML = "<div class='small'>No users found</div>"; return; }
+let h = "";
 snap.forEach(d=>{
 let u = d.data();
 if(u.email === me.email.toLowerCase()) return;
-html += `<div class="person"><div class="row"><div class="avatar">${letterAvatar(u.username)}</div><div class="grow"><b>${esc(u.username)}</b><div class="small">${esc(u.bio||"")}</div></div><button class="smallAdd" onclick="sendFriendReq('${u.email}','${esc(u.username)}')">+ Add</button><button class="smallAdd secondary" onclick="viewStalk('${u.email}','${esc(u.username)}')">View</button></div></div>`;
+h += `<div class="person"><div class="row"><div class="avatar">${esc(letterAvatar(u.username))}</div><div class="grow"><b>${esc(u.username)}</b><div class="small">${esc(u.bio||"")}</div></div><button class="smallAdd" onclick="sendFriendReq('${esc(u.email)}')">Add</button><button class="smallAdd secondary" onclick="viewStalk('${esc(u.email)}','${esc(u.username)}')">View</button></div></div>`;
 });
-$("searchResults").innerHTML = html;
-}catch(e){ $("searchResults").innerHTML = "<p class='small'>Search failed. Try again.</p>"; }
-};
-async function sendFriendReq(email, name){
-try{
-let myEmail = me.email.toLowerCase();
-let reqId = chatId(myEmail, email);
-let ex = await db.collection("friendRequests").doc(reqId).get();
-if(ex.exists) return toast("Already sent or already friends");
-await db.collection("friendRequests").doc(reqId).set({
-from: myEmail, fromName: meData.username||myEmail,
-to: email, toName: name, status: "pending", createdAt: FV.serverTimestamp()
-});
-toast("Friend request sent to " + name);
-}catch(e){ toast("Failed: " + e.message); }
+res.innerHTML = h || "<div class='small'>No users found</div>";
+}catch(e){ res.innerHTML = "Search failed"; }
 }
-async function loadFriendsAndRequests(){
-if(!me) return;
-let myEmail = me.email.toLowerCase();
+$("searchBtn").onclick = doSearch;
+$("searchInput").addEventListener("keydown", e=>{ if(e.key === "Enter") doSearch(); });
+async function sendFriendReq(toEmail){
 try{
-db.collection("friendRequests").where("to","==",myEmail).where("status","==","pending").onSnapshot(s=>{
-let html = "";
-if(s.empty) html = "<p class='small'>No pending requests.</p>";
-s.forEach(d=>{
-let r = d.data();
-html += `<div class="row" style="margin-bottom:8px"><div class="avatar">${letterAvatar(r.fromName)}</div><div class="grow"><b>${esc(r.fromName)}</b><div class="small">${esc(r.from)}</div></div><button class="smallAdd" onclick="respondReq('${d.id}','accepted')">Accept</button><button class="smallAdd secondary" onclick="respondReq('${d.id}','declined')">Decline</button></div>`;
-});
-$("requestsList").innerHTML = html;
-});
-db.collection("friendRequests").where("status","==","accepted").onSnapshot(s=>{
-let html = "";
-let seen = new Set();
-s.forEach(d=>{
-let r = d.data();
-let other = r.from === myEmail ? r.to : r.to === myEmail ? r.from : null;
-let otherName = r.from === myEmail ? r.toName : r.fromName;
-if(!other || seen.has(other)) return;
-seen.add(other);
-html += `<div class="person" onclick="openChat('${other}','${esc(otherName)}')"><div class="row"><div class="avatar">${letterAvatar(otherName)}</div><div class="grow"><b>${esc(otherName)}</b><div class="small">${esc(other)}</div></div><button class="smallAdd secondary" onclick="event.stopPropagation();viewStalk('${other}','${esc(otherName)}')">View</button></div></div>`;
-});
-if(!html) html = "<p class='small'>No friends yet. Search and add friends.</p>";
-$("friendsList").innerHTML = html;
-});
-}catch(e){}
+await db.collection("friendRequests").add({ from: me.email.toLowerCase(), fromName: meData.username||me.email, to: toEmail, status:"pending", createdAt:FV.serverTimestamp() });
+toast("Friend request sent");
+}catch(e){ toast("Request failed"); }
 }
-async function respondReq(id, status){
+function listenRequests(){
+db.collection("friendRequests").where("to","==", me.email.toLowerCase()).where("status","==","pending").onSnapshot(snap=>{
+let el = $("requestsList"); if(snap.empty){ el.innerHTML = "<div class='small'>No requests</div>"; return; }
+let h = "";
+snap.forEach(d=>{
+let r = d.data();
+h += `<div class="person"><div class="row"><div class="avatar">${esc(letterAvatar(r.fromName))}</div><div class="grow"><b>${esc(r.fromName)}</b><div class="small">${esc(r.from)}</div></div><button class="smallAdd" onclick="acceptReq('${d.id}','${esc(r.from)}','${esc(r.fromName)}')">Accept</button><button class="smallAdd secondary" onclick="declineReq('${d.id}')">Decline</button></div></div>`;
+});
+el.innerHTML = h;
+});
+}
+async function acceptReq(id, fromEmail, fromName){
 try{
-await db.collection("friendRequests").doc(id).update({ status: status });
-toast(status === "accepted" ? "Friend added" : "Request declined");
-}catch(e){ toast("Failed"); }
+await db.collection("friendRequests").doc(id).update({ status:"accepted" });
+await db.collection("users").doc(me.email.toLowerCase()).collection("friends").doc(fromEmail).set({ email:fromEmail, username:fromName, addedAt:FV.serverTimestamp() });
+await db.collection("users").doc(fromEmail).collection("friends").doc(me.email.toLowerCase()).set({ email:me.email.toLowerCase(), username:meData.username||me.email, addedAt:FV.serverTimestamp() });
+toast("Friend added");
+}catch(e){ toast("Failed to accept"); }
+}
+async function declineReq(id){ await db.collection("friendRequests").doc(id).update({ status:"declined" }); toast("Request declined"); }
+function listenFriends(){
+db.collection("users").doc(me.email.toLowerCase()).collection("friends").onSnapshot(async snap=>{
+let el = $("friendsList");
+if(snap.empty){ el.innerHTML = "<div class='small'>No friends yet</div>"; return; }
+let h = "";
+for(let d of snap.docs){
+let f = d.data();
+let usnap = await db.collection("users").doc(f.email).get();
+let ud = usnap.exists ? usnap.data() : f;
+let online = ud.online ? `<span class="onlineDot"></span>` : `<span class="offlineDot"></span>`;
+h += `<div class="person"><div class="row"><div class="avatar">${esc(letterAvatar(ud.username||f.username))}</div><div class="grow"><b>${esc(ud.username||f.username)}</b><div class="small">${esc(ud.bio||"")}</div></div>${online}<button class="smallAdd" onclick="openChat('${esc(f.email)}','${esc(ud.username||f.username)}')">Chat</button><button class="smallAdd secondary" onclick="viewStalk('${esc(f.email)}','${esc(ud.username||f.username)}')">View</button></div></div>`;
+}
+el.innerHTML = h;
+});
 }
 async function viewStalk(email, name){
 stalkEmail = email; stalkName = name;
 try{
-let s = await db.collection("users").doc(email).get();
-let u = s.exists ? s.data() : { username:name, bio:"" };
+let snap = await db.collection("users").doc(email).get();
+let u = snap.exists ? snap.data() : { username:name, bio:"" };
 $("stalkLetter").textContent = letterAvatar(u.username);
-$("stalkName").textContent = u.username;
-$("stalkBio").textContent = u.bio || "";
-$("stalkPosts").textContent = u.email || email;
-}catch(e){
-$("stalkLetter").textContent = letterAvatar(name);
-$("stalkName").textContent = name;
-}
+$("stalkName").textContent = u.username || name;
+$("stalkBio").textContent = u.bio || "No bio";
+let postsSnap = await db.collection("posts").where("email","==",email).get();
+$("stalkPosts").textContent = "Posts: " + postsSnap.size;
+}catch(e){ $("stalkName").textContent = name; }
 $("stalkModal").classList.remove("hidden");
 }
 $("stalkClose").onclick = ()=> $("stalkModal").classList.add("hidden");
 $("stalkMessageBtn").onclick = ()=>{ $("stalkModal").classList.add("hidden"); openChat(stalkEmail, stalkName); };
 $("stalkUnfriendBtn").onclick = async ()=>{
+if(!confirm("Unfriend " + stalkName + "?")) return;
 try{
-let id = chatId(me.email.toLowerCase(), stalkEmail);
-await db.collection("friendRequests").doc(id).update({ status:"declined" });
+await db.collection("users").doc(me.email.toLowerCase()).collection("friends").doc(stalkEmail).delete();
+await db.collection("users").doc(stalkEmail).collection("friends").doc(me.email.toLowerCase()).delete();
 toast("Unfriended");
 $("stalkModal").classList.add("hidden");
 }catch(e){ toast("Failed"); }
 };
 </script>
 <script>
-async function loadChats(){
-if(!me) return;
-let myEmail = me.email.toLowerCase();
-try{
-db.collection("chats").where("members","array-contains",myEmail).orderBy("lastMessageAt","desc").onSnapshot(s=>{
-let html = "";
-let unreadTotal = 0;
-if(s.empty) html = "<div class='card'><p>No chats yet.</p><p class='small'>Search users, add friends, then start chatting.</p></div>";
-s.forEach(d=>{
-let c = d.data();
-let other = c.members.find(x=>x!==myEmail);
-let otherName = c.names && c.names[other] ? c.names[other] : other;
-let unread = c.unread && c.unread[myEmail] ? c.unread[myEmail] : 0;
-unreadTotal += unread;
-let last = c.lastMessage || "";
-if(last.length > 40) last = last.slice(0,40)+"...";
-html += `<div class="chatitem" onclick="openChat('${other}','${esc(otherName)}')"><div class="row"><div class="avatar">${letterAvatar(otherName)}</div><div class="grow"><b>${esc(otherName)}</b><div class="small">${esc(last)}</div></div>${unread>0?`<span class="badge show">${unread}</span>`:""}<div class="small">${formatChatDate(c.lastMessageAt)}</div></div></div>`;
-});
-$("chatList").innerHTML = html;
-try{ localStorage.setItem("wapchat_cached_chats", html); }catch(e){}
-setBadge(unreadTotal);
-});
-}catch(e){ showCachedChatsFast(); }
-}
 async function openChat(otherEmail, otherName){
 if(!me) return;
 activeChat = chatId(me.email.toLowerCase(), otherEmail);
-activeChatName = otherName || otherEmail;
-$("chatTitle").textContent = otherName || otherEmail;
-$("chatAvatar").textContent = letterAvatar(otherName || otherEmail);
+activeChatName = otherName;
+$("chatTitle").textContent = otherName;
+$("chatAvatar").textContent = letterAvatar(otherName);
 $("chatPanel").classList.remove("hidden");
-$("chatCallHistory").innerHTML = "";
-loadChatCallHistory(otherEmail);
+$("chatStatus").textContent = "Tap to chat";
 try{
-let myEmail = me.email.toLowerCase();
-let ref = db.collection("chats").doc(activeChat);
-let snap = await ref.get();
-if(!snap.exists){
-await ref.set({ members:[myEmail, otherEmail], names:{ [myEmail]: meData.username||myEmail, [otherEmail]: otherName||otherEmail }, lastMessage:"", lastMessageAt:FV.serverTimestamp(), unread:{ [myEmail]:0, [otherEmail]:0 }, createdAt:FV.serverTimestamp() });
-} else {
-let u = {}; u["unread."+myEmail] = 0;
-await ref.update(u);
-}
+let usnap = await db.collection("users").doc(otherEmail).get();
+if(usnap.exists && usnap.data().online) $("chatStatus").textContent = "Online";
 }catch(e){}
+await db.collection("chats").doc(activeChat).set({ participants:[me.email.toLowerCase(), otherEmail], names:{ [me.email.toLowerCase()]: meData.username||me.email, [otherEmail]: otherName }, lastMessageAt:FV.serverTimestamp(), unreadFor:{ [me.email.toLowerCase()]:0 } }, { merge:true });
 if(chatUnsub) chatUnsub();
-chatUnsub = db.collection("chats").doc(activeChat).collection("messages").orderBy("createdAt","asc").onSnapshot(s=>{
-let html = "";
-s.forEach(d=>{
+chatUnsub = db.collection("chats").doc(activeChat).collection("messages").orderBy("createdAt","asc").onSnapshot(snap=>{
+let box = $("messages"); box.innerHTML = "";
+snap.forEach(d=>{
 let m = d.data();
 let mine = m.from === me.email.toLowerCase();
-let seenTxt = "";
-if(mine) seenTxt = m.seen ? "Seen" : "Delivered";
-let content = "";
-if(m.type === "image") content = `<img src="${esc(m.text)}">`;
-else content = esc(m.text);
-html += `<div class="bubble ${mine?'mine':''}">${content}<div class="bdate">${formatChatDate(m.createdAt)}</div>${mine?`<div class="bseen">${seenTxt}</div>`:''}${mine?`<button class="unsendBtn" onclick="unsendMsg('${d.id}')">Unsend</button>`:""}</div>`;
+let time = formatChatDate(m.createdAt);
+let html = `<div class="bubble ${mine?"mine":""}">`;
+if(m.type === "image") html += `<img src="${esc(m.text)}">`;
+else html += esc(m.text);
+html += `<div class="bdate">${time}</div>`;
+if(mine) html += `<div class="bseen">${m.seen ? "Seen ✓✓" : "Sent ✓"}</div><button class="unsendBtn" onclick="unsendMsg('${d.id}')">Unsend</button>`;
+html += `</div>`;
+box.innerHTML += html;
 });
-$("messages").innerHTML = html;
-$("messages").scrollTop = $("messages").scrollHeight;
+box.scrollTop = box.scrollHeight;
 markSeen();
 });
+loadCallHistory(otherEmail);
 }
-function markSeen(){
-if(!activeChat || !me) return;
-db.collection("chats").doc(activeChat).collection("messages").where("from","!=",me.email.toLowerCase()).where("seen","==",false).get().then(s=>{
-s.forEach(d=> d.ref.update({ seen:true }).catch(()=>{}));
-}).catch(()=>{});
+async function markSeen(){
+if(!activeChat) return;
+try{
+let snap = await db.collection("chats").doc(activeChat).collection("messages").where("from","!=",me.email.toLowerCase()).where("seen","==",false).get();
+snap.forEach(async d=>{ await d.ref.update({ seen:true }).catch(()=>{}); });
+await db.collection("chats").doc(activeChat).update({ [`unreadFor.${me.email.toLowerCase()}`]: 0 }).catch(()=>{});
+}catch(e){}
+}
+async function unsendMsg(msgId){
+if(!confirm("Unsend this message?")) return;
+try{
+await db.collection("chats").doc(activeChat).collection("messages").doc(msgId).delete();
+toast("Message unsent");
+}catch(e){ toast("Unsend failed"); }
 }
 $("backChat").onclick = ()=>{
 $("chatPanel").classList.add("hidden");
 activeChat = null;
-if(chatUnsub){ chatUnsub(); chatUnsub = null; }
+if(chatUnsub) chatUnsub();
 };
-async function sendMessage(text, type){
-if(!activeChat || !me) return;
-text = (text||"").trim();
-if(!text) return;
-let myEmail = me.email.toLowerCase();
-let other = activeChat.split("__").find(x=>x!==myEmail);
+async function sendMsg(){
+let text = $("messageInput").value.trim();
+if(!text || !activeChat) return;
+$("messageInput").value = "";
 try{
-await db.collection("chats").doc(activeChat).collection("messages").add({
-from: myEmail, text: text, type: type||"text", seen:false, createdAt:FV.serverTimestamp()
-});
-await db.collection("chats").doc(activeChat).update({
-lastMessage: type==="image" ? "Photo" : text,
-lastMessageAt: FV.serverTimestamp(),
-["unread."+other]: FV.increment(1)
-});
-}catch(e){ toast("Send failed - please try again"); }
+await db.collection("chats").doc(activeChat).collection("messages").add({ from: me.email.toLowerCase(), text: text, type:"text", seen:false, createdAt:FV.serverTimestamp() });
+await db.collection("chats").doc(activeChat).update({ lastMessage:text, lastMessageAt:FV.serverTimestamp() });
+let other = activeChat.split("__").find(x=>x!==me.email.toLowerCase());
+await db.collection("chats").doc(activeChat).update({ [`unreadFor.${other}`]: FV.increment(1) }).catch(()=>{});
+}catch(e){ toast("Send failed"); }
 }
-$("sendBtn").onclick = ()=>{ let v = $("messageInput").value; $("messageInput").value = ""; sendMessage(v, "text"); };
-$("messageInput").addEventListener("keydown", e=>{ if(e.key === "Enter"){ let v = $("messageInput").value; $("messageInput").value = ""; sendMessage(v, "text"); } });
+$("sendBtn").onclick = sendMsg;
+$("messageInput").addEventListener("keydown", e=>{ if(e.key === "Enter") sendMsg(); });
 $("attachBtn").onclick = ()=> $("chatFile").click();
-$("chatFile").onchange = async ()=>{
-let f = $("chatFile").files[0]; if(!f) return;
-if(f.size > 4000000) return toast("Photo too large - max 4MB");
+$("chatFile").onchange = async e=>{
+let file = e.target.files[0]; if(!file || !activeChat) return;
 let reader = new FileReader();
-reader.onload = async ()=>{ await sendMessage(reader.result, "image"); toast("Photo sent"); };
-reader.readAsDataURL(f);
-$("chatFile").value = "";
+reader.onload = async ()=>{
+try{
+await db.collection("chats").doc(activeChat).collection("messages").add({ from: me.email.toLowerCase(), text: reader.result, type:"image", seen:false, createdAt:FV.serverTimestamp() });
+await db.collection("chats").doc(activeChat).update({ lastMessage:"📷 Photo", lastMessageAt:FV.serverTimestamp() });
+toast("Photo sent");
+}catch(e){ toast("Photo too large - try smaller"); }
 };
-async function unsendMsg(id){
-if(!activeChat) return;
-if(!confirm("Unsend this message?")) return;
-try{ await db.collection("chats").doc(activeChat).collection("messages").doc(id).delete(); }catch(e){ toast("Unsend failed"); }
-}
-async function writeCallLog(type, status, duration){
-if(callLogWritten) return;
-callLogWritten = true;
-if(!activeChat || !me) return;
+reader.readAsDataURL(file);
+e.target.value = "";
+};
+async function loadCallHistory(otherEmail){
 try{
-let myEmail = me.email.toLowerCase();
-let other = activeChat.split("__").find(x=>x!==myEmail);
-if(!other) return;
-await db.collection("callLogs").add({
-chatId: activeChat, from: myEmail, to: other, type: type||"audio",
-status: status||"ended", duration: Math.floor(duration||0), createdAt: FV.serverTimestamp()
+let snap = await db.collection("callLogs").where("participants","array-contains", me.email.toLowerCase()).orderBy("createdAt","desc").limit(20).get();
+let box = $("chatCallHistory"); let h = "";
+snap.forEach(d=>{
+let l = d.data();
+let other = (l.participants||[]).find(x=>x!==me.email.toLowerCase());
+if(other !== otherEmail) return;
+let icon = l.type === "video" ? "📹" : "📞";
+h += `<div class="callHistRow"><span>${icon}</span><div class="grow">${l.type} • ${l.status} • ${formatDuration(l.duration||0)}</div><button class="delCallBtn" onclick="deleteCallLog('${d.id}')">✕</button></div>`;
 });
-}catch(e){}
-}
-async function loadChatCallHistory(otherEmail){
-if(!me) return;
-let cid = chatId(me.email.toLowerCase(), otherEmail);
-try{
-let s = await db.collection("callLogs").where("chatId","==",cid).orderBy("createdAt","desc").limit(8).get();
-let html = "";
-s.forEach(d=>{
-let c = d.data();
-let icon = c.type === "video" ? "Video" : "Voice";
-let label = c.status === "ended" ? "Ended - " + formatDuration(c.duration) : c.status === "missed" ? "Missed" : c.status === "rejected" ? "Declined" : c.status;
-html += `<div class="callHistRow"><span>${c.type === "video" ? "📹" : "📞"}</span><div class="grow"><b>${c.from===me.email.toLowerCase()?"Outgoing":"Incoming"} ${icon} call</b><div class="small">${label} - ${formatChatDate(c.createdAt)}</div></div><button class="delCallBtn" onclick="deleteCallLog('${d.id}')">✕</button></div>`;
-});
-$("chatCallHistory").innerHTML = html;
+box.innerHTML = h ? `<div style="padding:8px 12px"><b class="small">Call History</b>${h}</div>` : "";
 }catch(e){}
 }
 async function deleteCallLog(id){
-try{ await db.collection("callLogs").doc(id).delete(); if(activeChat){ let o = activeChat.split("__").find(x=>x!==me.email.toLowerCase()); loadChatCallHistory(o); } }catch(e){}
+await db.collection("callLogs").doc(id).delete();
+toast("Call history deleted");
+if(activeChat){ let other = activeChat.split("__").find(x=>x!==me.email.toLowerCase()); loadCallHistory(other); }
+}
+async function writeCallLog(type, status, duration){
+if(callLogWritten || !activeChat) return;
+callLogWritten = true;
+try{
+let other = activeChat.split("__").find(x=>x!==me.email.toLowerCase());
+if(!other) return;
+await db.collection("callLogs").add({ participants:[me.email.toLowerCase(), other], type:type, status:status, duration:duration||0, createdAt:FV.serverTimestamp() });
+}catch(e){}
 }
 </script>
 <script>
-async function cleanupStaleCalls(){
-try{
-let myEmail = me.email.toLowerCase();
-let snap = await db.collection("calls").where("to","==",myEmail).where("status","==","ringing").get();
-snap.forEach(async d=>{
-let c = d.data();
-let t = 0;
-try{ t = c.createdAt ? c.createdAt.toDate().getTime() : 0; }catch(e){}
-if(!t || (Date.now() - t) > 30000){
-await db.collection("calls").doc(d.id).update({ status:"missed" }).catch(()=>{});
-}
-});
-}catch(e){}
-}
 function listenIncomingCalls(){
-if(!me) return;
 if(incomingUnsub) incomingUnsub();
-cleanupStaleCalls();
-let myEmail = me.email.toLowerCase();
-incomingUnsub = db.collection("calls")
-.where("to","==",myEmail)
-.where("status","==","ringing")
-.onSnapshot(snap=>{
+incomingUnsub = db.collection("calls").where("to","==", me.email.toLowerCase()).where("status","==","ringing").onSnapshot(snap=>{
 snap.docChanges().forEach(ch=>{
-if(ch.type !== "added") return;
+if(ch.type === "added"){
 let d = ch.doc.data();
-let id = ch.doc.id;
-// FIX 1: If call is already ended / missed / declined, do NOT show it
-if(d.status !== "ringing") return;
-let age = 0;
-try{ age = d.createdAt ? Date.now() - d.createdAt.toDate().getTime() : 0; }catch(e){}
-if(age > 30000){
-db.collection("calls").doc(id).update({ status:"missed" }).catch(()=>{});
+// NO STALE: ignore old ringing calls older than 60 seconds
+let created = d.createdAt ? d.createdAt.toDate().getTime() : Date.now();
+if(Date.now() - created > 60000){
+db.collection("calls").doc(ch.doc.id).update({ status:"missed" }).catch(()=>{});
 return;
 }
-if(currentCallId && currentCallId !== id) return;
-if(currentCallId === id) return;
-if(!$("callScreen").classList.contains("hidden")) return;
-
-currentCallId = id;
+if(currentCallId) return;
+currentCallId = ch.doc.id;
 currentCallType = d.type || "audio";
-callLogWritten = false;
-let fromName = d.fromName || d.from || "Someone";
-$("incomingName").textContent = fromName + " is calling... (" + (currentCallType === "video" ? "Video" : "Voice") + ")";
+isEndingCall = false; callLogWritten = false;
+$("incomingName").textContent = (d.fromName || d.from) + " is calling...";
 $("incomingBox").classList.remove("hidden");
 ensureMaxAudio();
 playLoudRing();
-try{ navigator.vibrate?.([1000,300,1000,300,1000]); }catch(e){}
-loudNotify("Incoming " + (currentCallType==="video"?"Video":"Voice") + " Call", fromName + " is calling you", true);
-clearInterval(ringTimer); ringTimer = null;
-ringTimer = setInterval(()=>{
-if(!currentCallId) { clearInterval(ringTimer); ringTimer = null; return; }
-playLoudRing();
-try{ navigator.vibrate?.([1000,300,1000]); }catch(e){}
-}, 5000);
-setTimeout(async ()=>{
-if(currentCallId === id && !$("incomingBox").classList.contains("hidden")){
-try{ await db.collection("calls").doc(id).update({ status:"missed" }); }catch(e){}
-stopAllRing();
-currentCallId = null;
-$("incomingBox").classList.add("hidden");
+ringTimer = setInterval(()=>{ playLoudRing(); }, 4000);
+loudNotify("Incoming Call", (d.fromName||d.from) + " is calling you", true);
 }
-}, 30000);
 });
-
+});
+}
+// If you are the receiver and caller ends, this also catches it via Part 10 listener
+// When app opens, clear any old incoming box
+setTimeout(()=>{ if(!currentCallId) $("incomingBox").classList.add("hidden"); }, 2000);
+</script>
+<script>
+// New message notification - only when not in that chat
+let lastMsgNotified = "";
+db.collection("chats").where("participants","array-contains", me?.email?.toLowerCase() || "none").onSnapshot(()=>{});
+// Real listener is set after login, see below
+function listenNewMessages(){
+if(!me) return;
+db.collectionGroup("messages").where("from","!=", me.email.toLowerCase()).orderBy("createdAt","desc").limit(1).onSnapshot(snap=>{
 snap.docChanges().forEach(ch=>{
-if(ch.type === "modified" || ch.type === "removed"){
-let d = ch.doc.data();
-let id = ch.doc.id;
-// FIX 2: When other phone ends / declines, STOP ring here too
-if(currentCallId === id && (d.status === "ended" || d.status === "rejected" || d.status === "missed")){
+if(ch.type === "added"){
+let m = ch.doc.data();
+let key = ch.doc.id + (m.createdAt?.toMillis?.() || "");
+if(key === lastMsgNotified) return;
+lastMsgNotified = key;
+// Don't notify if you are currently viewing that chat
+let chatDocId = ch.doc.ref.parent.parent.id;
+if(activeChat === chatDocId) return;
+if(m.type === "image") loudNotify("New Photo", "Someone sent you a photo", false);
+else loudNotify("New Message", String(m.text||"").slice(0,60), false);
+}
+});
+});
+}
+// Start after auth
+auth.onAuthStateChanged(u=>{ if(u) setTimeout(listenNewMessages, 1500); });
+
+// Missed call auto-clean: if ringing call is not answered in 45s, mark missed
+setInterval(async ()=>{
+if(!currentCallId) return;
+if($("incomingBox").classList.contains("hidden")) return;
+try{
+let snap = await db.collection("calls").doc(currentCallId).get();
+if(!snap.exists) return;
+let d = snap.data();
+let created = d.createdAt ? d.createdAt.toDate().getTime() : Date.now();
+if(d.status === "ringing" && Date.now() - created > 45000){
+await db.collection("calls").doc(currentCallId).update({ status:"missed" });
 stopAllRing();
 clearInterval(ringTimer); ringTimer = null;
+$("incomingBox").classList.add("hidden");
 currentCallId = null;
-$("incomingBox").classList.add("hidden");
-if(callUnsub){ callUnsub(); callUnsub = null; }
-if(!$("callScreen").classList.contains("hidden")){
-$("callScreen").classList.add("hidden");
-if(localStream) localStream.getTracks().forEach(t=>t.stop());
-if(pc) pc.close();
-pc = null; localStream = null;
+toast("Missed call");
 }
-}
-// FIX 3: If app just opened and call already ended, hide any leftover box
-if(d.status === "ended" || d.status === "missed" || d.status === "rejected"){
-$("incomingBox").classList.add("hidden");
-stopAllRing();
-}
-}
-});
-});
-}
+}catch(e){}
+}, 5000);
 </script>
 <script>
 $("chatAudioBtn").onclick = ()=> startCall("audio");
@@ -849,7 +825,7 @@ clearInterval(ringTimer); ringTimer = null;
 if(!isEndingCall){
 isEndingCall = true;
 let dur = callStartTime ? Math.floor((Date.now() - callStartTime)/1000) : 0;
-if(d.status === "missed") { /* missed */ } else { writeCallLog(currentCallType, "ended", dur); }
+writeCallLog(currentCallType, "ended", dur);
 endCallLocal("ended");
 }
 }
@@ -892,7 +868,6 @@ $("callTimer").textContent = "00:00";
 if(localStream) localStream.getTracks().forEach(t=>t.stop());
 if(pc){ try{ pc.close(); }catch(e){} }
 pc = null; localStream = null;
-let oldId = currentCallId;
 currentCallId = null;
 isEndingCall = false;
 }
@@ -904,9 +879,7 @@ let oldId = currentCallId;
 if(oldId){
 try{ await db.collection("calls").doc(oldId).update({ status:"ended" }); }catch(e){}
 }
-if(!$("incomingBox").classList.contains("hidden") || !$("callScreen").classList.contains("hidden")){
 writeCallLog(currentCallType, "ended", dur);
-}
 if(callUnsub){ callUnsub(); callUnsub = null; }
 endCallLocal("ended");
 toast("Call ended");
@@ -1002,7 +975,6 @@ toast(isSpeakerOn ? "Speaker on" : "Speaker off");
 window.addEventListener("load", ()=>{
 setTimeout(()=>{
 if(!me) return;
-// If WAPCHAT just opened and there is no active ringing call, make sure no old box stays
 let box = document.getElementById("incomingBox");
 if(box && !currentCallId) box.classList.add("hidden");
 stopAllRing();
@@ -1011,8 +983,7 @@ stopAllRing();
 // Hide loader if Firebase is slow
 setTimeout(()=>{
 let l = document.getElementById("appLoader");
-if(l && !me) l.style.display = "none";
-if(l && me) l.style.display = "none";
+if(l) l.style.display = "none";
 }, 5000);
 </script>
 </body>
