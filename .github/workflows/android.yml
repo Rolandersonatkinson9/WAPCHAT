@@ -20,7 +20,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '21'
+          java-version: '17'
 
       - name: Cache Gradle
         uses: actions/cache@v4
@@ -69,9 +69,46 @@ jobs:
           p.write_text(t)
           print('webview fix added')
           PYEOF
-          cd android && chmod +x gradlew && ./gradlew assembleDebug --stacktrace --max-workers=2
+          # ===== FIX 429: USE GOOGLE MIRROR INSTEAD OF MAVEN CENTRAL =====
+          mkdir -p ~/.gradle
+          cat > ~/.gradle/init.gradle << 'GRADLEEOF'
+          allprojects {
+            buildscript {
+              repositories {
+                maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
+                maven { url 'https://repo1.maven.org/maven2' }
+                google()
+                gradlePluginPortal()
+              }
+            }
+            repositories {
+              maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
+              maven { url 'https://repo1.maven.org/maven2' }
+              google()
+            }
+          }
+          beforeSettings { settings ->
+            settings.pluginManagement {
+              repositories {
+                maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
+                gradlePluginPortal()
+                google()
+              }
+            }
+            settings.dependencyResolutionManagement {
+              repositories {
+                maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
+                google()
+              }
+            }
+          }
+          GRADLEEOF
+          cat ~/.gradle/init.gradle
+          cd android && chmod +x gradlew
+          # Retry 3x with 2-min wait - para pag nag-429 pa, kusa mag-retry
+          for i in 1 2 3; do echo "=== BUILD ATTEMPT $i ==="; ./gradlew assembleDebug --stacktrace --max-workers=2 --refresh-dependencies && break || { echo "Attempt $i failed, waiting 120s..."; sleep 120; }; done
         env:
-          GRADLE_OPTS: -Dorg.gradle.network.retry=5 -Dorg.gradle.network.timeout=60000 -Dorg.gradle.daemon=false
+          GRADLE_OPTS: -Dorg.gradle.network.retry=5 -Dorg.gradle.network.timeout=120000 -Dorg.gradle.daemon=false
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
