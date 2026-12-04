@@ -376,7 +376,7 @@ async function loadCallHistory(){ try{ let snap = await db.collection("callHisto
 async function loadMissedCalls(){ try{ let snap = await db.collection("missedCalls").where("to","==",me.email.toLowerCase()).orderBy("createdAt","desc").limit(20).get(); let box=$("missedCallList"); box.innerHTML=""; if(snap.empty){ box.innerHTML="No missed calls."; return; } snap.forEach(d=>{ let c=d.data(); let div=document.createElement("div"); div.className="person"; div.innerHTML=`<b>Missed Call from ${esc(c.otherName||"User")}</b> - ${c.type}<div class="small">${c.createdAt?new Date(c.createdAt.toDate()).toLocaleString():""}</div>`; box.appendChild(div); }); }catch(e){} }
 $("clearMissedBtn").onclick = async()=>{ if(!confirm("Clear all missed calls?")) return; try{ let snap = await db.collection("missedCalls").where("to","==",me.email.toLowerCase()).get(); let batch = db.batch(); snap.forEach(d=>batch.delete(d.ref)); await batch.commit(); loadMissedCalls(); toast("Missed calls cleared"); }catch(e){ toast(e.message); } };
 setInterval(()=>{ if(me) db.collection("users").doc(me.email.toLowerCase()).set({lastSeen:FV.serverTimestamp()},{merge:true}).catch(()=>{}); },60000);
-if("serviceWorker" in navigator){ window.addEventListener("load", ()=>{ navigator.serviceWorker.register("sw.js").catch(()=>{}); }); }
+if("serviceWorker" in navigator){ window.addEventListener("load", ()=>{ navigator.serviceWorker.register("firebase-messaging-sw.js").catch(()=>{}); }); }
 </script>
 </body>
 </html>
