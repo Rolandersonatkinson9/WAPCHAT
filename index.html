@@ -994,10 +994,32 @@ localStream.getVideoTracks().forEach(t=> t.enabled = !isCamOff);
 $("camBtn").classList.toggle("on", isCamOff);
 toast(isCamOff ? "Camera off" : "Camera on");
 };
-$("flipBtn").onclick = ()=>{
-qualityIndex = (qualityIndex + 1) % 3;
-applyQualityLabel();
-toast("Quality: " + ["ULTRA HD","HD","SD"][qualityIndex]);
+// ===== FLIP BUTTON - 1 TAP = FLIP CAMERA - HIGH QUALITY =====
+let currentFacing = "user"; // user = front, environment = back
+
+$("flipBtn").onclick = async ()=>{
+if(!localStream || !pc) return;
+$("flipBtn").disabled = true;
+try{
+currentFacing = currentFacing === "user" ? "environment" : "user";
+let newStream = await navigator.mediaDevices.getUserMedia({
+video: { width:{ideal:1920}, height:{ideal:1080}, frameRate:{ideal:30}, facingMode: currentFacing },
+audio: false
+});
+let newVideoTrack = newStream.getVideoTracks()[0];
+let oldVideoTrack = localStream.getVideoTracks()[0];
+let sender = pc.getSenders().find(s=> s.track && s.track.kind === "video");
+if(sender) await sender.replaceTrack(newVideoTrack);
+oldVideoTrack.stop();
+localStream.removeTrack(oldVideoTrack);
+localStream.addTrack(newVideoTrack);
+$("localVideo").srcObject = localStream;
+$("localVideo").style.transform = currentFacing === "user" ? "scaleX(-1)" : "scaleX(1)";
+toast(currentFacing === "user" ? "Front Camera - ULTRA HD" : "Back Camera - ULTRA HD");
+}catch(e){
+toast("Only one camera available on this device");
+}
+$("flipBtn").disabled = false;
 };
 $("speakerBtn").onclick = ()=>{
 isSpeakerOn = !isSpeakerOn;
