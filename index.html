@@ -249,7 +249,7 @@ function loudNotify(title, bodyText, isCall){
   }catch(e){}
   toast(title+" - "+bodyText);
 }
-if($("testSoundBtn")) $("testSoundBtn").onclick = ()=>{ unlockAudio(); playMsgSound(); setTimeout(playRingSound, 600); toast("Kung tumunog yan, gumagana na!"); };
+if($("testSoundBtn")) $("testSoundBtn").onclick = ()=>{ unlockAudio(); playMsgSound(); setTimeout(playRingSound, 800); toast("Notification sound"); };
 
 function applyTheme(light){
   const root=document.documentElement;
