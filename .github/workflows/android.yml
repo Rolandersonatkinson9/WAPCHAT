@@ -3,35 +3,29 @@ on:
   push:
     branches: [ main ]
   workflow_dispatch:
-
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: 'npm'
-
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
+          distribution: temurin
           java-version: '17'
-
       - name: Cache Gradle
         uses: actions/cache@v4
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          key: gradle-v1
           restore-keys: |
-            ${{ runner.os }}-gradle-
-
+            gradle-v1
       - name: Build Android APK
         run: |
           npm install
@@ -49,67 +43,10 @@ jobs:
           cp wapchat_icon.png assets/splash.png || true
           npx @capacitor/assets generate --android || true
           npx cap sync android
-          python3 << 'PYEOF'
-          import pathlib
-          p = pathlib.Path('android/app/src/main/AndroidManifest.xml')
-          t = p.read_text()
-          perms = ''' <uses-permission android:name="android.permission.INTERNET" /> <uses-permission android:name="android.permission.POST_NOTIFICATIONS" /> <uses-permission android:name="android.permission.RECORD_AUDIO" /> <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" /> <uses-permission android:name="android.permission.CAMERA" /> <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" /> <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" /> <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" /> <uses-permission android:name="android.permission.FOREGROUND_SERVICE" /> <uses-permission android:name="android.permission.WAKE_LOCK" /> <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" /> '''
-          if 'POST_NOTIFICATIONS' not in t:
-              t = t.replace('<application', perms + ' <application')
-          p.write_text(t)
-          print('permissions added')
-          PYEOF
-          python3 << 'PYEOF'
-          import pathlib
-          p = pathlib.Path('android/app/src/main/java/com/wapchat/app/MainActivity.java')
-          t = p.read_text()
-          if 'onPermissionRequest' not in t:
-              t = t.replace('import com.getcapacitor.BridgeActivity;', 'import com.getcapacitor.BridgeActivity;\nimport android.webkit.PermissionRequest;\nimport android.webkit.WebChromeClient;\nimport android.webkit.WebView;')
-              t = t.replace('public class MainActivity extends BridgeActivity {', 'public class MainActivity extends BridgeActivity { @Override public void onStart() { super.onStart(); WebView wv = getBridge().getWebView(); wv.setWebChromeClient(new WebChromeClient() { @Override public void onPermissionRequest(PermissionRequest request) { runOnUiThread(() -> request.grant(request.getResources())); } }); }')
-          p.write_text(t)
-          print('webview fix added')
-          PYEOF
-          # ===== FIX 429: USE GOOGLE MIRROR INSTEAD OF MAVEN CENTRAL =====
-          mkdir -p ~/.gradle
-          cat > ~/.gradle/init.gradle << 'GRADLEEOF'
-          allprojects {
-            buildscript {
-              repositories {
-                maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
-                maven { url 'https://repo1.maven.org/maven2' }
-                google()
-                gradlePluginPortal()
-              }
-            }
-            repositories {
-              maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
-              maven { url 'https://repo1.maven.org/maven2' }
-              google()
-            }
-          }
-          beforeSettings { settings ->
-            settings.pluginManagement {
-              repositories {
-                maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
-                gradlePluginPortal()
-                google()
-              }
-            }
-            settings.dependencyResolutionManagement {
-              repositories {
-                maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
-                google()
-              }
-            }
-          }
-          GRADLEEOF
-          cat ~/.gradle/init.gradle
-          cd android && chmod +x gradlew
-          # Retry 3x with 2-min wait - para pag nag-429 pa, kusa mag-retry
-          for i in 1 2 3; do echo "=== BUILD ATTEMPT $i ==="; ./gradlew assembleDebug --stacktrace --max-workers=2 --refresh-dependencies && break || { echo "Attempt $i failed, waiting 120s..."; sleep 120; }; done
+          python3 -c "import pathlib; p=pathlib.Path('android/app/src/main/AndroidManifest.xml'); t=p.read_text(); perms='<uses-permission android:name=\"android.permission.INTERNET\" /><uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\" /><uses-permission android:name=\"android.permission.RECORD_AUDIO\" /><uses-permission android:name=\"android.permission.MODIFY_AUDIO_SETTINGS\" /><uses-permission android:name=\"android.permission.CAMERA\" />'; t=t.replace('<application', perms+'<application') if 'POST_NOTIFICATIONS' not in t else t; p.write_text(t); print('perms done')"
+          cd android && chmod +x gradlew && ./gradlew assembleDebug --stacktrace --max-workers=2
         env:
-          GRADLE_OPTS: -Dorg.gradle.network.retry=5 -Dorg.gradle.network.timeout=120000 -Dorg.gradle.daemon=false
-
+          GRADLE_OPTS: -Dorg.gradle.network.retry=5 -Dorg.gradle.network.timeout=120000
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
