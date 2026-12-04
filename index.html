@@ -142,8 +142,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <h3>Settings</h3>
 <p class="small">Signed in account</p>
 <p id="settingsEmail" style="overflow-wrap:anywhere"></p>
-<button class="secondary" id="testSoundBtn" style="width:100%">🔔 TEST SOUND - Pindutin mo</button>
-<p class="small" style="text-align:center">Kung tumunog yan, gumagana na yung tunog mo.</p>
+<button class="secondary" id="testSoundBtn" style="width:100%">🔔 Notification</button>
 <button class="secondary" id="themeBtn" style="width:100%">Switch Theme</button>
 <button class="danger" id="logoutBtn" style="width:100%;margin-top:9px">Log Out</button>
 </div>
@@ -206,17 +205,21 @@ function getAudioCtx(){
 function playBeep(freq, start, dur){
   let ctx = getAudioCtx(); if(!ctx) return;
   try{
-    let o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = "sine"; o.frequency.value = freq;
-    g.gain.setValueAtTime(0.0001, ctx.currentTime + start);
-    g.gain.exponentialRampToValueAtTime(0.5, ctx.currentTime + start + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + start + dur);
-    o.connect(g); g.connect(ctx.destination);
-    o.start(ctx.currentTime + start); o.stop(ctx.currentTime + start + dur + 0.05);
+    // 2 oscillator sabay para mas malakas at mas matinis
+    [freq, freq * 1.5].forEach(f=>{
+      let o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "square"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, ctx.currentTime + start);
+      g.gain.exponentialRampToValueAtTime(1.0, ctx.currentTime + start + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + start + dur);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(ctx.currentTime + start); o.stop(ctx.currentTime + start + dur + 0.05);
+    });
   }catch(e){}
 }
-function playMsgSound(){ playBeep(880, 0, 0.18); playBeep(1320, 0.12, 0.22); }
-function playRingSound(){ playBeep(740, 0, 0.25); playBeep(740, 0.35, 0.25); playBeep(740, 0.7, 0.25); }
+// MAS MAHABA AT MAS MARAMI - para hindi mo ma-miss
+function playMsgSound(){ playBeep(880, 0, 0.35); playBeep(1320, 0.25, 0.35); playBeep(880, 0.5, 0.35); playBeep(1320, 0.75, 0.4); }
+function playRingSound(){ playBeep(740, 0, 0.4); playBeep(740, 0.5, 0.4); playBeep(740, 1.0, 0.4); playBeep(740, 1.5, 0.4); }
 function unlockAudio(){ if(audioUnlocked) return; audioUnlocked = true; getAudioCtx(); }
 document.addEventListener("click", unlockAudio);
 document.addEventListener("touchstart", unlockAudio);
