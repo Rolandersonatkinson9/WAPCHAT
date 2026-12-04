@@ -1,877 +1,600 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#0a0614">
-<meta name="description" content="WAPCHAT private messaging app">
-<meta name="mobile-web-app-capable" content="yes">
-<title>WAPCHAT</title>
-<style>
-*{box-sizing:border-box}
-:root{--bg:#0a0614;--panel:#171020;--panel2:#21132d;--purple:#a855f7;--red:#ef4444;--muted:#a99bb8;--line:#34243f}
-body{margin:0;background:var(--bg);color:#fff;font-family:Arial,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
-button,input,textarea{font:inherit}
-button{cursor:pointer;border:0;border-radius:12px;padding:11px 14px;color:#fff;background:linear-gradient(100deg,var(--purple),var(--red));font-weight:700}
-button.secondary{background:#30213b;border:1px solid var(--line)}
-button.danger{background:#8e263b}
-button:disabled{opacity:.5}
-header{padding:14px 15px;font-size:23px;font-weight:900;letter-spacing:2px;background:linear-gradient(100deg,#25103d,#4b142f);border-bottom:1px solid #5b286d;position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between}
-header .headtitle{flex:1;text-align:center}
-header .headBtn{padding:9px 12px;background:#30213b;border:1px solid #5b286d;border-radius:12px;font-size:18px}
-header span{color:#f0abfc}
-.topnav{display:flex;gap:6px;background:#140b2a;margin:12px 12px 0;padding:6px;border-radius:16px;border:1px solid #4c1d95;overflow-x:auto;position:sticky;top:57px;z-index:4}
-.topnav button{flex:1;min-width:64px;background:transparent;border:none;color:#fff;font-size:22px;padding:10px;border-radius:12px;cursor:pointer}
-.topnav button.active{background:linear-gradient(100deg,var(--purple),var(--red))}
-.wrap{max-width:760px;margin:auto;padding:12px 12px 90px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:14px;margin:12px 0;box-shadow:0 8px 25px #0005}
-h2,h3{margin:4px 0 12px}
-input,textarea{width:100%;padding:13px;border-radius:11px;border:1px solid var(--line);background:#0e0917;color:#fff;margin:6px 0;outline:none}
-textarea{min-height:75px;resize:vertical}
-.muted,.small{color:var(--muted);font-size:13px}
-.row{display:flex;align-items:center;gap:9px}
-.row>*{min-width:0}
-.row .grow{flex:1}
-.avatar{width:43px;height:43px;border-radius:50%;object-fit:cover;background:#43245b;display:grid;place-items:center;font-weight:800;flex-shrink:0}
-.hidden{display:none!important}
-.post,.person,.chatitem{padding:12px 0;border-bottom:1px solid var(--line)}
-.post:last-child,.person:last-child,.chatitem:last-child{border:0}
-.post img,.post video{max-width:100%;border-radius:12px;margin-top:8px}
-.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
-.actions button{padding:8px 11px;font-size:13px}
-.liked{color:#ff405f!important}
-#chatPanel{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;flex-direction:column}
-.chathead{padding:12px;background:#1a1025;border-bottom:1px solid var(--line)}
-#messages{flex:1;overflow:auto;padding:12px}
-.bubble{max-width:82%;padding:10px 12px;border-radius:15px;margin:7px 0;background:#2b1d38;overflow-wrap:anywhere}
-.bubble.mine{margin-left:auto;background:#612b80}
-.bubble img{max-width:100%;border-radius:10px}
-.chatinput{display:flex;gap:7px;padding:9px;background:#160e20}
-.chatinput input{margin:0}
-#callScreen{position:fixed;inset:0;background:#080510;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px}
-#remoteVideo{width:100%;height:72vh;max-height:72vh;background:#171020;border-radius:15px;object-fit:cover}
-#localVideo{position:absolute;right:18px;top:18px;width:105px;height:145px;object-fit:cover;border:2px solid var(--purple);border-radius:12px;z-index:2}
-.callcontrols{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin-top:18px}
-#toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#34213e;padding:12px 18px;border-radius:12px;z-index:50;display:none;max-width:90%;text-align:center}
-.cover{width:100%;height:120px;object-fit:cover;border-radius:12px;background:#291536}
-.modalShade{position:fixed;inset:0;background:#000a;z-index:60;display:flex;align-items:center;justify-content:center;padding:18px}
-.modalCard{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 15px 50px #0009}
-.modalCard button{width:100%;margin-top:9px}
-.statusline{font-size:12px;color:var(--muted);text-align:center;padding:5px}
-.chathead button{min-width:42px}
-.chatinput{padding-bottom:max(9px,env(safe-area-inset-bottom))}
-hr{border:0;border-top:1px solid var(--line);margin:12px 0}
-.plusBtn{width:48px;height:48px;border-radius:50%;font-size:24px;line-height:1;padding:0;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(100deg,var(--purple),var(--red));flex-shrink:0}
-.plusWrap{position:relative;display:inline-block}
-.plusWrap .plusBtn{position:absolute;right:8px;bottom:8px;width:44px;height:44px;z-index:2}
-</style>
-</head>
-<body>
+<!DOCTYPE html> <!-- Tells the browser this is HTML5 -->
+<html lang="en"> <!-- Language = English -->
+<head> <!-- Start of head, page settings are here -->
+<meta charset="UTF-8"> <!-- Correct letters, emoji, and symbols -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"> <!-- Fit to phone screen, no cut off -->
+<meta name="theme-color" content="#0a0614"> <!-- Color of browser bar on phone -->
+<meta name="description" content="WAPCHAT private messaging app"> <!-- Description when shared -->
+<meta name="mobile-web-app-capable" content="yes"> <!-- Can be installed as an app -->
+<title>WAPCHAT</title> <!-- Name on the tab -->
+<style> <!-- Start of design -->
+*{box-sizing:border-box} /* All boxes include padding in width so nothing overflows */
+:root{--bg:#0a0614;--panel:#171020;--panel2:#21132d;--purple:#a855f7;--red:#ef4444;--muted:#a99bb8;--line:#34243f} /* Colors used again and again */
+body{margin:0;background:var(--bg);color:#fff;font-family:Arial,sans-serif;padding-bottom:env(safe-area-inset-bottom)} /* Body of the app, dark background */
+button,input,textarea{font:inherit} /* Same font for buttons and inputs */
+button{cursor:pointer;border:0;border-radius:12px;padding:11px 14px;color:#fff;background:linear-gradient(100deg,var(--purple),var(--red));font-weight:700} /* Default button, purple to red */
+button.secondary{background:#30213b;border:1px solid var(--line)} /* Second type of button, dark only */
+button.danger{background:#8e263b} /* Red button for End Call, Log Out */
+button:disabled{opacity:.5} /* When disabled, slightly faded */
+header{padding:14px 15px;font-size:23px;font-weight:900;letter-spacing:2px;background:linear-gradient(100deg,#25103d,#4b142f);border-bottom:1px solid #5b286d;position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between} /* Top bar, WAPCHAT is here */
+header .headtitle{flex:1;text-align:center} /* WAPCHAT text, centered */
+header .headBtn{padding:9px 12px;background:#30213b;border:1px solid #5b286d;border-radius:12px;font-size:18px} /* Search button on the right of WAPCHAT */
+header span{color:#f0abfc} /* The CHAT part in pink */
+.topnav{display:flex;gap:6px;background:#140b2a;margin:12px 12px 0;padding:6px;border-radius:16px;border:1px solid #4c1d95;overflow-x:auto;position:sticky;top:57px;z-index:4} /* Top nav: Home, Profile, Chats, Friends, Groups, Settings */
+.topnav button{flex:1;min-width:64px;background:transparent;border:none;color:#fff;font-size:22px;padding:10px;border-radius:12px;cursor:pointer} /* Each icon in top nav */
+.topnav button.active{background:linear-gradient(100deg,var(--purple),var(--red))} /* Selected tab, purple */
+.wrap{max-width:760px;margin:auto;padding:12px 12px 90px} /* Center container, max 760px so not too wide on PC */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:14px;margin:12px 0;box-shadow:0 8px 25px #0005} /* Each card, like a box */
+h2,h3{margin:4px 0 12px} /* Title inside card */
+input,textarea{width:100%;padding:13px;border-radius:11px;border:1px solid var(--line);background:#0e0917;color:#fff;margin:6px 0;outline:none} /* All text inputs */
+textarea{min-height:75px;resize:vertical} /* Post and bio text area */
+.muted,.small{color:var(--muted);font-size:13px} /* Faded and small text */
+.row{display:flex;align-items:center;gap:9px} /* Horizontal row */
+.row>*{min-width:0} /* So row content does not overflow */
+.row .grow{flex:1} /* The part that expands in a row */
+.avatar{width:43px;height:43px;border-radius:50%;object-fit:cover;background:#43245b;display:grid;place-items:center;font-weight:800;flex-shrink:0} /* Round profile picture */
+.hidden{display:none!important} /* Hide anything */
+.post,.person,.chatitem{padding:12px 0;border-bottom:1px solid var(--line)} /* Each post, person, chat */
+.post:last-child,.person:last-child,.chatitem:last-child{border:0} /* Last one, no line */
+.post img,.post video{max-width:100%;border-radius:12px;margin-top:8px} /* Picture and video in post */
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px} /* Like, Comment, Delete buttons */
+.actions button{padding:8px 11px;font-size:13px} /* Small button in actions */
+.liked{color:#ff405f!important} /* When liked, red */
+#chatPanel{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;flex-direction:column} /* Full chat screen */
+.chathead{padding:12px;background:#1a1025;border-bottom:1px solid var(--line)} /* Top of chat */
+#messages{flex:1;overflow:auto;padding:12px} /* Middle where messages are */
+.bubble{max-width:82%;padding:10px 12px;border-radius:15px;margin:7px 0;background:#2b1d38;overflow-wrap:anywhere} /* Message bubble */
+.bubble.mine{margin-left:auto;background:#612b80} /* Your bubble, right side and purple */
+.bubble img{max-width:100%;border-radius:10px} /* Picture in bubble */
+.chatinput{display:flex;gap:7px;padding:9px;background:#160e20} /* Typing area at bottom of chat */
+.chatinput input{margin:0} /* Input in chat */
+#callScreen{position:fixed;inset:0;background:#080510;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px} /* Full call screen */
+#remoteVideo{width:100%;height:72vh;max-height:72vh;background:#171020;border-radius:15px;object-fit:cover} /* BIG video of the person you are calling */
+#localVideo{position:absolute;right:18px;top:18px;width:105px;height:145px;object-fit:cover;border:2px solid var(--purple);border-radius:12px;z-index:2} /* SMALL video of you in the corner */
+.callcontrols{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin-top:18px} /* Mute, Camera, Flip, End */
+#toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#34213e;padding:12px 18px;border-radius:12px;z-index:50;display:none;max-width:90%;text-align:center} /* Small notice at bottom */
+.cover{width:100%;height:120px;object-fit:cover;border-radius:12px;background:#291536} /* Cover photo */
+.modalShade{position:fixed;inset:0;background:rgba(0,0,0,0.97);z-index:60;display:flex;align-items:center;justify-content:center;padding:18px} /* FIX: Before it was #000a so background was visible. Now 97% black, SOLID, no background visible */
+.modalCard{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 15px 50px #0009} /* Box inside modal */
+.modalCard button{width:100%;margin-top:9px} /* Default button in modal, 100% */
+.smallAdd{width:auto!important;padding:6px 12px!important;font-size:13px!important;margin:0!important;flex-shrink:0} /* FIX: Small Add button, not 100%, will not cover the name */
+.statusline{font-size:12px;color:var(--muted);text-align:center;padding:5px} /* Online / Offline text */
+.chathead button{min-width:42px} /* Back and Call buttons */
+.chatinput{padding-bottom:max(9px,env(safe-area-inset-bottom))} /* So it is not covered by phone home bar */
+hr{border:0;border-top:1px solid var(--line);margin:12px 0} /* Line */
+.plusBtn{width:48px;height:48px;border-radius:50%;font-size:24px;line-height:1;padding:0;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(100deg,var(--purple),var(--red));flex-shrink:0;cursor:pointer} /* FIX: The + circle. Not a button anymore, it is a LABEL so it goes straight to Gallery */
+.plusWrap{position:relative;display:inline-block} /* Container for picture + plus */
+.plusWrap .plusBtn{position:absolute;right:8px;bottom:8px;width:44px;height:44px;z-index:2} /* + on top of picture */
+.fileInput{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none} /* FIX: File input, not display:none. Hidden only but still alive, so Gallery opens on Android */
+.stalkCover{width:100%;height:110px;object-fit:cover;border-radius:12px;background:#291536} /* Cover in View Profile */
+</style> <!-- End of design -->
+</head> <!-- End of head -->
+<body> <!-- Start of visible body -->
 
-<header>
-  <div class="headtitle">WAP<span>CHAT</span></div>
-  <button id="searchOpen" class="headBtn hidden" aria-label="Search" title="Search">🔍</button>
-</header>
+<header> <!-- Top bar -->
+  <div class="headtitle">WAP<span>CHAT</span></div> <!-- WAPCHAT text -->
+  <button id="searchOpen" class="headBtn hidden" aria-label="Search" title="Search">🔍</button> <!-- Search icon only on right, hidden when not logged in -->
+</header> <!-- End of header -->
 
-<nav id="topNav" class="topnav hidden">
-  <button data-tab="home" class="active" title="Home">🏠</button>
-  <button data-tab="profile" title="Profile">👤</button>
-  <button data-tab="chats" title="Chats">💬</button>
-  <button data-tab="friends" title="Friends">👥</button>
-  <button data-tab="groups" title="Groups">👨‍👩‍👧</button>
-  <button data-tab="settings" title="Settings">⚙️</button>
-</nav>
+<nav id="topNav" class="topnav hidden"> <!-- Top nav -->
+  <button data-tab="home" class="active" title="Home">🏠</button> <!-- Home -->
+  <button data-tab="profile" title="Profile">👤</button> <!-- Profile -->
+  <button data-tab="chats" title="Chats">💬</button> <!-- Chats -->
+  <button data-tab="friends" title="Friends">👥</button> <!-- Friends -->
+  <button data-tab="groups" title="Groups">👨‍👩‍👧</button> <!-- Groups -->
+  <button data-tab="settings" title="Settings">⚙️</button> <!-- Settings -->
+</nav> <!-- End of nav -->
 
-<div class="wrap">
-<section id="authBox" class="card">
-  <h2 id="authTitle">Welcome to WAPCHAT</h2>
-  <p class="muted">Sign in or create your account.</p>
-  <input id="authName" placeholder="Username (for sign up)" autocomplete="nickname">
-  <input id="authEmail" type="email" placeholder="Email address" autocomplete="email">
-  <input id="authPass" type="password" placeholder="Password" autocomplete="current-password">
-  <p id="authError" class="small" style="color:#ff6b6b;display:none;text-align:center"></p>
-  <button id="authBtn" style="width:100%">Login</button>
-  <p class="small" style="text-align:center"><span id="authToggleText">New to WAPCHAT?</span> <a href="#" id="authToggle" style="color:#d8a2ff">Create account</a></p>
-</section>
+<div class="wrap"> <!-- Center container -->
+<section id="authBox" class="card"> <!-- Login box -->
+  <h2 id="authTitle">Welcome to WAPCHAT</h2> <!-- Title -->
+  <p class="muted">Sign in or create your account.</p> <!-- Subtitle, no warning -->
+  <input id="authName" placeholder="Username (for sign up)" autocomplete="nickname"> <!-- Username for sign up -->
+  <input id="authEmail" type="email" placeholder="Email address" autocomplete="email"> <!-- Email -->
+  <input id="authPass" type="password" placeholder="Password" autocomplete="current-password"> <!-- Password -->
+  <p id="authError" class="small" style="color:#ff6b6b;display:none;text-align:center"></p> <!-- Error message area -->
+  <button id="authBtn" style="width:100%">Login</button> <!-- Login / Create Account button -->
+  <p class="small" style="text-align:center"><span id="authToggleText">New to WAPCHAT?</span> <a href="#" id="authToggle" style="color:#d8a2ff">Create account</a></p> <!-- Switch Login / Sign up -->
+</section> <!-- End of login -->
 
-<main id="mainBox" class="hidden">
-  <div class="statusline" id="connectionStatus">● Online</div>
+<main id="mainBox" class="hidden"> <!-- Main app, hidden when not logged in -->
+  <div class="statusline" id="connectionStatus">● Online</div> <!-- Online status -->
 
-  <section id="homeTab" class="tab">
-    <div class="card">
-      <h3>Create a post</h3>
-      <textarea id="postText" placeholder="What's happening?"></textarea>
-      <div class="row">
-        <button type="button" class="secondary plusBtn" id="postPlusBtn" title="Add photo or video">+</button>
-        <span class="small" id="postFileName">No photo selected</span>
-      </div>
-      <input id="postFile" type="file" accept="image/*,video/*" class="hidden">
-      <button id="postBtn" style="margin-top:10px">Post</button>
-    </div>
-    <div class="card"><h3>News Feed</h3><div id="feedList" class="muted">Loading posts…</div><button id="loadMoreFeed" class="secondary hidden" style="width:100%;margin-top:10px">Load More</button></div>
-  </section>
+  <section id="homeTab" class="tab"> <!-- Home tab -->
+    <div class="card"> <!-- Create post card -->
+      <h3>Create a post</h3> <!-- Title -->
+      <textarea id="postText" placeholder="What's happening?"></textarea> <!-- Post text area -->
+      <div class="row"> <!-- Row for + and file name -->
+        <label for="postFile" class="plusBtn" title="Add photo or video">+</label> <!-- FIX: + is a LABEL, tap = STRAIGHT TO GALLERY -->
+        <span class="small" id="postFileName">No photo selected</span> <!-- Name of selected picture -->
+      </div> <!-- End of row -->
+      <input id="postFile" type="file" accept="image/*,video/*" class="fileInput"> <!-- FIX: File input, not display:none, so Gallery opens -->
+      <button id="postBtn" style="margin-top:10px">Post</button> <!-- Post button -->
+    </div> <!-- End of create post -->
+    <div class="card"><h3>News Feed</h3><div id="feedList" class="muted"></div><button id="loadMoreFeed" class="secondary hidden" style="width:100%;margin-top:10px">Load More</button></div> <!-- Feed, no long Loading... -->
+  </section> <!-- End of Home -->
 
-  <section id="profileTab" class="tab hidden">
-    <div class="card">
-      <div class="plusWrap" style="width:100%">
-        <img id="coverPreview" class="cover" alt="Profile cover">
-        <button type="button" class="plusBtn" id="coverPlusBtn" title="Change cover photo">+</button>
-        <input id="coverFile" type="file" accept="image/*" class="hidden">
-      </div>
-      <div class="row" style="margin-top:-25px;padding-left:12px">
-        <div class="plusWrap">
-          <img id="profilePreview" class="avatar" style="width:68px;height:68px;border:3px solid #171020" alt="Profile">
-          <button type="button" class="plusBtn" id="profilePlusBtn" title="Change profile photo" style="width:32px;height:32px;font-size:18px;right:0;bottom:0">+</button>
-          <input id="profileFile" type="file" accept="image/*" class="hidden">
-        </div>
-        <div class="grow"><strong id="profileName">Profile</strong><div id="profileBioText" class="small"></div></div>
-      </div>
-      <hr>
-      <label class="small">Username</label><input id="editName" placeholder="Username">
-      <label class="small">Bio</label><textarea id="editBio" placeholder="Write a short bio"></textarea>
-      <button id="saveProfile">Save Profile</button>
-    </div>
-  </section>
+  <section id="profileTab" class="tab hidden"> <!-- Profile tab -->
+    <div class="card"> <!-- Profile card -->
+      <div class="plusWrap" style="width:100%"> <!-- Cover + plus container -->
+        <img id="coverPreview" class="cover" alt="Profile cover"> <!-- Cover picture -->
+        <label for="coverFile" class="plusBtn" title="Change cover photo">+</label> <!-- FIX: + for Cover, LABEL, straight to Gallery -->
+        <input id="coverFile" type="file" accept="image/*" class="fileInput"> <!-- Cover file, Gallery only -->
+      </div> <!-- End of cover -->
+      <div class="row" style="margin-top:-25px;padding-left:12px"> <!-- Row for profile picture -->
+        <div class="plusWrap"> <!-- Profile picture + plus container -->
+          <img id="profilePreview" class="avatar" style="width:68px;height:68px;border:3px solid #171020" alt="Profile"> <!-- Profile picture -->
+          <label for="profileFile" class="plusBtn" title="Change profile photo" style="width:32px;height:32px;font-size:18px;right:0;bottom:0">+</label> <!-- FIX: + for Profile, LABEL, straight to Gallery -->
+          <input id="profileFile" type="file" accept="image/*" class="fileInput"> <!-- Profile file, Gallery only -->
+        </div> <!-- End of profile picture -->
+        <div class="grow"><strong id="profileName">Profile</strong><div id="profileBioText" class="small"></div></div> <!-- Username and Bio, no email -->
+      </div> <!-- End of row -->
+      <hr> <!-- Line -->
+      <label class="small">Username</label><input id="editName" placeholder="Username"> <!-- Edit Username -->
+      <label class="small">Bio</label><textarea id="editBio" placeholder="Write a short bio"></textarea> <!-- Edit Bio -->
+      <button id="saveProfile">Save Profile</button> <!-- Save -->
+    </div> <!-- End of profile card -->
+  </section> <!-- End of Profile -->
 
-  <section id="chatsTab" class="tab hidden">
-    <div class="card"><h3>Chats</h3><p class="small">Your conversations are saved to your account.</p><div id="chatList">Loading…</div></div>
-    <div class="card"><h3>Start a conversation</h3><input id="findUser" placeholder="Search by username"><button id="findUserBtn">Find User</button><div id="userResult"></div></div>
-  </section>
+  <section id="chatsTab" class="tab hidden"> <!-- Chats tab -->
+    <div class="card"><h3>Chats</h3><p class="small">Your conversations are saved to your account.</p><div id="chatList"></div></div> <!-- FIX: No Find User here. No Loading... -->
+  </section> <!-- End of Chats -->
 
-  <section id="friendsTab" class="tab hidden">
-    <div class="card"><h3>Friend Requests</h3><div id="requestsList">No pending requests.</div></div>
-    <div class="card"><h3>Friends</h3><div id="friendsList">Loading…</div></div>
-  </section>
+  <section id="friendsTab" class="tab hidden"> <!-- Friends tab -->
+    <div class="card"><h3>Friend Requests</h3><div id="requestsList">No pending requests.</div></div> <!-- Requests -->
+    <div class="card"><h3>Friends</h3><div id="friendsList"></div></div> <!-- Friends, no Loading... -->
+  </section> <!-- End of Friends -->
 
-  <section id="groupsTab" class="tab hidden">
-    <div class="card"><h3>Create Group</h3><input id="groupName" placeholder="Group name"><div id="groupFriendList"></div><button id="createGroupBtn">Create Group</button></div>
-    <div class="card"><h3>My Groups</h3><div id="groupList"></div></div>
-  </section>
+  <section id="groupsTab" class="tab hidden"> <!-- Groups tab -->
+    <div class="card"><h3>Create Group</h3><input id="groupName" placeholder="Group name"><div id="groupFriendList"></div><button id="createGroupBtn">Create Group</button></div> <!-- Create group -->
+    <div class="card"><h3>My Groups</h3><div id="groupList"></div></div> <!-- Your groups -->
+  </section> <!-- End of Groups -->
 
-  <section id="settingsTab" class="tab hidden">
-    <div class="card">
-      <h3>Settings</h3>
-      <p class="small">Signed in account</p>
-      <p id="settingsEmail" style="overflow-wrap:anywhere"></p>
-      <button class="secondary" id="themeBtn" style="width:100%">Switch Theme</button>
-      <button class="danger" id="logoutBtn" style="width:100%;margin-top:9px">Log Out</button>
-    </div>
-    <div class="card"><h3>Call History</h3><div id="callHistoryList">No calls yet.</div></div>
-    <div class="card"><h3>Missed Calls</h3><div id="missedCallList">No missed calls.</div><button class="secondary" id="clearMissedBtn" style="width:100%;margin-top:9px">Clear Missed Calls</button></div>
-  </section>
-</main>
-</div>
+  <section id="settingsTab" class="tab hidden"> <!-- Settings tab -->
+    <div class="card"> <!-- Settings card -->
+      <h3>Settings</h3> <!-- Title -->
+      <p class="small">Signed in account</p> <!-- Label -->
+      <p id="settingsEmail" style="overflow-wrap:anywhere"></p> <!-- Your email, only here -->
+      <button class="secondary" id="themeBtn" style="width:100%">Switch Theme</button> <!-- Change theme -->
+      <button class="danger" id="logoutBtn" style="width:100%;margin-top:9px">Log Out</button> <!-- Log out -->
+    </div> <!-- End of settings -->
+    <div class="card"><h3>Call History</h3><div id="callHistoryList">No calls yet.</div></div> <!-- Call history -->
+    <div class="card"><h3>Missed Calls</h3><div id="missedCallList">No missed calls.</div><button class="secondary" id="clearMissedBtn" style="width:100%;margin-top:9px">Clear Missed Calls</button></div> <!-- Missed calls -->
+  </section> <!-- End of Settings -->
+</main> <!-- End of main -->
+</div> <!-- End of wrap -->
 
-<div id="chatPanel" class="hidden">
-  <div class="chathead">
-    <div class="row">
-      <button class="secondary" id="backChat">‹</button>
-      <div class="grow"><strong id="chatTitle">Chat</strong><div class="small" id="chatStatus">Private conversation</div></div>
-      <button class="secondary" id="voiceCallBtn" title="Voice call">☎</button>
-      <button class="secondary" id="videoCallBtn" title="Video call">▣</button>
-    </div>
-  </div>
-  <div id="messages"></div>
-  <div class="chatinput">
-    <input id="messageInput" placeholder="Write a message…">
-    <button id="sendBtn">Send</button>
-  </div>
-</div>
+<div id="chatPanel" class="hidden"> <!-- Full chat screen -->
+  <div class="chathead"> <!-- Top of chat -->
+    <div class="row"> <!-- Row -->
+      <button class="secondary" id="backChat">‹</button> <!-- Back -->
+      <div class="grow"><strong id="chatTitle">Chat</strong><div class="small" id="chatStatus">Private conversation</div></div> <!-- Name of person you are chatting with -->
+      <button class="secondary" id="voiceCallBtn" title="Voice call">☎</button> <!-- Voice call -->
+      <button class="secondary" id="videoCallBtn" title="Video call">▣</button> <!-- Video call -->
+    </div> <!-- End of row -->
+  </div> <!-- End of chathead -->
+  <div id="messages"></div> <!-- Messages -->
+  <div class="chatinput"> <!-- Typing area -->
+    <input id="messageInput" placeholder="Write a message…"> <!-- Type here -->
+    <button id="sendBtn">Send</button> <!-- Send -->
+  </div> <!-- End of chatinput -->
+</div> <!-- End of chatPanel -->
 
-<div id="callScreen" class="hidden">
-  <video id="remoteVideo" autoplay playsinline></video>
-  <video id="localVideo" autoplay muted playsinline></video>
-  <h3 id="callLabel">Calling…</h3>
-  <p id="callTimerText" class="small">00:00</p>
-  <div class="callcontrols">
-    <button class="secondary" id="muteBtn">Mute</button>
-    <button class="secondary" id="camBtn">Camera Off</button>
-    <button class="secondary" id="flipBtn">Flip Camera</button>
-    <button class="danger" id="endCallBtn">End Call</button>
-  </div>
-</div>
+<div id="callScreen" class="hidden"> <!-- Call screen -->
+  <video id="remoteVideo" autoplay playsinline></video> <!-- Big video of the person you are calling -->
+  <video id="localVideo" autoplay muted playsinline></video> <!-- Small video of you -->
+  <h3 id="callLabel">Calling…</h3> <!-- Calling text -->
+  <p id="callTimerText" class="small">00:00</p> <!-- Timer -->
+  <div class="callcontrols"> <!-- Controls -->
+    <button class="secondary" id="muteBtn">Mute</button> <!-- Mute -->
+    <button class="secondary" id="camBtn">Camera Off</button> <!-- Camera -->
+    <button class="secondary" id="flipBtn">Flip Camera</button> <!-- Flip -->
+    <button class="danger" id="endCallBtn">End Call</button> <!-- End -->
+  </div> <!-- End of controls -->
+</div> <!-- End of callScreen -->
 
-<div id="incomingBox" class="card hidden" style="position:fixed;z-index:40;top:15%;left:5%;right:5%;max-width:500px;margin:auto">
-  <h3>Incoming call</h3><p id="incomingName"></p>
-  <div class="row"><button id="answerBtn" class="grow">Answer</button><button id="declineBtn" class="danger grow">Decline</button></div>
-</div>
+<div id="incomingBox" class="card hidden" style="position:fixed;z-index:40;top:15%;left:5%;right:5%;max-width:500px;margin:auto"> <!-- Incoming call box -->
+  <h3>Incoming call</h3><p id="incomingName"></p> <!-- Who is calling -->
+  <div class="row"><button id="answerBtn" class="grow">Answer</button><button id="declineBtn" class="danger grow">Decline</button></div> <!-- Answer / Decline -->
+</div> <!-- End of incoming -->
 
-<div id="searchModal" class="modalShade hidden">
-  <div class="modalCard">
-    <div class="row"><h3 class="grow">Search Friends</h3><button class="secondary" id="searchClose" style="width:auto;margin:0">✕</button></div>
-    <div class="row"><input id="searchInput" placeholder="Search by username" style="margin:0"><button id="searchBtn" style="width:auto;margin:0">Search</button></div>
-    <div id="searchResults" style="margin-top:12px"></div>
-  </div>
-</div>
+<div id="searchModal" class="modalShade hidden"> <!-- Search modal, solid black -->
+  <div class="modalCard"> <!-- Box -->
+    <div class="row"><h3 class="grow">Search Friends</h3><button class="secondary" id="searchClose" style="width:auto;margin:0">✕</button></div> <!-- Title + Close -->
+    <div class="row"><input id="searchInput" placeholder="Search by username" style="margin:0"><button id="searchBtn" style="width:auto;margin:0">Search</button></div> <!-- Search bar -->
+    <div id="searchResults" style="margin-top:12px"></div> <!-- Results -->
+  </div> <!-- End of box -->
+</div> <!-- End of search -->
 
-<div id="toast"></div>
-<audio id="notifSound" preload="auto"><source src="https://actions.google.com/sounds/v1/alarms/phone_ringing.ogg" type="audio/ogg"></audio>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<div id="stalkModal" class="modalShade hidden"> <!-- FIX: View Profile / Stalk modal -->
+  <div class="modalCard"> <!-- Box -->
+    <div class="row"><h3 class="grow">Profile</h3><button class="secondary" id="stalkClose" style="width:auto;margin:0">✕</button></div> <!-- Title + Close -->
+    <img id="stalkCover" class="stalkCover" alt="Cover"> <!-- Cover of the person you are viewing -->
+    <div class="row" style="margin-top:-20px;padding-left:8px"><img id="stalkPic" class="avatar" style="width:60px;height:60px;border:3px solid #171020" alt="Pic"><div class="grow"><strong id="stalkName">User</strong><div id="stalkBio" class="small"></div></div></div> <!-- Picture + Name + Bio -->
+    <div id="stalkPosts" style="margin-top:12px"></div> <!-- Their posts -->
+    <button id="stalkMessageBtn">Message</button> <!-- Message button -->
+    <button class="secondary" id="stalkUnfriendBtn">Unfriend</button> <!-- Unfriend button, only this removes a friend -->
+  </div> <!-- End of box -->
+</div> <!-- End of stalk -->
+
+<div id="toast"></div> <!-- Notice -->
+<audio id="notifSound" preload="auto"><source src="https://actions.google.com/sounds/v1/alarms/phone_ringing.ogg" type="audio/ogg"></audio> <!-- Call sound -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script> <!-- Firebase App, for connection -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script> <!-- Firebase Auth, for login -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script> <!-- Firebase Firestore, for database -->
+<script> <!-- Start of JS -->
+const firebaseConfig = { /* Config of WAPCHAT in Firebase */
+  apiKey: "AIzaSyDc2Yx3c3MtujTck2_lHHUqV0vrbgu6sZY", /* Key of your project */
+  authDomain: "wapchat-f6126.firebaseapp.com", /* Domain for auth */
+  projectId: "wapchat-f6126", /* ID of project */
+  storageBucket: "wapchat-f6126.firebasestorage.app", /* Storage */
+  messagingSenderId: "257085623528", /* Sender ID */
+  appId: "1:257085623528:web:8f7c3e27eaabeec19bcd5d", /* App ID */
+  measurementId: "G-EXD1XBTTVH" /* Analytics */
+}; /* End of config */
+firebase.initializeApp(firebaseConfig); /* Connect to Firebase */
+const auth = firebase.auth(), db = firebase.firestore(), FV = firebase.firestore.FieldValue; /* Shortcut: auth, db, FieldValue */
+try{ db.enablePersistence({synchronizeTabs:true}).catch(err=>console.warn("Offline cache:",err.code||err)); }catch(err){ console.warn(err); } /* So even offline, there is cache */
+const $ = id => document.getElementById(id); /* Shortcut: $ = get element by ID */
+let me = null, meData = {}, signup = false, activeChat = null, activeChatName = "", chatUnsub = null, feedUnsub = null; /* Variables: who is logged in, which chat, etc */
+let incomingUnsub = null, peer = null, localStream = null, currentCallId = null, callUnsub = null, candidateUnsub = null; /* Variables for calls */
+let isMuted = false, isCamOff = false, usingFront = true, callStart = 0, callTimer = null, callLogWritten = false, feedLastDoc = null; /* Mute, Camera, Flip, Timer */
+let stalkEmail = "", stalkName = ""; /* Who you are viewing right now in View Profile */
+const rtcConfig = { iceServers: [ {urls:"stun:stun.l.google.com:19302"}, {urls:"stun:stun1.l.google.com:19302"} ] }; /* STUN server for calls */
+function toast(t){ $("toast").textContent=t; $("toast").style.display="block"; clearTimeout(toast._timer); toast._timer=setTimeout(()=>$("toast").style.display="none",3200); } /* Function: show small notice at bottom */
+function esc(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); } /* Function: make text safe, prevent hack */
+function chatId(a,b){ return [a.toLowerCase(),b.toLowerCase()].sort().join("__"); } /* Function: create chat ID, same no matter who starts first */
+function formatDuration(sec){ sec=Math.max(0,Math.floor(sec||0)); let h=Math.floor(sec/3600), m=Math.floor((sec%3600)/60), s=sec%60; if(h>0) return h+" hr "+m+" min"; if(m>0) return m+" min "+s+" sec"; return s+" sec"; } /* Function: turn seconds into 5 min 32 sec */
+function loudNotify(title, bodyText){ /* Function: loud notification */
+  try{ let a=$("notifSound"); if(a){ a.currentTime=0; a.play().catch(()=>{}); } }catch(e){} /* Play the sound */
+  try{ if(navigator.vibrate) navigator.vibrate([200,100,200]); }catch(e){} /* Vibrate on phone */
+  try{ if("Notification" in window && Notification.permission==="granted"){ new Notification(title,{body:bodyText}); } else if("Notification" in window && Notification.permission!=="denied"){ Notification.requestPermission(); } }catch(e){} /* Show in notification bar */
+  toast(title+" - "+bodyText); /* Also show in toast */
+} /* End of loudNotify */
+function applyTheme(light){ /* Function: change Dark / Light */
+  const root=document.documentElement; /* Get the root */
+  if(light){ /* If Light */
+    root.style.setProperty("--bg","#f4eef8"); root.style.setProperty("--panel","#ffffff"); root.style.setProperty("--panel2","#eeeeee"); root.style.setProperty("--line","#ddd0e8"); /* Light colors */
+    document.body.style.color="#20152a"; /* Dark text */
+    document.querySelectorAll("input,textarea").forEach(x=>{ x.style.background="#faf7fc"; x.style.color="#20152a"; }); /* Input light too */
+  } else { /* If Dark */
+    root.style.setProperty("--bg","#0a0614"); root.style.setProperty("--panel","#171020"); root.style.setProperty("--panel2","#21132d"); root.style.setProperty("--line","#34243f"); /* Dark colors */
+    document.body.style.color="#fff"; /* White text */
+    document.querySelectorAll("input,textarea").forEach(x=>{ x.style.background="#0e0917"; x.style.color="#fff"; }); /* Input dark too */
+  } /* End of if */
+  document.body.classList.toggle("light",!!light); /* Add light class if light */
+  localStorage.setItem("wapchat_theme", light ? "light" : "dark"); /* Save to phone so it does not disappear on refresh */
+  if($("themeBtn")) $("themeBtn").textContent = light ? "Switch to Dark Theme" : "Switch to Light Theme"; /* Change button text */
+} /* End of applyTheme */
+if(localStorage.getItem("wapchat_theme")==="light") applyTheme(true); else applyTheme(false); /* On open, read which theme is saved */
+$("themeBtn").onclick = ()=>{ applyTheme(!document.body.classList.contains("light")); }; /* When Switch Theme is tapped, reverse it */
+function updateConnection(){ const el=$("connectionStatus"); if(el) el.textContent = navigator.onLine ? "● Online" : "● Offline"; } /* Function: Online / Offline text */
+window.addEventListener("online",updateConnection); window.addEventListener("offline",updateConnection); /* Listen when online / offline */
+function showTab(name){ /* Function: switch tab */
+  document.querySelectorAll(".tab").forEach(x=>x.classList.add("hidden")); /* Hide all tabs */
+  if($(""+name+"Tab")) $(""+name+"Tab").classList.remove("hidden"); /* Show the selected one */
+  document.querySelectorAll("#topNav button").forEach(b=>b.classList.toggle("active", b.dataset.tab===name)); /* Highlight the icon */
+  if(name==="chats") loadChats(); /* If Chats, load chats */
+  if(name==="friends") loadFriends(); /* If Friends, load friends */
+  if(name==="groups") loadGroups(); /* If Groups, load groups */
+  if(name==="settings"){ loadCallHistory(); loadMissedCalls(); } /* If Settings, load call history */
+} /* End of showTab */
+document.querySelectorAll("#topNav button").forEach(b=>b.onclick=()=>showTab(b.dataset.tab)); /* When icon on top is tapped, call showTab */
+$("searchOpen").onclick = ()=>{ $("searchModal").classList.remove("hidden"); }; /* When Search icon is tapped, open search modal */
+$("searchClose").onclick = ()=>{ $("searchModal").classList.add("hidden"); }; /* When X is tapped, close search */
+$("stalkClose").onclick = ()=>{ $("stalkModal").classList.add("hidden"); }; /* When X in View Profile is tapped, close it */
+$("postFile").onchange = ()=>{ if($("postFile").files[0]) $("postFileName").textContent = $("postFile").files[0].name; else $("postFileName").textContent = "No photo selected"; }; /* When a picture is picked for Post, show file name */
+$("authToggle").onclick = e=>{ /* When Create account / Login link is tapped */
+  e.preventDefault(); signup=!signup; /* Reverse signup mode */
+  $("authTitle").textContent = signup ? "Create your WAPCHAT account" : "Welcome to WAPCHAT"; /* Change title */
+  $("authBtn").textContent = signup ? "Create Account" : "Login"; /* Change button */
+  $("authName").classList.toggle("hidden", !signup); /* Show Username only when signup */
+  $("authToggle").textContent = signup ? "Login" : "Create account"; /* Change link */
+  $("authToggleText").textContent = signup ? "Already have an account?" : "New to WAPCHAT?"; /* Change text */
+  $("authError").style.display="none"; /* Hide error */
+}; /* End of authToggle */
+$("authName").classList.add("hidden"); /* At start, hide Username, Login mode first */
+$("authBtn").onclick = async()=>{ /* When Login / Create Account is tapped */
+  const email=$("authEmail").value.trim().toLowerCase(), pass=$("authPass").value, name=$("authName").value.trim(); /* Get email, password, username */
+  $("authError").style.display="none"; /* Hide error */
+  if(!email||!pass){ $("authError").textContent="Please enter email and password."; $("authError").style.display="block"; return; } /* If no email or password, error */
+  if(signup && pass.length<6){ $("authError").textContent="Password must be at least 6 characters."; $("authError").style.display="block"; return; } /* If signup and password is short, error */
+  if(signup && !name){ $("authError").textContent="Please enter a username."; $("authError").style.display="block"; return; } /* If signup and no username, error */
+  $("authBtn").disabled=true; /* Disable button while logging in so it cannot double tap */
+  try{ /* Try to login / signup */
+    if(signup){ /* If signup */
+      const cred=await auth.createUserWithEmailAndPassword(email,pass); /* Create account in Firebase */
+      await db.collection("users").doc(email).set({uid:cred.user.uid,email,username:name,bio:"",profilePic:"",coverPic:"",friends:[],createdAt:FV.serverTimestamp(),lastSeen:FV.serverTimestamp()}); /* Save your username, not from email */
+    } else { /* If login */
+      await auth.signInWithEmailAndPassword(email,pass); /* Login */
+    } /* End of if signup */
+  }catch(e){ /* If error */
+    const messages={"auth/invalid-email":"Invalid email address.","auth/user-not-found":"Account not found. Create an account first.","auth/wrong-password":"Incorrect password.","auth/invalid-credential":"Incorrect email or password.","auth/email-already-in-use":"Email is already registered.","auth/weak-password":"Password must be at least 6 characters.","auth/network-request-failed":"No internet connection. Please connect and try again."}; /* Translation of errors */
+    $("authError").textContent = messages[e.code]||e.message; $("authError").style.display="block"; /* Show error */
+  }finally{ $("authBtn").disabled=false; } /* No matter what happens, enable button again */
+}; /* End of authBtn */
+$("logoutBtn").onclick = async()=>{ try{ await auth.signOut(); }catch(e){} }; /* When Log Out, sign out */
+auth.onAuthStateChanged(async user=>{ /* Listen if logged in or logged out */
+  if(!user){ /* If no one is logged in */
+    me=null; /* No user */
+    $("authBox").classList.remove("hidden"); /* Show login */
+    $("mainBox").classList.add("hidden"); /* Hide main */
+    $("topNav").classList.add("hidden"); /* Hide nav */
+    $("searchOpen").classList.add("hidden"); /* Hide search */
+    return; /* Done */
+  } /* End of if no user */
+  me=user; /* Save who is logged in */
+  $("authBox").classList.add("hidden"); /* Hide login, will not show again until logout */
+  $("mainBox").classList.remove("hidden"); /* Show main */
+  $("topNav").classList.remove("hidden"); /* Show nav */
+  $("searchOpen").classList.remove("hidden"); /* Show search */
+  const ref=db.collection("users").doc(user.email.toLowerCase()); /* Reference to your profile */
+  let snap=await ref.get(); /* Get your profile */
+  if(!snap.exists){ /* If new user, no profile yet */
+    let initialName = $("authName").value.trim() || user.email.split("@")[0]; /* Username from signup form, not from email if available */
+    await ref.set({uid:user.uid,email:user.email.toLowerCase(),username:initialName,bio:"",profilePic:"",coverPic:"",friends:[],createdAt:FV.serverTimestamp(),lastSeen:FV.serverTimestamp()},{merge:true}); /* Create profile */
+  } else { /* If profile already exists */
+    await ref.set({lastSeen:FV.serverTimestamp()},{merge:true}); /* Update only lastSeen, DO NOT overwrite username */
+  } /* End of if */
+  try{ await loadMyProfile(); }catch(err){ console.error(err); toast("Profile could not load: "+err.message); } /* Load your profile */
+  showTab("home"); listenFeed(); listenIncomingCalls(); updateConnection(); /* Show Home, load feed and calls */
+  if("Notification" in window && Notification.permission==="default"){ Notification.requestPermission(); } /* Ask permission for notification */
+}); /* End of onAuthStateChanged */
+async function loadMyProfile(){ /* Function: load your profile */
+  const s=await db.collection("users").doc(me.email.toLowerCase()).get(); /* Get your profile */
+  meData=s.data()||{}; /* Save to meData */
+  if(!meData.username) meData.username = me.email.split("@")[0]; /* If no username, only then use email */
+  $("profileName").textContent = meData.username||"User"; /* Show username */
+  $("profileBioText").textContent = meData.bio||""; /* Show bio */
+  $("settingsEmail").textContent = me.email; /* Email, in Settings only, not in Profile */
+  $("editName").value = meData.username||""; /* Put username in edit box */
+  $("editBio").value = meData.bio||""; /* Put bio in edit box */
+  $("profilePreview").src = meData.profilePic || "data:image/svg+xml,[STRIPPED]
 <script>
-const firebaseConfig = {
-  apiKey: "AIzaSyDc2Yx3c3MtujTck2_lHHUqV0vrbgu6sZY",
-  authDomain: "wapchat-f6126.firebaseapp.com",
-  projectId: "wapchat-f6126",
-  storageBucket: "wapchat-f6126.firebasestorage.app",
-  messagingSenderId: "257085623528",
-  appId: "1:257085623528:web:8f7c3e27eaabeec19bcd5d",
-  measurementId: "G-EXD1XBTTVH"
-};
-firebase.initializeApp(firebaseConfig);
-const auth = firebase.auth(), db = firebase.firestore(), FV = firebase.firestore.FieldValue;
-try{ db.enablePersistence({synchronizeTabs:true}).catch(err=>console.warn("Offline cache:",err.code||err)); }catch(err){ console.warn(err); }
+// === COMPRESS IMAGE - makes picture smaller so upload is fast ===
+function compressImage(file, cb){ // Function: compress picture
+  let r = new FileReader(); // Reader to read file
+  r.onload = function(ev){ // When file is read
+    let img = new Image(); // Create image
+    img.onload = function(){ // When image is loaded
+      let c = document.createElement("canvas"); // Create canvas to resize
+      let scale = Math.min(1, 800/img.width); // Max width 800, so not too big
+      c.width = img.width*scale; c.height = img.height*scale; // Set new size
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height); // Draw resized image
+      cb(c.toDataURL("image/jpeg",0.7)); // Return as JPEG, 70% quality
+    }; // End of img.onload
+    img.src = ev.target.result; // Load image from file
+  }; // End of r.onload
+  r.readAsDataURL(file); // Read file as data URL
+} // End of compressImage
 
-const $ = id => document.getElementById(id);
-let me = null, meData = {}, signup = false, activeChat = null, activeChatName = "", chatUnsub = null, feedUnsub = null;
-let incomingUnsub = null, peer = null, localStream = null, currentCallId = null, callUnsub = null, candidateUnsub = null;
-let isMuted = false, isCamOff = false, usingFront = true, callStart = 0, callTimer = null, callLogWritten = false, feedLastDoc = null;
-const rtcConfig = { iceServers: [ {urls:"stun:stun.l.google.com:19302"}, {urls:"stun:stun1.l.google.com:19302"} ] };
+// === SAVE PROFILE - Username stays until you change it ===
+$("profileFile").onchange = function(){ // When Profile file is picked from Gallery
+  let f = this.files[0]; if(!f) return; // If no file, stop
+  compressImage(f, async function(url){ // Compress it first
+    try{ await db.collection("users").doc(me.email.toLowerCase()).set({profilePic:url,lastSeen:FV.serverTimestamp()},{merge:true}); meData.profilePic=url; $("profilePreview").src=url; toast("Profile photo updated!"); }catch(e){ toast("Photo failed: "+e.message); } // Save to Firebase, show preview
+  }); // End of compress
+}; // End of profileFile
+$("coverFile").onchange = function(){ // When Cover file is picked from Gallery
+  let f = this.files[0]; if(!f) return; // If no file, stop
+  compressImage(f, async function(url){ // Compress it first
+    try{ await db.collection("users").doc(me.email.toLowerCase()).set({coverPic:url,lastSeen:FV.serverTimestamp()},{merge:true}); meData.coverPic=url; $("coverPreview").src=url; toast("Cover photo updated!"); }catch(e){ toast("Cover failed: "+e.message); } // Save to Firebase, show preview
+  }); // End of compress
+}; // End of coverFile
+$("saveProfile").onclick = async()=>{ // When Save Profile is tapped
+  let n=$("editName").value.trim(), b=$("editBio").value.trim(); // Get username and bio
+  if(!n){ toast("Please enter a username."); return; } // If no username, error
+  try{ // Try to save
+    await db.collection("users").doc(me.email.toLowerCase()).set({username:n,bio:b,lastSeen:FV.serverTimestamp()},{merge:true}); // Save username and bio
+    meData.username=n; meData.bio=b; // Update local data
+    $("profileName").textContent=n; $("profileBioText").textContent=b; // Show new name and bio
+    toast("Profile saved!"); // Say saved
+  }catch(e){ toast("Save failed: "+e.message); } // If error, say it
+}; // End of saveProfile
 
-function toast(t){ $("toast").textContent=t; $("toast").style.display="block"; clearTimeout(toast._timer); toast._timer=setTimeout(()=>$("toast").style.display="none",3200); }
-function esc(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
-function chatId(a,b){ return [a.toLowerCase(),b.toLowerCase()].sort().join("__"); }
-function formatDuration(sec){ sec=Math.max(0,Math.floor(sec||0)); let h=Math.floor(sec/3600), m=Math.floor((sec%3600)/60), s=sec%60; if(h>0) return h+" hr "+m+" min"; if(m>0) return m+" min "+s+" sec"; return s+" sec"; }
-function formatCallTime(ms){ let d=new Date(ms); return d.toLocaleString(); }
-
-// Loud Notification - even if not in background
-function loudNotify(title, bodyText){
-  try{ let a=$("notifSound"); if(a){ a.currentTime=0; a.play().catch(()=>{}); } }catch(e){}
-  try{ if(navigator.vibrate) navigator.vibrate([200,100,200]); }catch(e){}
-  try{
-    if("Notification" in window && Notification.permission==="granted"){ new Notification(title,{body:bodyText}); }
-    else if("Notification" in window && Notification.permission!=="denied"){ Notification.requestPermission(); }
-  }catch(e){}
-  toast(title+" - "+bodyText);
-}
-
-function applyTheme(light){
-  const root=document.documentElement;
-  if(light){
-    root.style.setProperty("--bg","#f4eef8"); root.style.setProperty("--panel","#ffffff"); root.style.setProperty("--panel2","#eeeeee"); root.style.setProperty("--line","#ddd0e8");
-    document.body.style.color="#20152a";
-    document.querySelectorAll("input,textarea").forEach(x=>{ x.style.background="#faf7fc"; x.style.color="#20152a"; });
-  } else {
-    root.style.setProperty("--bg","#0a0614"); root.style.setProperty("--panel","#171020"); root.style.setProperty("--panel2","#21132d"); root.style.setProperty("--line","#34243f");
-    document.body.style.color="#fff";
-    document.querySelectorAll("input,textarea").forEach(x=>{ x.style.background="#0e0917"; x.style.color="#fff"; });
-  }
-  document.body.classList.toggle("light",!!light);
-  localStorage.setItem("wapchat_theme", light ? "light" : "dark");
-  if($("themeBtn")) $("themeBtn").textContent = light ? "Switch to Dark Theme" : "Switch to Light Theme";
-}
-if(localStorage.getItem("wapchat_theme")==="light") applyTheme(true); else applyTheme(false);
-$("themeBtn").onclick = ()=>{ applyTheme(!document.body.classList.contains("light")); };
-
-function updateConnection(){ const el=$("connectionStatus"); if(el) el.textContent = navigator.onLine ? "● Online" : "● Offline"; }
-window.addEventListener("online",updateConnection); window.addEventListener("offline",updateConnection);
-
-function showTab(name){
-  document.querySelectorAll(".tab").forEach(x=>x.classList.add("hidden"));
-  if($(""+name+"Tab")) $(""+name+"Tab").classList.remove("hidden");
-  document.querySelectorAll("#topNav button").forEach(b=>b.classList.toggle("active", b.dataset.tab===name));
-  if(name==="chats") loadChats();
-  if(name==="friends") loadFriends();
-  if(name==="groups") loadGroups();
-  if(name==="settings"){ loadCallHistory(); loadMissedCalls(); }
-}
-document.querySelectorAll("#topNav button").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
-
-// Search Modal - only when logged in
-$("searchOpen").onclick = ()=>{ $("searchModal").classList.remove("hidden"); };
-$("searchClose").onclick = ()=>{ $("searchModal").classList.add("hidden"); };
-
-// === PLUS ICON - DIRECT TO GALLERY - NO CHOOSE FILE ===
-$("profilePlusBtn").onclick = ()=> $("profileFile").click();
-$("coverPlusBtn").onclick = ()=> $("coverFile").click();
-$("postPlusBtn").onclick = ()=> $("postFile").click();
-$("postFile").onchange = ()=>{ if($("postFile").files[0]) $("postFileName").textContent = $("postFile").files[0].name; else $("postFileName").textContent = "No photo selected"; };
-
-// === AUTH ===
-$("authToggle").onclick = e=>{
-  e.preventDefault(); signup=!signup;
-  $("authTitle").textContent = signup ? "Create your WAPCHAT account" : "Welcome to WAPCHAT";
-  $("authBtn").textContent = signup ? "Create Account" : "Login";
-  $("authName").classList.toggle("hidden", !signup);
-  $("authToggle").textContent = signup ? "Login" : "Create account";
-  $("authToggleText").textContent = signup ? "Already have an account?" : "New to WAPCHAT?";
-  $("authError").style.display="none";
-};
-$("authName").classList.add("hidden");
-
-$("authBtn").onclick = async()=>{
-  const email=$("authEmail").value.trim().toLowerCase(), pass=$("authPass").value, name=$("authName").value.trim();
-  $("authError").style.display="none";
-  if(!email||!pass){ $("authError").textContent="Please enter email and password."; $("authError").style.display="block"; return; }
-  if(signup && pass.length<6){ $("authError").textContent="Password must be at least 6 characters."; $("authError").style.display="block"; return; }
-  if(signup && !name){ $("authError").textContent="Please enter a username."; $("authError").style.display="block"; return; }
-  $("authBtn").disabled=true;
-  try{
-    if(signup){
-      const cred=await auth.createUserWithEmailAndPassword(email,pass);
-      await db.collection("users").doc(email).set({uid:cred.user.uid,email,username:name,bio:"",profilePic:"",coverPic:"",friends:[],createdAt:FV.serverTimestamp(),lastSeen:FV.serverTimestamp()});
-    } else {
-      await auth.signInWithEmailAndPassword(email,pass);
-    }
-  }catch(e){
-    const messages={"auth/invalid-email":"Invalid email address.","auth/user-not-found":"Account not found. Create an account first.","auth/wrong-password":"Incorrect password.","auth/invalid-credential":"Incorrect email or password.","auth/email-already-in-use":"Email is already registered.","auth/weak-password":"Password must be at least 6 characters.","auth/network-request-failed":"No internet connection. Please connect and try again."};
-    $("authError").textContent = messages[e.code]||e.message; $("authError").style.display="block";
-  }finally{ $("authBtn").disabled=false; }
-};
-
-$("logoutBtn").onclick = async()=>{ try{ await auth.signOut(); }catch(e){} };
-
-auth.onAuthStateChanged(async user=>{
-  if(!user){
-    me=null;
-    $("authBox").classList.remove("hidden");
-    $("mainBox").classList.add("hidden");
-    $("topNav").classList.add("hidden");
-    $("searchOpen").classList.add("hidden");
-    return;
-  }
-  me=user;
-  // Show app, hide login portal - login will not show again until logout
-  $("authBox").classList.add("hidden");
-  $("mainBox").classList.remove("hidden");
-  $("topNav").classList.remove("hidden");
-  $("searchOpen").classList.remove("hidden");
-  const ref=db.collection("users").doc(user.email.toLowerCase());
-  let snap=await ref.get();
-  if(!snap.exists){
-    // New user - create once, username from signup form if available, else from email
-    let initialName = $("authName").value.trim() || user.email.split("@")[0];
-    await ref.set({uid:user.uid,email:user.email.toLowerCase(),username:initialName,bio:"",profilePic:"",coverPic:"",friends:[],createdAt:FV.serverTimestamp(),lastSeen:FV.serverTimestamp()},{merge:true});
-  } else {
-    // Existing user - NEVER overwrite username from email
-    await ref.set({lastSeen:FV.serverTimestamp()},{merge:true});
-  }
-  try{ await loadMyProfile(); }catch(err){ console.error(err); toast("Profile could not load: "+err.message); }
-  showTab("home"); listenFeed(); listenIncomingCalls(); updateConnection();
-  if("Notification" in window && Notification.permission==="default"){ Notification.requestPermission(); }
-});
-
-async function loadMyProfile(){
-  const s=await db.collection("users").doc(me.email.toLowerCase()).get();
-  meData=s.data()||{};
-  // Username is kept - never replaced by email
-  if(!meData.username) meData.username = me.email.split("@")[0];
-  $("profileName").textContent = meData.username||"User";
-  $("profileBioText").textContent = meData.bio||"";
-  // Email is PRIVATE - only in Settings, not in Profile
-  $("settingsEmail").textContent = me.email;
-  $("editName").value = meData.username||"";
-  $("editBio").value = meData.bio||"";
-  $("profilePreview").src = meData.profilePic || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='68' height='68'%3E%3Crect width='68' height='68' fill='%2343245b'/%3E%3Ctext x='50%25' y='65%25' font-size='28' fill='white' text-anchor='middle'%3E"+encodeURIComponent((meData.username||"U")[0].toUpperCase())+"%3C/text%3E%3C/svg%3E";
-  $("coverPreview").src = meData.coverPic || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='760' height='120'%3E%3Crect width='760' height='120' fill='%23291536'/%3E%3C/svg%3E";
-}
-
-function compressImage(file, cb){
-  let r=new FileReader();
-  r.onload=function(ev){
-    let img=new Image();
-    img.onload=function(){
-      let c=document.createElement("canvas");
-      let scale=Math.min(1,800/img.width);
-      c.width=img.width*scale; c.height=img.height*scale;
-      c.getContext("2d").drawImage(img,0,0,c.width,c.height);
-      cb(c.toDataURL("image/jpeg",0.7));
-    };
-    img.src=ev.target.result;
-  };
-  r.readAsDataURL(file);
-}
-
-$("profileFile").onchange = ()=>{
-  let f=$("profileFile").files[0]; if(!f) return;
-  compressImage(f, async url=>{
-    try{ await db.collection("users").doc(me.email.toLowerCase()).set({profilePic:url,lastSeen:FV.serverTimestamp()},{merge:true}); meData.profilePic=url; $("profilePreview").src=url; toast("Profile photo updated!"); }catch(e){ toast("Photo failed: "+e.message); }
-  });
-};
-$("coverFile").onchange = ()=>{
-  let f=$("coverFile").files[0]; if(!f) return;
-  compressImage(f, async url=>{
-    try{ await db.collection("users").doc(me.email.toLowerCase()).set({coverPic:url,lastSeen:FV.serverTimestamp()},{merge:true}); meData.coverPic=url; $("coverPreview").src=url; toast("Cover photo updated!"); }catch(e){ toast("Cover failed: "+e.message); }
-  });
-};
-
-$("saveProfile").onclick = async()=>{
-  const n=$("editName").value.trim(), b=$("editBio").value.trim();
-  if(!n){ toast("Please enter a username."); return; }
-  try{
-    await db.collection("users").doc(me.email.toLowerCase()).set({username:n,bio:b,lastSeen:FV.serverTimestamp()},{merge:true});
-    meData.username=n; meData.bio=b;
-    $("profileName").textContent=n; $("profileBioText").textContent=b;
-    toast("Profile saved!");
-  }catch(e){ toast("Save failed: "+e.message); }
-};
-
-// === SEARCH BY USERNAME - NO EMAIL - LIMIT 20 FOR BILLION USERS ===
-async function searchUsersByUsername(q){
-  q=q.trim().toLowerCase(); if(q.length<1) return [];
-  // Fast indexed query
-  let snap=await db.collection("users").orderBy("username").startAt(q).endAt(q+"\uf8ff").limit(20).get();
-  let list=[];
-  snap.forEach(d=>{ let u=d.data(); u.email=d.id; if(u.email.toLowerCase()!==me.email.toLowerCase()) list.push(u); });
-  if(list.length) return list;
-  // Fallback - contains search, still limited
-  let snap2=await db.collection("users").limit(20).get();
-  snap2.forEach(d=>{ let u=d.data(); u.email=d.id; if((u.username||"").toLowerCase().includes(q) && u.email.toLowerCase()!==me.email.toLowerCase() && !list.find(x=>x.email===u.email)) list.push(u); });
-  return list;
-}
-async function renderSearchResults(q, boxEl){
-  boxEl.innerHTML="<div class='small'>Searching…</div>";
-  try{
-    let list=await searchUsersByUsername(q);
-    if(!list.length){ boxEl.innerHTML="<div class='small'>No user found.</div>"; return; }
-    boxEl.innerHTML="";
-    list.forEach(u=>{
-      let div=document.createElement("div"); div.className="person row";
-      // Username only - email is private
-      div.innerHTML='<div class="avatar">'+esc((u.username||"U")[0].toUpperCase())+'</div><div class="grow"><b>'+esc(u.username||"User")+'</b></div><button data-add="'+esc(u.email)+'">Add</button>';
-      div.querySelector("[data-add]").onclick=()=>sendFriendRequest(u.email, u.username||"User");
-      boxEl.appendChild(div);
-    });
-  }catch(e){ boxEl.innerHTML="<div class='small'>Search failed: "+esc(e.message)+"</div>"; }
-}
-$("searchBtn").onclick = ()=> renderSearchResults($("searchInput").value, $("searchResults"));
-$("searchInput").onkeydown = e=>{ if(e.key==="Enter") renderSearchResults($("searchInput").value, $("searchResults")); };
-$("findUserBtn").onclick = ()=> renderSearchResults($("findUser").value, $("userResult"));
-</script>
+// === FIND USER - Username only, No Email, Limit 20 ===
+async function findUser(email){ // Function: find one user by email
+  try{ const s=await db.collection("users").doc(email.toLowerCase()).get(); return s.exists ? s.data() : null; }catch(e){ return null; } // Get user, if none return null
+} // End of findUser
+async function searchByUsername(q){ // Function: search by username
+  q=q.trim().toLowerCase(); if(q.length<2) return []; // If less than 2 letters, return empty
+  let snap = await db.collection("users").orderBy("username").startAt(q).endAt(q+"\uf8ff").limit(20).get(); // Search username that starts with q, max 20
+  let arr=[]; snap.forEach(d=>{ let u=d.data(); if(u.email.toLowerCase()!==me.email.toLowerCase()) arr.push({email:d.id,...u}); }); // Add all except yourself
+  if(!arr.length){ // If no result
+    let s2 = await db.collection("users").limit(20).get(); // Get first 20 users
+    s2.forEach(d=>{ let u=d.data(); if((u.username||"").toLowerCase().includes(q) && u.email.toLowerCase()!==me.email.toLowerCase()) arr.push({email:d.id,...u}); }); // Filter if username contains q
+  } // End of if no result
+  return arr; // Return results
+} // End of searchByUsername
+$("searchBtn").onclick = async()=>{ // When Search button in Search Modal is tapped
+  let q=$("searchInput").value.trim(); if(!q) return; // If empty, stop
+  let users = await searchByUsername(q); // Search
+  $("searchResults").innerHTML=""; // Clear old results
+  if(!users.length){ $("searchResults").innerHTML="<p class='small'>No user found</p>"; return; } // If none, say it
+  users.forEach(u=>{ // For each user found
+    let div=document.createElement("div"); div.className="person row"; // Create row
+    div.innerHTML=`<img class="avatar" src="${u.profilePic||"data:image/svg+xml,[STRIPPED]
 <script>
-// === COMPRESS IMAGE ===
-function compressImage(file, cb){
-  let r = new FileReader();
-  r.onload = function(ev){
-    let img = new Image();
-    img.onload = function(){
-      let c = document.createElement("canvas");
-      let scale = Math.min(1, 800/img.width);
-      c.width = img.width*scale; c.height = img.height*scale;
-      c.getContext("2d").drawImage(img,0,0,c.width,c.height);
-      cb(c.toDataURL("image/jpeg",0.7));
-    };
-    img.src = ev.target.result;
-  };
-  r.readAsDataURL(file);
-}
-
-// === SAVE PROFILE - USERNAME STAYS UNTIL YOU CHANGE IT ===
-$("profileFile").onchange = function(){
-  let f = this.files[0]; if(!f) return;
-  compressImage(f, async function(url){
-    try{ await db.collection("users").doc(me.email.toLowerCase()).set({profilePic:url,lastSeen:FV.serverTimestamp()},{merge:true}); meData.profilePic=url; $("profilePreview").src=url; toast("Profile photo updated!"); }catch(e){ toast("Photo failed: "+e.message); }
-  });
-};
-$("coverFile").onchange = function(){
-  let f = this.files[0]; if(!f) return;
-  compressImage(f, async function(url){
-    try{ await db.collection("users").doc(me.email.toLowerCase()).set({coverPic:url,lastSeen:FV.serverTimestamp()},{merge:true}); meData.coverPic=url; $("coverPreview").src=url; toast("Cover photo updated!"); }catch(e){ toast("Cover failed: "+e.message); }
-  });
-};
-$("saveProfile").onclick = async()=>{
-  let n=$("editName").value.trim(), b=$("editBio").value.trim();
-  if(!n){ toast("Please enter a username."); return; }
-  try{
-    await db.collection("users").doc(me.email.toLowerCase()).set({username:n,bio:b,lastSeen:FV.serverTimestamp()},{merge:true});
-    meData.username=n; meData.bio=b;
-    $("profileName").textContent=n; $("profileBioText").textContent=b;
-    toast("Profile saved!");
-  }catch(e){ toast("Save failed: "+e.message); }
-};
-
-// === FIND USER - USERNAME ONLY, NO EMAIL, LIMIT 20 ===
-async function findUser(email){
-  try{ const s=await db.collection("users").doc(email.toLowerCase()).get(); return s.exists ? s.data() : null; }catch(e){ return null; }
-}
-async function searchByUsername(q){
-  q=q.trim().toLowerCase(); if(q.length<2) return [];
-  let snap = await db.collection("users").orderBy("username").startAt(q).endAt(q+"\uf8ff").limit(20).get();
-  let arr=[]; snap.forEach(d=>{ let u=d.data(); if(u.email.toLowerCase()!==me.email.toLowerCase()) arr.push({email:d.id,...u}); });
-  if(!arr.length){
-    let s2 = await db.collection("users").limit(20).get();
-    s2.forEach(d=>{ let u=d.data(); if((u.username||"").toLowerCase().includes(q) && u.email.toLowerCase()!==me.email.toLowerCase()) arr.push({email:d.id,...u}); });
-  }
-  return arr;
-}
-$("findUserBtn").onclick = async()=>{
-  let q=$("findUser").value.trim(); if(!q) return;
-  let users = await searchByUsername(q);
-  $("userResult").innerHTML="";
-  if(!users.length){ $("userResult").innerHTML="<p class='small'>No user found</p>"; return; }
-  users.forEach(u=>{
-    let div=document.createElement("div"); div.className="person row";
-    div.innerHTML=`<img class="avatar" src="${u.profilePic||"data:image/svg+xml,[STRIPPED] 500)`;
-}
-
-// === FEED - LIKE COUNT + COMMENT COUNT + DELETE ===
-$("postBtn").onclick = async()=>{
-  let text=$("postText").value.trim();
-  let file=$("postFile").files[0];
-  if(!text && !file){ toast("Write something first"); return; }
-  $("postBtn").disabled=true;
-  try{
-    let imageUrl="";
-    if(file && file.type.startsWith("image/")){ imageUrl = await new Promise(res=>compressImage(file,res)); }
-    await db.collection("posts").add({text, image:imageUrl, from:me.email.toLowerCase(), fromName:meData.username||"User", likes:[], commentCount:0, createdAt:FV.serverTimestamp()});
-    $("postText").value=""; $("postFile").value=""; $("postFileName").textContent="No photo selected";
-    toast("Posted!");
-  }catch(e){ toast("Post failed: "+e.message); }finally{ $("postBtn").disabled=false; }
-};
-
-function listenFeed(){
-  if(feedUnsub) feedUnsub();
-  feedUnsub = db.collection("posts").orderBy("createdAt","desc").limit(20).onSnapshot(snap=>{
-    let box=$("feedList"); box.innerHTML="";
-    if(snap.empty){ box.innerHTML="<div class='muted'>No posts yet. Be the first!</div>"; $("loadMoreFeed").classList.add("hidden"); return; }
-    feedLastDoc = snap.docs[snap.docs.length-1];
-    $("loadMoreFeed").classList.remove("hidden");
-    snap.forEach(d=>{ renderPost(d.id, d.data(), box); });
-  });
-}
-$("loadMoreFeed").onclick = async()=>{
-  if(!feedLastDoc) return;
-  let snap = await db.collection("posts").orderBy("createdAt","desc").startAfter(feedLastDoc).limit(20).get();
-  let box=$("feedList");
-  if(snap.empty){ $("loadMoreFeed").classList.add("hidden"); return; }
-  feedLastDoc = snap.docs[snap.docs.length-1];
-  snap.forEach(d=>{ renderPost(d.id, d.data(), box); });
-};
-
-function renderPost(id, p, box){
-  let div=document.createElement("div"); div.className="post";
-  let liked = (p.likes||[]).map(x=>(x||"").toLowerCase()).includes(me.email.toLowerCase());
-  let likeCount = (p.likes||[]).length;
-  let commentCount = p.commentCount || 0;
-  div.innerHTML = `
-    <div class="row" style="cursor:pointer"><img class="avatar" src="${p.fromPic||"data:image/svg+xml,[STRIPPED] 500)`;
-}
-
-async function loadComments(postId, box){
-  let snap = await db.collection("posts").doc(postId).collection("comments").orderBy("createdAt","asc").limit(50).get();
-  box.innerHTML="";
-  if(snap.empty){ box.innerHTML="<div class='small'>No comments yet</div>"; return; }
-  snap.forEach(d=>{
-    let c=d.data();
-    let div=document.createElement("div");
-    div.style.cssText="display:flex;justify-content:space-between;align-items:center;padding:8px;background:#1c1533;border-radius:10px;margin-top:6px;font-size:13px";
-    let del="";
-    if((c.from||"").toLowerCase()===me.email.toLowerCase()) del=`<button class="secondary" style="width:auto;padding:4px 8px" onclick="deleteComment('${postId}','${d.id}')">Delete</button>`;
-    div.innerHTML=`<span><b>${esc(c.fromName||"User")}:</b> ${esc(c.text||"")}</span>${del}`;
-    box.appendChild(div);
-  });
-}
-window.deleteComment = async function(postId, cid){
-  if(!confirm("Delete this comment?")) return;
-  try{
-    await db.collection("posts").doc(postId).collection("comments").doc(cid).delete();
-    await db.collection("posts").doc(postId).set({commentCount:FV.increment(-1)},{merge:true});
-    toast("Comment deleted");
-  }catch(e){ toast(e.message); }
-};
-
-// === FRIENDS ===
-async function sendFriendRequest(toEmail, toName){
-  if(toEmail.toLowerCase()===me.email.toLowerCase()){ toast("This is you!"); return; }
-  try{
-    let snap = await db.collection("friendRequests").where("from","==",me.email.toLowerCase()).where("to","==",toEmail.toLowerCase()).where("status","==","pending").get();
-    if(!snap.empty){ toast("You already have a pending request"); return; }
-    await db.collection("friendRequests").add({from:me.email.toLowerCase(),fromName:meData.username||"User",to:toEmail.toLowerCase(),toName:toName,status:"pending",createdAt:FV.serverTimestamp()});
-    toast("Request sent!"); loudNotify("Friend Request","Request sent to "+toName);
-  }catch(e){ toast("Request failed: "+e.message); }
-}
-async function loadFriends(){
-  try{
-    let snap = await db.collection("friendRequests").where("to","==",me.email.toLowerCase()).where("status","==","pending").get();
-    let box=$("requestsList"); box.innerHTML="";
-    if(snap.empty) box.innerHTML="No pending requests.";
-    else snap.forEach(d=>{
-      let r=d.data(); let div=document.createElement("div"); div.className="person row";
-      div.innerHTML=`<div class="grow"><b>${esc(r.fromName||"User")}</b><div class="small">Wants to be your friend</div></div><button onclick="acceptReq('${d.id}','${r.from}')">Accept</button><button class="secondary" onclick="declineReq('${d.id}')">Decline</button>`;
-      box.appendChild(div);
-    });
-    let doc = await db.collection("users").doc(me.email.toLowerCase()).get();
-    let friends = doc.data()?.friends||[];
-    let fbox=$("friendsList"); fbox.innerHTML="";
-    if(!friends.length){ fbox.innerHTML="No friends yet. Search and Add!"; return; }
-    let docs = await Promise.all(friends.slice(0,50).map(e=>db.collection("users").doc(e).get()));
-    docs.forEach(ud=>{
-      let u=ud.data()||{}; let email=ud.id; let label=u.username||"User";
-      let div=document.createElement("div"); div.className="person row";
-      div.innerHTML=`<img class="avatar" src="${u.profilePic||"data:image/svg+xml,[STRIPPED] 500)`;
-}
-
-// === GROUPS ===
-async function loadGroups(){
-  try{
-    let snap = await db.collection("groups").where("members","array-contains",me.email.toLowerCase()).limit(20).get();
-    let box=$("groupList"); box.innerHTML="";
-    if(snap.empty){ box.innerHTML="No groups yet"; return; }
-    snap.forEach(d=>{
-      let g=d.data(); let div=document.createElement("div"); div.className="person row";
-      div.innerHTML=`<div class="grow"><b>👨‍👩‍👧 ${esc(g.name||"Group")}</b><div class="small">${(g.members||[]).length} members</div></div><button onclick="openGroupChat('${d.id}','${esc(g.name||"Group")}')">Open</button>`;
-      box.appendChild(div);
-    });
-    let doc = await db.collection("users").doc(me.email.toLowerCase()).get();
-    let friends = doc.data()?.friends||[];
-    let gf=$("groupFriendList"); gf.innerHTML="";
-    if(!friends.length){ gf.innerHTML="<div class='small'>Add friends first</div>"; return; }
-    let fdocs = await Promise.all(friends.slice(0,50).map(e=>db.collection("users").doc(e).get()));
-    fdocs.forEach(fd=>{
-      let u=fd.data()||{}; let l=document.createElement("label"); l.style.display="block"; l.style.margin="4px 0";
-      l.innerHTML=`<input type="checkbox" value="${fd.id}" class="groupMember"> ${esc(u.username||"User")}`;
-      gf.appendChild(l);
-    });
-  }catch(e){}
-}
-$("createGroupBtn").onclick = async()=>{
-  let name=$("groupName").value.trim(); if(!name){ toast("Please enter group name"); return; }
-  let checked=[...document.querySelectorAll(".groupMember:checked")].map(c=>c.value);
-  if(!checked.length){ toast("Select at least 1 friend"); return; }
-  try{ await db.collection("groups").add({name,members:[me.email.toLowerCase(),...checked],createdBy:me.email.toLowerCase(),createdAt:FV.serverTimestamp()}); $("groupName").value=""; toast("Group created!"); loadGroups(); }catch(e){ toast("Create group failed: "+e.message); }
-};
-window.openGroupChat = function(gid, gname){ toast("Group chat: "+gname+" - Open from Chats"); };
-
-// === CHATS - HISTORY NEVER DELETES UNLESS YOU DELETE ===
-async function openChat(email, name){
-  activeChat = chatId(me.email.toLowerCase(), email.toLowerCase());
-  activeChatName = name||email;
-  $("chatTitle").textContent = name||"Chat";
-  $("chatStatus").textContent = "Private conversation";
-  $("chatPanel").classList.remove("hidden");
-  $("messages").innerHTML="";
-  if(chatUnsub) chatUnsub();
-  chatUnsub = db.collection("chats").doc(activeChat).collection("messages").orderBy("createdAt","asc").limitToLast(100).onSnapshot(snap=>{
-    let box=$("messages"); box.innerHTML="";
-    snap.forEach(d=>{
-      let m=d.data(); let isMe=(m.from||"").toLowerCase()===me.email.toLowerCase();
-      let div=document.createElement("div"); div.className="bubble"+(isMe?" mine":"");
-      div.innerHTML = `<div>${esc(m.text||"")}</div><div class="small">${m.createdAt?new Date(m.createdAt.toDate()).toLocaleString():""} ${isMe?`<a href="#" data-unsend="${d.id}" style="color:#fca5a5">Unsend</a>`:""}</div>`;
-      box.appendChild(div);
-    });
-    box.scrollTop=box.scrollHeight;
-  });
-  db.collection("chats").doc(activeChat).collection("messages").where("from","==",email.toLowerCase()).where("seen","==",false).get().then(s=>{ s.forEach(d=>d.ref.update({seen:true}).catch(()=>{})); }).catch(()=>{});
-}
-$("backChat").onclick = ()=>{ $("chatPanel").classList.add("hidden"); activeChat=null; if(chatUnsub) chatUnsub(); loadChats(); };
-async function sendMessage(){
-  const text=$("messageInput").value.trim(); if(!text||!activeChat) return;
-  $("sendBtn").disabled=true;
-  try{
-    await db.collection("chats").doc(activeChat).collection("messages").add({from:me.email.toLowerCase(),to:activeChat.split("__").find(x=>x!==me.email.toLowerCase()),text,seen:false,createdAt:FV.serverTimestamp()});
-    $("messageInput").value="";
-  }catch(e){ toast(e.message); }finally{ $("sendBtn").disabled=false; }
-}
-$("sendBtn").onclick = sendMessage;
-$("messageInput").addEventListener("keydown",e=>{ if(e.key==="Enter") sendMessage(); });
-$("messages").onclick = async e=>{
-  const b=e.target.closest("[data-unsend]");
-  if(b && confirm("Unsend this message?")) await db.collection("chats").doc(activeChat).collection("messages").doc(b.dataset.unsend).delete();
-};
-async function loadChats(){
-  let box=$("chatList"); box.innerHTML="Loading…";
-  try{
-    let s=await db.collection("chats").limit(50).get(), ids=[];
-    s.forEach(d=>{ if(d.id.split("__").includes(me.email.toLowerCase())) ids.push(d.id); });
-    box.innerHTML=""; if(!ids.length){ box.innerHTML="No conversations yet."; return; }
-    for(const id of ids.slice(0,20)){
-      const other=id.split("__").find(x=>x!==me.email.toLowerCase()), u=await findUser(other);
-      const el=document.createElement("div"); el.className="chatitem row";
-      el.innerHTML=`<img class="avatar" src="${u?.profilePic||"data:image/svg+xml,[STRIPPED]
-<script>
-// === CALLS - BIG VIDEO + FLIP CAMERA WORKING + DURATION + MISSED CALLS ===
-async function mediaForCall(video){
-  localStream = await navigator.mediaDevices.getUserMedia({audio:true, video: video ? {width:{ideal:1280},height:{ideal:720},facingMode:usingFront?"user":"environment"} : false});
-  $("localVideo").srcObject = localStream;
-  $("localVideo").classList.toggle("hidden", !video);
-}
-function makePeer(callId){
-  peer = new RTCPeerConnection(rtcConfig);
-  localStream.getTracks().forEach(t=>peer.addTrack(t, localStream));
-  peer.ontrack = e=>{ $("remoteVideo").srcObject = e.streams[0]; };
-  peer.onicecandidate = e=>{ if(e.candidate) db.collection("calls").doc(callId).collection("candidates").add({candidate:e.candidate.toJSON(),from:me.email.toLowerCase()}); };
-  peer.onconnectionstatechange = ()=>{ if(["failed","disconnected"].includes(peer.connectionState)) toast("Call connection is unstable. Check your connection."); };
-  return peer;
-}
-function startCallTimer(){
-  callStart = Date.now();
-  clearInterval(callTimer);
-  callTimer = setInterval(()=>{
-    let s = Math.floor((Date.now()-callStart)/1000);
-    let m = Math.floor(s/60); let sec = s%60;
-    $("callTimerText").textContent = String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0");
-  },1000);
-}
-function saveCallLog(otherEmail, otherName, type, status, durationSec){
-  db.collection("callHistory").add({from:me.email.toLowerCase(),to:otherEmail,otherName:otherName,type,status,duration:durationSec,createdAt:FV.serverTimestamp()}).catch(()=>{});
-  if(status==="missed"){
-    db.collection("missedCalls").add({from:me.email.toLowerCase(),to:otherEmail,otherName:otherName,type,status,duration:0,createdAt:FV.serverTimestamp()}).catch(()=>{});
-  }
-}
-async function beginCall(video){
-  if(!activeChat) return;
-  try{
-    await mediaForCall(video);
-    const otherEmail = activeChat.split("__").find(x=>x!==me.email.toLowerCase());
-    const callRef = await db.collection("calls").add({from:me.email.toLowerCase(),fromName:meData.username||me.email,to:otherEmail,type:video?"video":"voice",status:"ringing",createdAt:FV.serverTimestamp()});
-    currentCallId = callRef.id; callLogWritten=false;
-    makePeer(currentCallId);
-    const offer = await peer.createOffer(); await peer.setLocalDescription(offer);
-    await callRef.update({offer:{type:offer.type,sdp:offer.sdp}});
-    $("callLabel").textContent = "Calling "+activeChatName+"…";
-    $("callScreen").classList.remove("hidden");
-    startCallTimer();
-    watchCall(callRef.id, true);
-  }catch(e){ toast("Could not start call: "+e.message); cleanupCall(); }
-}
-$("voiceCallBtn").onclick = ()=>beginCall(false);
-$("videoCallBtn").onclick = ()=>beginCall(true);
-
-function watchCall(id, outgoing){
-  if(callUnsub) callUnsub();
-  callUnsub = db.collection("calls").doc(id).onSnapshot(async s=>{
-    if(!s.exists) return;
-    const c=s.data();
-    if(c.status==="answered" && outgoing && c.answer && !peer.currentRemoteDescription){ await peer.setRemoteDescription(new RTCSessionDescription(c.answer)); }
-    if(c.status==="ended" || c.status==="declined"){
-      let dur = Math.floor((Date.now()-callStart)/1000);
-      if(c.status==="declined") toast("Call declined.");
-      else toast("Call ended - "+formatDuration(dur));
-      if(!callLogWritten){ callLogWritten=true; saveCallLog(c.to, c.fromName||"User", c.type, c.status, dur); }
-      cleanupCall();
-    }
-    if(c.status==="answered" && outgoing && !candidateUnsub){
-      candidateUnsub = db.collection("calls").doc(id).collection("candidates").where("from","==",c.to).onSnapshot(q=>q.docChanges().forEach(ch=>{ if(ch.type==="added") peer?.addIceCandidate(new RTCIceCandidate(ch.doc.data().candidate)).catch(()=>{}); }));
-    }
-  });
-}
-
-function listenIncomingCalls(){
-  if(incomingUnsub) incomingUnsub();
-  incomingUnsub = db.collection("calls").where("to","==",me.email.toLowerCase()).where("status","==","ringing").onSnapshot(s=>s.docChanges().forEach(ch=>{
-    if(ch.type!=="added") return;
-    const c=ch.doc.data(); currentCallId=ch.doc.id;
-    $("incomingName").textContent = (c.fromName||"Someone")+" is calling ("+c.type+").";
-    $("incomingBox").classList.remove("hidden");
-    loudNotify("Incoming Call", (c.fromName||"Someone")+" is calling");
-    try{ navigator.vibrate?.([500,300,500,300,900]); }catch(e){}
-  }));
-}
-
-$("answerBtn").onclick = async()=>{
-  try{
-    const ref=db.collection("calls").doc(currentCallId), s=await ref.get(), c=s.data();
-    await mediaForCall(c.type==="video");
-    makePeer(currentCallId);
-    await peer.setRemoteDescription(new RTCSessionDescription(c.offer));
-    const ans=await peer.createAnswer(); await peer.setLocalDescription(ans);
-    await ref.update({answer:{type:ans.type,sdp:ans.sdp},status:"answered"});
-    $("incomingBox").classList.add("hidden");
-    $("callLabel").textContent = "In call with "+(c.fromName||"User");
-    $("callScreen").classList.remove("hidden");
-    startCallTimer(); callLogWritten=false;
-    candidateUnsub = ref.collection("candidates").where("from","==",c.from).onSnapshot(q=>q.docChanges().forEach(ch=>{ if(ch.type==="added") peer?.addIceCandidate(new RTCIceCandidate(ch.doc.data().candidate)).catch(()=>{}); }));
-    watchCall(currentCallId, false);
-  }catch(e){ toast(e.message); cleanupCall(); }
-};
-
-$("declineBtn").onclick = async()=>{
-  if(currentCallId){
-    try{
-      let s=await db.collection("calls").doc(currentCallId).get(); let c=s.data();
-      await db.collection("calls").doc(currentCallId).update({status:"declined"});
-      saveCallLog(c.from, c.fromName||"User", c.type, "missed", 0);
-      loudNotify("Missed Call","Missed call from "+(c.fromName||"User"));
-    }catch(e){}
-  }
-  $("incomingBox").classList.add("hidden");
-};
-
-$("muteBtn").onclick = ()=>{
-  isMuted=!isMuted; localStream?.getAudioTracks().forEach(t=>t.enabled=!isMuted); $("muteBtn").textContent=isMuted?"Unmute":"Mute";
-};
-$("camBtn").onclick = ()=>{
-  isCamOff=!isCamOff; localStream?.getVideoTracks().forEach(t=>t.enabled=!isCamOff); $("camBtn").textContent=isCamOff?"Camera On":"Camera Off";
-};
-
-// FLIP CAMERA - FIXED - stops old track properly, replaces track
-$("flipBtn").onclick = async()=>{
-  if(!localStream?.getVideoTracks().length){ toast("Camera is off"); return; }
-  usingFront=!usingFront;
-  try{
-    const stream = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:usingFront?"user":"environment", width:{ideal:1280}, height:{ideal:720}}});
-    const newTrack = stream.getVideoTracks()[0];
-    const sender = peer?.getSenders().find(x=>x.track?.kind==="video");
-    if(sender) await sender.replaceTrack(newTrack);
-    const oldTrack = localStream.getVideoTracks()[0];
-    if(oldTrack){ localStream.removeTrack(oldTrack); try{ oldTrack.stop(); }catch(e){} }
-    localStream.addTrack(newTrack);
-    $("localVideo").srcObject = localStream;
-    toast(usingFront ? "Front camera" : "Back camera");
-  }catch(e){ usingFront=!usingFront; toast("Camera switch failed: "+e.message); }
-};
-
-async function cleanupCall(){
-  clearInterval(callTimer);
-  if(callUnsub) callUnsub();
-  if(candidateUnsub) candidateUnsub();
-  callUnsub=candidateUnsub=null;
-  if(localStream) localStream.getTracks().forEach(t=>{ try{t.stop();}catch(e){} });
-  localStream=null;
-  if(peer) try{ peer.close(); }catch(e){}
-  peer=null;
-  $("localVideo").srcObject=null; $("remoteVideo").srcObject=null;
-  $("callScreen").classList.add("hidden"); $("incomingBox").classList.add("hidden");
-  isMuted=false; isCamOff=false;
-  $("muteBtn").textContent="Mute"; $("camBtn").textContent="Camera Off"; $("callTimerText").textContent="00:00";
-}
-
-$("endCallBtn").onclick = async()=>{
-  let dur = Math.floor((Date.now()-callStart)/1000);
-  if(currentCallId){
-    try{ await db.collection("calls").doc(currentCallId).update({status:"ended",endedAt:FV.serverTimestamp(),duration:dur}); }catch(e){}
-    if(!callLogWritten){ callLogWritten=true; }
-  }
-  toast("Call ended - "+formatDuration(dur));
-  await cleanupCall(); currentCallId=null;
-};
-
-// === CALL HISTORY + MISSED CALLS ===
-async function loadCallHistory(){
-  try{
-    let snap = await db.collection("callHistory").where("from","==",me.email.toLowerCase()).orderBy("createdAt","desc").limit(20).get();
-    let box=$("callHistoryList"); box.innerHTML="";
-    if(snap.empty){ box.innerHTML="No calls yet."; return; }
-    snap.forEach(d=>{
-      let c=d.data(); let div=document.createElement("div"); div.className="person";
-      div.innerHTML=`<b>${esc(c.otherName||"User")}</b> - ${c.type} - ${c.status} - ${formatDuration(c.duration||0)}<div class="small">${c.createdAt?new Date(c.createdAt.toDate()).toLocaleString():""}</div>`;
-      box.appendChild(div);
-    });
-  }catch(e){}
-}
-async function loadMissedCalls(){
-  try{
-    let snap = await db.collection("missedCalls").where("to","==",me.email.toLowerCase()).orderBy("createdAt","desc").limit(20).get();
-    let box=$("missedCallList"); box.innerHTML="";
-    if(snap.empty){ box.innerHTML="No missed calls."; return; }
-    snap.forEach(d=>{
-      let c=d.data(); let div=document.createElement("div"); div.className="person";
-      div.innerHTML=`<b>Missed Call from ${esc(c.otherName||"User")}</b> - ${c.type}<div class="small">${c.createdAt?new Date(c.createdAt.toDate()).toLocaleString():""}</div>`;
-      box.appendChild(div);
-    });
-  }catch(e){}
-}
-$("clearMissedBtn").onclick = async()=>{
-  if(!confirm("Clear all missed calls?")) return;
-  try{
-    let snap = await db.collection("missedCalls").where("to","==",me.email.toLowerCase()).get();
-    let batch = db.batch(); snap.forEach(d=>batch.delete(d.ref)); await batch.commit();
-    loadMissedCalls(); toast("Missed calls cleared");
-  }catch(e){ toast(e.message); }
-};
-
-setInterval(()=>{ if(me) db.collection("users").doc(me.email.toLowerCase()).set({lastSeen:FV.serverTimestamp()},{merge:true}).catch(()=>{}); },60000);
-</script>
-</body>
-</html>
+// === CALLS - BIG VIDEO + FLIP + DURATION + MISSED CALLS ===
+async function mediaForCall(video){ // Function: open mic and camera
+  localStream = await navigator.mediaDevices.getUserMedia({audio:true, video: video ? {width:{ideal:1280},height:{ideal:720},facingMode:usingFront?"user":"environment"} : false}); // If video call, open camera. If voice only, mic only
+  $("localVideo").srcObject = localStream; // Show your own video in small box
+  $("localVideo").classList.toggle("hidden", !video); // If voice call, hide your video
+} // End of mediaForCall
+function makePeer(callId){ // Function: create connection to the person you are calling
+  peer = new RTCPeerConnection(rtcConfig); // Create peer connection
+  localStream.getTracks().forEach(t=>peer.addTrack(t, localStream)); // Send your mic and camera
+  peer.ontrack = e=>{ $("remoteVideo").srcObject = e.streams[0]; }; // When their video arrives, show it in BIG video
+  peer.onicecandidate = e=>{ if(e.candidate) db.collection("calls").doc(callId).collection("candidates").add({candidate:e.candidate.toJSON(),from:me.email.toLowerCase()}); }; // Send connection info to Firebase
+  peer.onconnectionstatechange = ()=>{ if(["failed","disconnected"].includes(peer.connectionState)) toast("Call connection is unstable. Check your connection."); }; // If weak internet, say it
+  return peer; // Return peer
+} // End of makePeer
+function startCallTimer(){ // Function: start call timer
+  callStart = Date.now(); // Remember when it started
+  clearInterval(callTimer); // Clear old timer if any
+  callTimer = setInterval(()=>{ // Timer every 1 second
+    let s = Math.floor((Date.now()-callStart)/1000); // Count seconds
+    let m = Math.floor(s/60); let sec = s%60; // Turn into minutes and seconds
+    $("callTimerText").textContent = String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0"); // Show in 00:00 format
+  },1000); // Every 1 second
+} // End of startCallTimer
+function saveCallLog(otherEmail, otherName, type, status, durationSec){ // Function: save call to history
+  db.collection("callHistory").add({from:me.email.toLowerCase(),to:otherEmail,otherName:otherName,type,status,duration:durationSec,createdAt:FV.serverTimestamp()}).catch(()=>{}); // Save to Call History
+  if(status==="missed"){ // If missed
+    db.collection("missedCalls").add({from:me.email.toLowerCase(),to:otherEmail,otherName:otherName,type,status,duration:0,createdAt:FV.serverTimestamp()}).catch(()=>{}); // Also save to Missed Calls
+  } // End of if missed
+} // End of saveCallLog
+async function beginCall(video){ // Function: start a call
+  if(!activeChat) return; // If no chat is open, stop
+  try{ // Try
+    await mediaForCall(video); // Open mic and camera
+    const otherEmail = activeChat.split("__").find(x=>x!==me.email.toLowerCase()); // Get email of person you are calling
+    const callRef = await db.collection("calls").add({from:me.email.toLowerCase(),fromName:meData.username||me.email,to:otherEmail,type:video?"video":"voice",status:"ringing",createdAt:FV.serverTimestamp()}); // Create call in Firebase, status ringing
+    currentCallId = callRef.id; callLogWritten=false; // Remember call ID
+    makePeer(currentCallId); // Create peer
+    const offer = await peer.createOffer(); await peer.setLocalDescription(offer); // Create offer
+    await callRef.update({offer:{type:offer.type,sdp:offer.sdp}}); // Save offer to Firebase
+    $("callLabel").textContent = "Calling "+activeChatName+"…"; // Show Calling...
+    $("callScreen").classList.remove("hidden"); // Show call screen
+    startCallTimer(); // Start timer
+    watchCall(callRef.id, true); // Watch the call
+  }catch(e){ toast("Could not start call: "+e.message); cleanupCall(); } // If error, say it and clean up
+} // End of beginCall
+$("voiceCallBtn").onclick = ()=>beginCall(false); // When Voice Call is tapped, call with mic only
+$("videoCallBtn").onclick = ()=>beginCall(true); // When Video Call is tapped, call with camera
+function watchCall(id, outgoing){ // Function: watch call status
+  if(callUnsub) callUnsub(); // Remove old watcher
+  callUnsub = db.collection("calls").doc(id).onSnapshot(async s=>{ // Listen to call
+    if(!s.exists) return; // If gone, stop
+    const c=s.data(); // Get call data
+    if(c.status==="answered" && outgoing && c.answer && !peer.currentRemoteDescription){ await peer.setRemoteDescription(new RTCSessionDescription(c.answer)); } // If answered and you called, connect
+    if(c.status==="ended" || c.status==="declined"){ // If ended or declined
+      let dur = Math.floor((Date.now()-callStart)/1000); // Count how long
+      if(c.status==="declined") toast("Call declined."); // If declined, say it
+      else toast("Call ended - "+formatDuration(dur)); // If ended, say how long
+      if(!callLogWritten){ callLogWritten=true; saveCallLog(c.to, c.fromName||"User", c.type, c.status, dur); } // Save to history, only once
+      cleanupCall(); // Clean up
+    } // End of if ended
+    if(c.status==="answered" && outgoing && !candidateUnsub){ // If answered and you called
+      candidateUnsub = db.collection("calls").doc(id).collection("candidates").where("from","==",c.to).onSnapshot(q=>q.docChanges().forEach(ch=>{ if(ch.type==="added") peer?.addIceCandidate(new RTCIceCandidate(ch.doc.data().candidate)).catch(()=>{}); })); // Listen to their connection info
+    } // End of if answered
+  }); // End of onSnapshot
+} // End of watchCall
+function listenIncomingCalls(){ // Function: listen for incoming calls
+  if(incomingUnsub) incomingUnsub(); // Remove old watcher
+  incomingUnsub = db.collection("calls").where("to","==",me.email.toLowerCase()).where("status","==","ringing").onSnapshot(s=>s.docChanges().forEach(ch=>{ // Listen for calls for you that are ringing
+    if(ch.type!=="added") return; // If not new, stop
+    const c=ch.doc.data(); currentCallId=ch.doc.id; // Get data and ID
+    $("incomingName").textContent = (c.fromName||"Someone")+" is calling ("+c.type+")."; // Show who is calling
+    $("incomingBox").classList.remove("hidden"); // Show incoming box
+    loudNotify("Incoming Call", (c.fromName||"Someone")+" is calling"); // Play loud sound
+    try{ navigator.vibrate?.([500,300,500,300,900]); }catch(e){} // Vibrate
+  })); // End of onSnapshot
+} // End of listenIncomingCalls
+$("answerBtn").onclick = async()=>{ // When Answer is tapped
+  try{ // Try
+    const ref=db.collection("calls").doc(currentCallId), s=await ref.get(), c=s.data(); // Get call
+    await mediaForCall(c.type==="video"); // Open mic and camera if video
+    makePeer(currentCallId); // Create peer
+    await peer.setRemoteDescription(new RTCSessionDescription(c.offer)); // Connect to their offer
+    const ans=await peer.createAnswer(); await peer.setLocalDescription(ans); // Create answer
+    await ref.update({answer:{type:ans.type,sdp:ans.sdp},status:"answered"}); // Save answer, status answered
+    $("incomingBox").classList.add("hidden"); // Hide incoming box
+    $("callLabel").textContent = "In call with "+(c.fromName||"User"); // Show In call with...
+    $("callScreen").classList.remove("hidden"); // Show call screen
+    startCallTimer(); callLogWritten=false; // Start timer
+    candidateUnsub = ref.collection("candidates").where("from","==",c.from).onSnapshot(q=>q.docChanges().forEach(ch=>{ if(ch.type==="added") peer?.addIceCandidate(new RTCIceCandidate(ch.doc.data().candidate)).catch(()=>{}); })); // Listen to their connection info
+    watchCall(currentCallId, false); // Watch call
+  }catch(e){ toast(e.message); cleanupCall(); } // If error
+}; // End of answerBtn
+$("declineBtn").onclick = async()=>{ // When Decline is tapped
+  if(currentCallId){ // If there is a call
+    try{ // Try
+      let s=await db.collection("calls").doc(currentCallId).get(); let c=s.data(); // Get call
+      await db.collection("calls").doc(currentCallId).update({status:"declined"}); // Set to declined
+      saveCallLog(c.from, c.fromName||"User", c.type, "missed", 0); // Save as missed call
+      loudNotify("Missed Call","Missed call from "+(c.fromName||"User")); // Notify
+    }catch(e){} // If error, ignore
+  } // End of if
+  $("incomingBox").classList.add("hidden"); // Hide incoming box
+}; // End of declineBtn
+$("muteBtn").onclick = ()=>{ // When Mute is tapped
+  isMuted=!isMuted; localStream?.getAudioTracks().forEach(t=>t.enabled=!isMuted); $("muteBtn").textContent=isMuted?"Unmute":"Mute"; // Mute or unmute mic, change text
+}; // End of muteBtn
+$("camBtn").onclick = ()=>{ // When Camera Off / On is tapped
+  isCamOff=!isCamOff; localStream?.getVideoTracks().forEach(t=>t.enabled=!isCamOff); $("camBtn").textContent=isCamOff?"Camera On":"Camera Off"; // Turn camera off or on
+}; // End of camBtn
+$("flipBtn").onclick = async()=>{ // When Flip Camera is tapped
+  if(!localStream?.getVideoTracks().length){ toast("Camera is off"); return; } // If camera is off, say it
+  usingFront=!usingFront; // Switch Front / Back
+  try{ // Try
+    const stream = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:usingFront?"user":"environment", width:{ideal:1280}, height:{ideal:720}}}); // Open the other camera
+    const newTrack = stream.getVideoTracks()[0]; // Get new track
+    const sender = peer?.getSenders().find(x=>x.track?.kind==="video"); // Find video sender
+    if(sender) await sender.replaceTrack(newTrack); // Replace the video you are sending, no need to reconnect
+    const oldTrack = localStream.getVideoTracks()[0]; // Get old track
+    if(oldTrack){ localStream.removeTrack(oldTrack); try{ oldTrack.stop(); }catch(e){} } // Stop old camera
+    localStream.addTrack(newTrack); // Add new camera
+    $("localVideo").srcObject = localStream; // Show again
+    toast(usingFront ? "Front camera" : "Back camera"); // Say if Front or Back now
+  }catch(e){ usingFront=!usingFront; toast("Camera switch failed: "+e.message); } // If error, revert and say it
+}; // End of flipBtn
+async function cleanupCall(){ // Function: clean up after call
+  clearInterval(callTimer); // Stop timer
+  if(callUnsub) callUnsub(); // Stop call watcher
+  if(candidateUnsub) candidateUnsub(); // Stop candidate watcher
+  callUnsub=candidateUnsub=null; // Reset
+  if(localStream) localStream.getTracks().forEach(t=>{ try{t.stop();}catch(e){} }); // Stop mic and camera
+  localStream=null; // Reset
+  if(peer) try{ peer.close(); }catch(e){} // Close peer
+  peer=null; // Reset
+  $("localVideo").srcObject=null; $("remoteVideo").srcObject=null; // Clear video
+  $("callScreen").classList.add("hidden"); $("incomingBox").classList.add("hidden"); // Hide call screen and incoming
+  isMuted=false; isCamOff=false; // Reset mute and camera
+  $("muteBtn").textContent="Mute"; $("camBtn").textContent="Camera Off"; $("callTimerText").textContent="00:00"; // Reset text
+} // End of cleanupCall
+$("endCallBtn").onclick = async()=>{ // When End Call is tapped
+  let dur = Math.floor((Date.now()-callStart)/1000); // Count how long
+  if(currentCallId){ // If there is a call
+    try{ await db.collection("calls").doc(currentCallId).update({status:"ended",endedAt:FV.serverTimestamp(),duration:dur}); }catch(e){} // Set to ended
+    if(!callLogWritten){ callLogWritten=true; } // Mark as saved
+  } // End of if
+  toast("Call ended - "+formatDuration(dur)); // Say how long
+  await cleanupCall(); currentCallId=null; // Clean up
+}; // End of endCallBtn
+async function loadCallHistory(){ // Function: load call history
+  try{ // Try
+    let snap = await db.collection("callHistory").where("from","==",me.email.toLowerCase()).orderBy("createdAt","desc").limit(20).get(); // Get last 20 calls you made
+    let box=$("callHistoryList"); box.innerHTML=""; // Clear old
+    if(snap.empty){ box.innerHTML="No calls yet."; return; } // If none, say it
+    snap.forEach(d=>{ // For each call
+      let c=d.data(); let div=document.createElement("div"); div.className="person"; // Create row
+      div.innerHTML=`<b>${esc(c.otherName||"User")}</b> - ${c.type} - ${c.status} - ${formatDuration(c.duration||0)}<div class="small">${c.createdAt?new Date(c.createdAt.toDate()).toLocaleString():""}</div>`; // Show name, type, status, how long
+      box.appendChild(div); // Add to list
+    }); // End of forEach
+  }catch(e){} // If error, ignore
+} // End of loadCallHistory
+async function loadMissedCalls(){ // Function: load missed calls
+  try{ // Try
+    let snap = await db.collection("missedCalls").where("to","==",me.email.toLowerCase()).orderBy("createdAt","desc").limit(20).get(); // Get missed calls for you
+    let box=$("missedCallList"); box.innerHTML=""; // Clear old
+    if(snap.empty){ box.innerHTML="No missed calls."; return; } // If none, say it
+    snap.forEach(d=>{ // For each missed
+      let c=d.data(); let div=document.createElement("div"); div.className="person"; // Create row
+      div.innerHTML=`<b>Missed Call from ${esc(c.otherName||"User")}</b> - ${c.type}<div class="small">${c.createdAt?new Date(c.createdAt.toDate()).toLocaleString():""}</div>`; // Show who and when
+      box.appendChild(div); // Add to list
+    }); // End of forEach
+  }catch(e){} // If error, ignore
+} // End of loadMissedCalls
+$("clearMissedBtn").onclick = async()=>{ // When Clear Missed Calls is tapped
+  if(!confirm("Clear all missed calls?")) return; // Ask first
+  try{ // Try
+    let snap = await db.collection("missedCalls").where("to","==",me.email.toLowerCase()).get(); // Get all your missed calls
+    let batch = db.batch(); snap.forEach(d=>batch.delete(d.ref)); await batch.commit(); // Delete all at once
+    loadMissedCalls(); toast("Missed calls cleared"); // Reload and say it
+  }catch(e){ toast(e.message); } // If error, say it
+}; // End of clearMissedBtn
+setInterval(()=>{ if(me) db.collection("users").doc(me.email.toLowerCase()).set({lastSeen:FV.serverTimestamp()},{merge:true}).catch(()=>{}); },60000); // Every 60 seconds, update your lastSeen so others know you are online
+</script> <!-- End of JS -->
+</body> <!-- End of body -->
+</html> <!-- End of whole HTML -->
