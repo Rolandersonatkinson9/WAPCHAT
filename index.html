@@ -6,34 +6,43 @@
 <title>WAPCHAT</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:#050008;color:#fff;font-family:Arial,sans-serif;overflow:hidden}
+body{margin:0;background:#000;color:#fff;font-family:Arial,sans-serif;overflow:hidden}
 .hidden{display:none !important}
 button{cursor:pointer;border:none}
-#appLoader{position:fixed;inset:0;background:#050008;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#appLoader{position:fixed;inset:0;background:#000;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center}
 #appLoader.hidden{display:none !important}
-.loaderLogo{font-size:52px;font-weight:900;background:linear-gradient(135deg,#a855f7,#ec4899);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-#authBox{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#050008;z-index:10;padding:20px;pointer-events:auto}
-#authCard{width:100%;max-width:360px;background:#12001f;border:2px solid #7c3aed;border-radius:22px;padding:24px;position:relative;z-index:10;pointer-events:auto}
-#authCard input{width:100%;padding:13px;border-radius:12px;border:1.5px solid #7c3aed;background:#1a0033;color:#fff;margin:8px 0;outline:none;font-size:15px}
-#authBtn{width:100%;padding:14px;border-radius:12px;background:linear-gradient(135deg,#a855f7,#ec4899);color:#fff;font-weight:900;font-size:16px;margin-top:10px;pointer-events:auto;position:relative;z-index:10}
-#authToggle{background:none;color:#c084fc;text-decoration:underline;margin-top:12px;width:100%;pointer-events:auto;position:relative;z-index:10}
+#topHeader{display:flex;align-items:center;gap:10px;padding:14px 14px 10px;background:#000;border-bottom:2px solid #7c3aed}
+.logo{font-size:32px;font-weight:900;letter-spacing:-1px;white-space:nowrap}
+.logo span{color:#ff2d55}
+#searchInput{flex:1;background:#1a0033;border:2px solid #7c3aed;border-radius:25px;padding:10px 14px;color:#fff;outline:none;font-size:15px}
+#tabBar{display:flex;justify-content:space-around;padding:12px 0 8px;background:#000;border-bottom:2px solid #7c3aed}
+.tabBtn{background:none;font-size:28px;opacity:0.7;padding-bottom:6px}
+.tabBtn.active{opacity:1;border-bottom:4px solid #ff2d55}
+#chatList{overflow-y:auto;height:calc(100vh - 150px);padding:10px 14px}
+.chatsTitle{font-size:24px;font-weight:900;display:flex;gap:8px;align-items:center;margin:8px 0 14px}
+.userRow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #2a0a4a}
+.avatar{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#a855f7,#ec4899);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;flex-shrink:0}
+.grow{flex:1}
+.small{font-size:13px;color:#a78bfa}
+.timeText{font-size:14px;color:#a78bfa}
+#authBox{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000;z-index:10;padding:20px}
+#authCard{width:100%;max-width:360px;background:#0d0018;border:2px solid #7c3aed;border-radius:22px;padding:24px}
+#authCard input{width:100%;padding:13px;border-radius:12px;border:1.5px solid #7c3aed;background:#1a0033;color:#fff;margin:8px 0;outline:none}
+#authBtn{width:100%;padding:14px;border-radius:12px;background:#ff2d55;color:#fff;font-weight:900;font-size:16px;margin-top:10px}
+#authToggle{background:none;color:#c084fc;text-decoration:underline;margin-top:12px;width:100%}
 #authError{color:#ff6b6b;font-size:13px;min-height:18px;margin-top:6px;text-align:center}
-#topHeader{display:flex;align-items:center;gap:10px;padding:12px;background:#0d0018;border-bottom:2px solid #7c3aed}
-#chatList{overflow-y:auto;height:calc(100vh - 70px);padding:10px}
-.userRow{display:flex;align-items:center;gap:10px;padding:12px;background:#12001f;border:1px solid #2a0a4a;border-radius:14px;margin-bottom:8px}
-.avatar{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#a855f7,#ec4899);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;flex-shrink:0}
-#chatPanel{position:fixed;inset:0;background:#050008;display:flex;flex-direction:column;z-index:50}
-#chatHeader{display:flex;align-items:center;gap:10px;padding:10px;background:#0d0018;border-bottom:2px solid #7c3aed}
+#chatPanel{position:fixed;inset:0;background:#000;display:flex;flex-direction:column;z-index:50}
+#chatHeader{display:flex;align-items:center;gap:10px;padding:10px;background:#000;border-bottom:2px solid #7c3aed}
 #chatMessages{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
 .msg{max-width:75%;padding:10px 12px;border-radius:16px;word-break:break-word}
 .msg.me{align-self:flex-end;background:linear-gradient(135deg,#a855f7,#ec4899)}
 .msg.other{align-self:flex-start;background:#1a0033;border:1px solid #7c3aed}
 .msg img{max-width:100%;border-radius:10px;display:block}
 .msg video{max-width:100%;border-radius:10px}
-#chatInputBar{display:flex;gap:8px;padding:10px;background:#0d0018;border-top:2px solid #7c3aed}
+#chatInputBar{display:flex;gap:8px;padding:10px;background:#000;border-top:2px solid #7c3aed}
 #messageInput{flex:1;padding:12px;border-radius:20px;border:1.5px solid #7c3aed;background:#1a0033;color:#fff;outline:none}
 #attachBtn,#sendBtn{width:48px;height:48px;border-radius:50%;background:#1a0033;border:1.5px solid #7c3aed;color:#fff;font-size:20px;flex-shrink:0}
-#sendBtn{background:linear-gradient(135deg,#a855f7,#ec4899)}
+#sendBtn{background:#ff2d55}
 #callScreen{position:fixed;inset:0;background:#000;z-index:100;display:flex;flex-direction:column}
 #remoteVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;pointer-events:none;background:#222}
 #localVideo{position:absolute;top:80px;right:12px;width:110px;height:150px;object-fit:cover;border-radius:14px;border:2px solid #ec4899;z-index:2;pointer-events:none;transform:scaleX(-1)}
@@ -47,16 +56,14 @@ button{cursor:pointer;border:none}
 .modalBox{background:#12001f;border:2px solid #7c3aed;border-radius:18px;padding:20px;width:100%;max-width:360px}
 .modalBox input{width:100%;padding:12px;border-radius:10px;border:1.5px solid #7c3aed;background:#1a0033;color:#fff;margin:8px 0}
 .callHistRow{display:flex;gap:10px;align-items:center;padding:8px;background:#1a0033;border-radius:10px;margin:6px 0}
-.small{font-size:12px;color:#c084fc}
-.grow{flex:1}
 </style>
 </head>
 <body>
-<div id="appLoader"><div class="loaderLogo">WAPCHAT</div><div style="margin-top:10px;color:#c084fc">Loading...</div></div>
+<div id="appLoader"><div style="font-size:52px;font-weight:900">WAP<span style="color:#ff2d55">CHAT</span></div><div style="margin-top:10px;color:#c084fc">Loading...</div></div>
 
 <div id="authBox">
   <div id="authCard">
-    <div style="text-align:center;font-size:32px;font-weight:900;background:linear-gradient(135deg,#a855f7,#ec4899);-webkit-background-clip:text;-webkit-text-fill-color:transparent">WAPCHAT</div>
+    <div style="text-align:center;font-size:32px;font-weight:900">WAP<span style="color:#ff2d55">CHAT</span></div>
     <div style="text-align:center;color:#c084fc;font-size:13px;margin-bottom:10px">Chat, Call & Share</div>
     <input id="authEmail" type="email" placeholder="Email" autocomplete="email">
     <input id="authPass" type="password" placeholder="Password (6+ characters)" autocomplete="current-password">
@@ -68,16 +75,19 @@ button{cursor:pointer;border:none}
 
 <div id="mainApp" class="hidden">
   <div id="topHeader">
-    <div class="avatar" id="myAvatar">W</div>
-    <div class="grow"><b>WAPCHAT</b><div class="small" id="myNameTop">Loading...</div></div>
-    <button onclick="openSettings()" style="background:#1a0033;border:1.5px solid #7c3aed;color:#fff;padding:8px 12px;border-radius:10px">⚙️</button>
-    <button id="logoutBtn" style="background:#ff2d55;color:#fff;padding:8px 12px;border-radius:10px">Logout</button>
+    <div class="logo">WAP<span>CHAT</span></div>
+    <input id="searchInput" placeholder="🔍 Search">
   </div>
-  <div style="display:flex;gap:8px;padding:10px">
-    <input id="searchInput" placeholder="Search user..." style="flex:1;padding:11px;border-radius:12px;border:1.5px solid #7c3aed;background:#1a0033;color:#fff;outline:none">
-    <button onclick="loadUsers()" style="background:#1a0033;border:1.5px solid #7c3aed;color:#fff;padding:10px 14px;border-radius:12px">🔍</button>
+  <div id="tabBar">
+    <button class="tabBtn active" onclick="showTab('chats')">💬</button>
+    <button class="tabBtn" onclick="showTab('people')">👥</button>
+    <button class="tabBtn" onclick="showTab('profile')">👤</button>
+    <button class="tabBtn" onclick="openSettings()">⚙️</button>
   </div>
-  <div id="chatList"></div>
+  <div id="chatList">
+    <div class="chatsTitle">💬 Chats</div>
+    <div id="chatListInner"></div>
+  </div>
 </div>
 
 <div id="chatPanel" class="hidden">
@@ -120,11 +130,21 @@ button{cursor:pointer;border:none}
 
 <div id="settingsModal" class="modal hidden">
   <div class="modalBox">
-    <h3 style="margin:0">Settings</h3>
-    <input id="settingsUsername" placeholder="Username">
-    <input id="settingsBio" placeholder="Bio">
-    <button onclick="saveProfile()" style="width:100%;padding:12px;border-radius:12px;background:linear-gradient(135deg,#a855f7,#ec4899);color:#fff;font-weight:900">Save Profile</button>
-    <button onclick="closeSettings()" style="width:100%;padding:12px;border-radius:12px;background:#1a0033;color:#fff;margin-top:8px">Close</button>
+    <h3 style="margin:0 0 14px 0">Settings</h3>
+    <div class="small" style="margin-bottom:4px">Email</div>
+    <div style="background:#1a0033;border:1.5px solid #7c3aed;border-radius:10px;padding:12px;margin-bottom:14px;word-break:break-all" id="settingsEmail">...</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;background:#1a0033;border-radius:12px;padding:12px;margin-bottom:10px">
+      <span>🌙 Dark / Light Theme</span>
+      <button id="themeSwitchBtn" onclick="toggleTheme()" style="background:#22c55e;color:#fff;padding:8px 16px;border-radius:20px;font-weight:900">ON</button>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;background:#1a0033;border-radius:12px;padding:12px;margin-bottom:14px">
+      <span>🔔 Notification</span>
+      <button id="notifSwitchBtn" onclick="toggleNotif()" style="background:#22c55e;color:#fff;padding:8px 16px;border-radius:20px;font-weight:900">ON</button>
+    </div>
+    <input id="settingsUsername" placeholder="Username" style="display:none">
+    <input id="settingsBio" placeholder="Bio" style="display:none">
+    <button onclick="closeSettings()" style="width:100%;padding:12px;border-radius:12px;background:#1a0033;color:#fff;margin-bottom:8px">Close</button>
+    <button id="logoutBtn" style="width:100%;padding:12px;border-radius:12px;background:#ff2d55;color:#fff;font-weight:900">Log Out</button>
   </div>
 </div>
 
@@ -154,7 +174,9 @@ const FV = firebase.firestore.FieldValue;
 const $ = id => document.getElementById(id);
 let me = null, meData = {}, activeChat = null, activeChatName = "", chatUnsub = null;
 let pc = null, localStream = null, currentCallId = null, currentCallType = "audio";
-let callStartTime = 0, callTimerInt = null, isMuted = false, isCamOff = false, isSpeakerOn = true, isEndingCall = false, callLogWritten = false, currentFacing = "user", ringTimer = null;
+let callStartTime = 0, callTimerInt = null, isMuted = false, isCamOff = false, isSpeakerOn = true, isEndingCall = false, callLogWritten = false, ringTimer = null;
+let isDark = true, notifOn = true;
+let videoDevices = [], currentCamIndex = 0, isFrontCam = true;
 
 function esc(s){ return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
 function chatId(a,b){ return [a.toLowerCase(),b.toLowerCase()].sort().join("_"); }
@@ -165,12 +187,21 @@ function hideLoader(){ let l=$("appLoader"); if(l) l.classList.add("hidden"); }
 function getUltraConstraints(isVideo){ if(isVideo) return {video:{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30},facingMode:"user"},audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}; return {video:false,audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}; }
 function playLoudRing(){ try{ let a=new Audio("https://actions.google.com/sounds/v1/alarms/phone_call.ogg"); a.play().catch(()=>{}); }catch(e){} }
 function stopAllRing(){ if(ringTimer){ clearInterval(ringTimer); ringTimer=null; } }
-function loudNotify(title,body){ if("Notification" in window && Notification.permission==="granted"){ try{ new Notification(title,{body:body}); }catch(e){} } }
+function loudNotify(title,body){ if(!notifOn) return; if("Notification" in window && Notification.permission==="granted"){ try{ new Notification(title,{body:body}); }catch(e){} } }
 if("Notification" in window && Notification.permission==="default"){ Notification.requestPermission().catch(()=>{}); }
-function openSettings(){ $("settingsModal").classList.remove("hidden"); $("settingsUsername").value = meData.username||""; $("settingsBio").value = meData.bio||""; }
+function toggleTheme(){ isDark=!isDark; document.body.style.background=isDark?"#000":"#f2f2f2"; document.body.style.color=isDark?"#fff":"#000"; $("themeSwitchBtn").textContent=isDark?"ON":"OFF"; $("themeSwitchBtn").style.background=isDark?"#22c55e":"#666"; toast(isDark?"Dark Theme":"Light Theme"); }
+function toggleNotif(){ notifOn=!notifOn; $("notifSwitchBtn").textContent=notifOn?"ON":"OFF"; $("notifSwitchBtn").style.background=notifOn?"#22c55e":"#666"; toast(notifOn?"Notification ON":"Notification OFF"); if(notifOn && "Notification" in window) Notification.requestPermission().catch(()=>{}); }
+function openSettings(){ $("settingsModal").classList.remove("hidden"); $("settingsEmail").textContent=me?me.email:""; $("settingsUsername").value=meData.username||""; $("settingsBio").value=meData.bio||""; }
 function closeSettings(){ $("settingsModal").classList.add("hidden"); }
-async function saveProfile(){ let u=$("settingsUsername").value.trim(), b=$("settingsBio").value.trim(); if(!u) return toast("Enter username"); try{ await db.collection("users").doc(me.email.toLowerCase()).set({username:u,bio:b},{merge:true}); meData.username=u; meData.bio=b; toast("Saved!"); closeSettings(); loadUsers(); }catch(e){ toast("Save failed"); } }
+async function saveProfile(){ let u=$("settingsUsername").value.trim(), b=$("settingsBio").value.trim(); if(!u) return; try{ await db.collection("users").doc(me.email.toLowerCase()).set({username:u,bio:b},{merge:true}); meData.username=u; meData.bio=b; }catch(e){} }
 $("logoutBtn").onclick = ()=>{ auth.signOut(); };
+async function preloadCameras(){
+  try{
+    let devices = await navigator.mediaDevices.enumerateDevices();
+    videoDevices = devices.filter(d=>d.kind==="videoinput");
+    currentCamIndex = 0; isFrontCam = true;
+  }catch(e){}
+}
 </script>
 <script>
 let isCreate = false;
@@ -214,8 +245,6 @@ auth.onAuthStateChanged(async user=>{
       let doc = await db.collection("users").doc(me.email.toLowerCase()).get();
       if(doc.exists) meData = doc.data();
       else { meData = {username: me.email.split("@")[0], bio:""}; await db.collection("users").doc(me.email.toLowerCase()).set({email:me.email.toLowerCase(),...meData},{merge:true}); }
-      $("myNameTop").textContent = meData.username || me.email;
-      $("myAvatar").textContent = (meData.username||"W").charAt(0).toUpperCase();
       loadUsers(); listenIncomingMessages(); listenIncomingCalls();
     }catch(e){}
   } else {
@@ -225,158 +254,71 @@ auth.onAuthStateChanged(async user=>{
 </script>
 <script>
 async function loadUsers(){
-  let box = $("chatList"); if(!box || !me) return;
+  let box = $("chatListInner") || $("chatList");
+  if(!box || !me) return;
   let q = ($("searchInput").value||"").trim().toLowerCase();
   try{
     let snap = await db.collection("users").orderBy("username").limit(50).get();
     let h = "";
-    snap.forEach(d=>{
-      let u = d.data(); if(!u.email || u.email.toLowerCase()===me.email.toLowerCase()) return;
-      if(q && !(u.username||"").toLowerCase().includes(q) && !u.email.toLowerCase().includes(q)) return;
+    for(let d of snap.docs){
+      let u = d.data(); if(!u.email || u.email.toLowerCase()===me.email.toLowerCase()) continue;
+      if(q && !(u.username||"").toLowerCase().includes(q) && !u.email.toLowerCase().includes(q)) continue;
       let name = u.username || u.email.split("@")[0];
-      h += `<div class="userRow" onclick="openChat('${u.email}','${esc(name)}')"><div class="avatar">${esc(name.charAt(0).toUpperCase())}</div><div class="grow"><b>${esc(name)}</b><div class="small">${esc(u.bio||"Tap to chat")}</div></div><span>💬</span></div>`;
-    });
+      let cid = chatId(me.email.toLowerCase(), u.email.toLowerCase());
+      let lastMsg = "Tap to chat"; let lastTime = "";
+      try{
+        let cdoc = await db.collection("chats").doc(cid).get();
+        if(cdoc.exists){
+          let cd = cdoc.data();
+          if(cd.lastMsg) lastMsg = cd.lastMsg;
+          if(cd.lastAt) lastTime = new Date(cd.lastAt.toDate()).toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});
+        }
+      }catch(e){}
+      h += `<div class="userRow" onclick="openChat('${u.email}','${esc(name)}')"><div class="avatar">${esc(name.charAt(0).toUpperCase())}</div><div class="grow"><div style="display:flex;justify-content:space-between"><b>${esc(name)}</b><span class="timeText">${lastTime}</span></div><div class="small">${esc(lastMsg)}</div></div></div>`;
+    }
     box.innerHTML = h || `<div style="text-align:center;color:#c084fc;padding:20px">No users yet.<br>Ask a friend to create an account.</div>`;
-  }catch(e){ box.innerHTML = `<div style="text-align:center;padding:20px">Failed to load users.<br>Check Firestore Rules.</div>`; }
+  }catch(e){ box.innerHTML = `<div style="text-align:center;padding:20px">Failed to load. Check Firestore Rules.</div>`; }
 }
 $("searchInput").addEventListener("input", loadUsers);
-</script>
-<script>
-function openChat(email, name){
-  activeChat = email.toLowerCase(); activeChatName = name;
-  $("chatPanel").classList.remove("hidden");
-  $("chatName").textContent = name;
-  $("chatAvatar").textContent = name.charAt(0).toUpperCase();
-  $("chatMessages").innerHTML = "";
-  if(chatUnsub){ chatUnsub(); chatUnsub=null; }
-  let cid = chatId(me.email.toLowerCase(), activeChat);
-  markSeen(cid);
-  chatUnsub = db.collection("chats").doc(cid).collection("messages").orderBy("createdAt","asc").limit(100).onSnapshot(snap=>{
-    let box = $("chatMessages"); box.innerHTML = "";
-    snap.forEach(d=>{
-      let m = d.data(); let isMe = m.from===me.email.toLowerCase();
-      let t = m.createdAt ? new Date(m.createdAt.toDate()).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}) : "";
-      let media = "";
-      if(m.imageUrl) media = `<img src="${esc(m.imageUrl)}" onclick="window.open('${esc(m.imageUrl)}','_blank')">`;
-      if(m.videoUrl) media = `<video src="${esc(m.videoUrl)}" controls></video>`;
-      box.innerHTML += `<div class="msg ${isMe?"me":"other"}">${media}${media?"<br>":""}${esc(m.text||"")}<div class="small" style="margin-top:4px;color:#e9d5ff">${t} ${isMe ? (m.seen?"Seen ✓✓":"Sent ✓"):""}</div>${isMe?`<div style="text-align:right;margin-top:4px"><a href="#" onclick="unsendMsg('${d.id}');return false" style="color:#fff;font-size:12px">Unsend</a></div>`:""}</div>`;
-    });
-    box.scrollTop = box.scrollHeight;
-    markSeen(cid);
-  });
-  loadCallHistory();
+function showTab(t){
+  document.querySelectorAll(".tabBtn").forEach(b=>b.classList.remove("active"));
+  if(t==="chats") document.querySelectorAll(".tabBtn")[0].classList.add("active");
+  if(t==="people") loadUsers();
+  if(t==="profile") openSettings();
 }
 </script>
 <script>
-// ===== PART 8 - SEND + 20MB PICTURE + DOWNLOAD - NO STORAGE NEEDED =====
-
-$("backChat").onclick = ()=>{
-  $("chatPanel").classList.add("hidden");
-  if(chatUnsub){ chatUnsub(); chatUnsub=null; }
-  activeChat = null; activeChatName = "";
-};
-$("sendBtn").onclick = sendMessage;
-$("messageInput").addEventListener("keydown", e=>{ if(e.key==="Enter") sendMessage(); });
-
-async function sendMessage(){
-  let txt = $("messageInput").value.trim(); if(!txt || !activeChat) return;
-  $("messageInput").value = "";
-  let cid = chatId(me.email.toLowerCase(), activeChat.toLowerCase());
-  try{
-    await db.collection("chats").doc(cid).collection("messages").add({from:me.email.toLowerCase(),text:txt,imageUrl:"",videoUrl:"",seen:false,createdAt:FV.serverTimestamp()});
-    let key = "unread_"+activeChat.toLowerCase().replace(/[^a-z0-9]/g,"_");
-    let upd = {lastMsg:txt,lastAt:FV.serverTimestamp(),otherName:activeChatName}; upd[key]=FV.increment(1);
-    await db.collection("chats").doc(cid).set(upd,{merge:true});
-    loudNotify("New message from "+(meData.username||"Friend"), txt);
-  }catch(e){ toast("Failed to send"); }
-}
-
-async function unsendMsg(mid){
-  if(!activeChat || !confirm("Unsend this message?")) return;
-  let cid = chatId(me.email.toLowerCase(), activeChat.toLowerCase());
-  try{
-    // Burahin din yung chunks ng picture para hindi maiwan
-    let chunks = await db.collection("chats").doc(cid).collection("messages").doc(mid).collection("chunks").get();
-    let batch = db.batch();
-    chunks.forEach(d=> batch.delete(d.ref));
-    await batch.commit();
-    await db.collection("chats").doc(cid).collection("messages").doc(mid).delete();
-  }catch(e){}
-}
-
-async function markSeen(cid){
-  if(!activeChat) return;
-  let key = "unread_"+me.email.toLowerCase().replace(/[^a-z0-9]/g,"_"); let upd={}; upd[key]=0;
-  try{ await db.collection("chats").doc(cid).update(upd); }catch(e){}
-  db.collection("chats").doc(cid).collection("messages").where("from","!=",me.email.toLowerCase()).where("seen","==",false).get().then(snap=>{ snap.forEach(d=>d.ref.update({seen:true})); }).catch(()=>{});
-}
-
-// ===== CHUNK HELPERS - PARA KAYA ANG 20MB =====
-const CHUNK_SIZE = 700000; // 700KB per chunk, safe sa Firestore
-
-function splitToChunks(str){
-  let arr = [];
-  for(let i=0;i<str.length;i+=CHUNK_SIZE) arr.push(str.slice(i, i+CHUNK_SIZE));
-  return arr;
-}
-
-async function saveMediaInChunks(cid, mid, dataUrl){
-  let chunks = splitToChunks(dataUrl);
-  // I-save ng sunod-sunod para hindi magka-error
-  for(let i=0;i<chunks.length;i++){
-    await db.collection("chats").doc(cid).collection("messages").doc(mid).collection("chunks").doc("c"+i).set({index:i, data:chunks[i]});
-    toast("Uploading "+Math.round(((i+1)/chunks.length)*100)+"%");
-  }
-  return chunks.length;
-}
-
+const CHUNK_SIZE = 700000;
+function splitToChunks(str){ let arr=[]; for(let i=0;i<str.length;i+=CHUNK_SIZE) arr.push(str.slice(i,i+CHUNK_SIZE)); return arr; }
 async function loadMediaDataUrl(cid, mid){
   let snap = await db.collection("chats").doc(cid).collection("messages").doc(mid).collection("chunks").orderBy("index","asc").get();
-  let full = "";
-  snap.forEach(d=>{ full += d.data().data || ""; });
-  return full;
+  let full=""; snap.forEach(d=>{ full += d.data().data || ""; }); return full;
 }
-
-// ===== DOWNLOAD BUTTON =====
+async function loadMediaToElement(mid, type){
+  if(!activeChat) return;
+  let cid = chatId(me.email.toLowerCase(), activeChat.toLowerCase());
+  let el = document.getElementById("media-"+mid);
+  if(!el || el.src) return;
+  try{ let dataUrl = await loadMediaDataUrl(cid, mid); if(dataUrl) el.src = dataUrl; }catch(e){}
+}
 async function downloadMedia(mid, fileName){
   if(!activeChat) return;
   let cid = chatId(me.email.toLowerCase(), activeChat.toLowerCase());
   toast("Preparing download...");
   try{
-    // Kung luma na message na may imageUrl pa, yun na lang i-download
     let doc = await db.collection("chats").doc(cid).collection("messages").doc(mid).get();
     if(!doc.exists) return;
-    let m = doc.data();
-    let dataUrl = "";
-    if(m.chunkCount && m.chunkCount > 0){
-      dataUrl = await loadMediaDataUrl(cid, mid);
-    } else if(m.imageUrl){
-      dataUrl = m.imageUrl;
-    } else if(m.videoUrl){
-      dataUrl = m.videoUrl;
-    }
+    let m = doc.data(); let dataUrl="";
+    if(m.chunkCount && m.chunkCount>0) dataUrl = await loadMediaDataUrl(cid, mid);
+    else if(m.imageUrl) dataUrl = m.imageUrl;
+    else if(m.videoUrl) dataUrl = m.videoUrl;
     if(!dataUrl) return toast("No file to download");
-
-    // Gawing blob para ma-download ng buo kahit 20MB
-    let res = await fetch(dataUrl);
-    let blob = await res.blob();
-    let url = URL.createObjectURL(blob);
-    let a = document.createElement("a");
-    a.href = url;
-    a.download = fileName || ("wapchat_"+Date.now()+".jpg");
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url), 5000);
+    let res = await fetch(dataUrl); let blob = await res.blob(); let url = URL.createObjectURL(blob);
+    let a = document.createElement("a"); a.href=url; a.download=fileName||("wapchat_"+Date.now()+".jpg");
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),5000);
     toast("Downloaded!");
-  }catch(e){
-    console.log(e);
-    toast("Download failed. Try again.");
-  }
+  }catch(e){ toast("Download failed. Try again."); }
 }
-
-// ===== OVERRIDE NG OPENCHAT - PARA LUMABAS YUNG DOWNLOAD AT 20MB =====
-// Pinapalitan nito yung lumang openChat sa Part 7, kaya dito na magre-render
 function openChat(email, name){
   activeChat = email.toLowerCase(); activeChatName = name;
   $("chatPanel").classList.remove("hidden");
@@ -393,20 +335,17 @@ function openChat(email, name){
       let t = m.createdAt ? new Date(m.createdAt.toDate()).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}) : "";
       let fileName = m.fileName || ("wapchat_"+d.id+".jpg");
       let media = "";
-      // Kung may chunked media, may placeholder na maglo-load
       if(m.hasMedia){
-        if(m.mediaType === "video"){
+        if(m.mediaType==="video"){
           media = `<video id="media-${d.id}" controls style="max-width:100%;border-radius:10px;background:#000"></video><br><button onclick="loadMediaToElement('${d.id}','video')" style="background:#1a0033;border:1.5px solid #7c3aed;color:#fff;padding:8px 12px;border-radius:10px;margin-top:6px">▶️ Load Video</button>`;
         } else {
-          media = `<img id="media-${d.id}" style="max-width:100%;border-radius:10px;display:block;background:#222;min-height:100px" alt="Loading image..."><div class="small" style="margin-top:4px">Loading image... Tap Download to save</div>`;
-          // Auto-load yung image pagka-render
-          setTimeout(()=>loadMediaToElement(d.id, 'image'), 100);
+          media = `<img id="media-${d.id}" style="max-width:100%;border-radius:10px;display:block;background:#222;min-height:100px" alt="Loading image...">`;
+          setTimeout(()=>loadMediaToElement(d.id,'image'),100);
         }
-        media += `<br><button onclick="downloadMedia('${d.id}','${esc(fileName)}')" style="background:linear-gradient(135deg,#a855f7,#ec4899);color:#fff;padding:8px 14px;border-radius:10px;margin-top:6px;font-weight:900">⬇️ Download ${esc(fileName)}</button>`;
+        media += `<br><button onclick="downloadMedia('${d.id}','${esc(fileName)}')" style="background:#ff2d55;color:#fff;padding:8px 14px;border-radius:10px;margin-top:6px;font-weight:900">⬇️ Download</button>`;
       } else {
-        // Lumang message na may imageUrl pa
-        if(m.imageUrl) media = `<img src="${esc(m.imageUrl)}" style="max-width:100%;border-radius:10px;display:block"><br><a href="${esc(m.imageUrl)}" download="${esc(fileName)}" style="display:inline-block;background:linear-gradient(135deg,#a855f7,#ec4899);color:#fff;padding:8px 14px;border-radius:10px;margin-top:6px;font-weight:900;text-decoration:none">⬇️ Download</a>`;
-        if(m.videoUrl) media = `<video src="${esc(m.videoUrl)}" controls style="max-width:100%;border-radius:10px"></video><br><a href="${esc(m.videoUrl)}" download="${esc(fileName)}" style="display:inline-block;background:linear-gradient(135deg,#a855f7,#ec4899);color:#fff;padding:8px 14px;border-radius:10px;margin-top:6px;font-weight:900;text-decoration:none">⬇️ Download</a>`;
+        if(m.imageUrl) media = `<img src="${esc(m.imageUrl)}" style="max-width:100%;border-radius:10px;display:block"><br><a href="${esc(m.imageUrl)}" download="${esc(fileName)}" style="display:inline-block;background:#ff2d55;color:#fff;padding:8px 14px;border-radius:10px;margin-top:6px;font-weight:900;text-decoration:none">⬇️ Download</a>`;
+        if(m.videoUrl) media = `<video src="${esc(m.videoUrl)}" controls style="max-width:100%;border-radius:10px"></video>`;
       }
       box.innerHTML += `<div class="msg ${isMe?"me":"other"}">${media}${media?"<br>":""}${esc(m.text||"")}<div class="small" style="margin-top:4px;color:#e9d5ff">${t} ${isMe ? (m.seen?"Seen ✓✓":"Sent ✓"):""} ${m.fileSize ? " • " + (m.fileSize/1024/1024).toFixed(2) + " MB" : ""}</div>${isMe?`<div style="text-align:right;margin-top:4px"><a href="#" onclick="unsendMsg('${d.id}');return false" style="color:#fff;font-size:12px">Unsend</a></div>`:""}</div>`;
     });
@@ -415,73 +354,68 @@ function openChat(email, name){
   });
   loadCallHistory();
 }
-
-async function loadMediaToElement(mid, type){
-  if(!activeChat) return;
+</script>
+<script>
+$("backChat").onclick = ()=>{
+  $("chatPanel").classList.add("hidden");
+  if(chatUnsub){ chatUnsub(); chatUnsub=null; }
+  activeChat = null; activeChatName = "";
+};
+$("sendBtn").onclick = sendMessage;
+$("messageInput").addEventListener("keydown", e=>{ if(e.key==="Enter") sendMessage(); });
+async function sendMessage(){
+  let txt = $("messageInput").value.trim(); if(!txt || !activeChat) return;
+  $("messageInput").value = "";
   let cid = chatId(me.email.toLowerCase(), activeChat.toLowerCase());
-  let el = document.getElementById("media-"+mid);
-  if(!el || el.src) return;
   try{
-    let dataUrl = await loadMediaDataUrl(cid, mid);
-    if(dataUrl) el.src = dataUrl;
-  }catch(e){ console.log(e); }
+    await db.collection("chats").doc(cid).collection("messages").add({from:me.email.toLowerCase(),text:txt,imageUrl:"",videoUrl:"",seen:false,createdAt:FV.serverTimestamp()});
+    let key = "unread_"+activeChat.toLowerCase().replace(/[^a-z0-9]/g,"_");
+    let upd = {lastMsg:txt,lastAt:FV.serverTimestamp(),otherName:activeChatName}; upd[key]=FV.increment(1);
+    await db.collection("chats").doc(cid).set(upd,{merge:true});
+    loudNotify("New message from "+(meData.username||"Friend"), txt);
+  }catch(e){ toast("Failed to send"); }
 }
-
-// ===== ATTACH - 20MB READY =====
+async function unsendMsg(mid){
+  if(!activeChat || !confirm("Unsend this message?")) return;
+  let cid = chatId(me.email.toLowerCase(), activeChat.toLowerCase());
+  try{
+    let chunks = await db.collection("chats").doc(cid).collection("messages").doc(mid).collection("chunks").get();
+    let batch = db.batch(); chunks.forEach(d=> batch.delete(d.ref)); await batch.commit();
+    await db.collection("chats").doc(cid).collection("messages").doc(mid).delete();
+  }catch(e){}
+}
+async function markSeen(cid){
+  if(!activeChat) return;
+  let key = "unread_"+me.email.toLowerCase().replace(/[^a-z0-9]/g,"_"); let upd={}; upd[key]=0;
+  try{ await db.collection("chats").doc(cid).update(upd); }catch(e){}
+  db.collection("chats").doc(cid).collection("messages").where("from","!=",me.email.toLowerCase()).where("seen","==",false).get().then(snap=>{ snap.forEach(d=>d.ref.update({seen:true})); }).catch(()=>{});
+}
+async function saveMediaInChunks(cid, mid, dataUrl){
+  let chunks = splitToChunks(dataUrl);
+  for(let i=0;i<chunks.length;i++){
+    await db.collection("chats").doc(cid).collection("messages").doc(mid).collection("chunks").doc("c"+i).set({index:i, data:chunks[i]});
+    toast("Uploading "+Math.round(((i+1)/chunks.length)*100)+"%");
+  }
+  return chunks.length;
+}
 $("attachBtn").onclick = ()=> $("chatFile").click();
 $("chatFile").onchange = async e=>{
   let file = e.target.files[0]; if(!file || !activeChat) return;
-
-  // 20MB limit
-  if(file.size > 20 * 1024 * 1024){
-    toast("Too big! Max is 20MB. Choose a smaller file.");
-    $("chatFile").value = "";
-    return;
-  }
-
+  if(file.size > 20*1024*1024){ toast("Too big! Max is 20MB."); $("chatFile").value=""; return; }
   toast("Reading file...");
   try{
-    // Basahin yung buong file kahit 20MB
-    let dataUrl = await new Promise((res, rej)=>{
-      let reader = new FileReader();
-      reader.onload = ()=>res(reader.result);
-      reader.onerror = ()=>rej(reader.error);
-      reader.readAsDataURL(file);
-    });
-
+    let dataUrl = await new Promise((res, rej)=>{ let r=new FileReader(); r.onload=()=>res(r.result); r.onerror=()=>rej(r.error); r.readAsDataURL(file); });
     let cid = chatId(me.email.toLowerCase(), activeChat.toLowerCase());
     let isVideo = file.type.startsWith("video");
     let fileName = file.name || ("wapchat_"+Date.now()+(isVideo?".mp4":".jpg"));
-
-    // 1. Gumawa muna ng message na may info
-    let msgRef = await db.collection("chats").doc(cid).collection("messages").add({
-      from: me.email.toLowerCase(),
-      text: isVideo ? "🎥 Video" : "🖼️ Photo",
-      imageUrl: "",
-      videoUrl: "",
-      hasMedia: true,
-      mediaType: isVideo ? "video" : "image",
-      fileName: fileName,
-      fileSize: file.size,
-      chunkCount: 0,
-      seen: false,
-      createdAt: FV.serverTimestamp()
-    });
-
-    // 2. Hiwain at i-save ng pa-chunk
+    let msgRef = await db.collection("chats").doc(cid).collection("messages").add({from:me.email.toLowerCase(),text:isVideo?"🎥 Video":"🖼️ Photo",imageUrl:"",videoUrl:"",hasMedia:true,mediaType:isVideo?"video":"image",fileName:fileName,fileSize:file.size,chunkCount:0,seen:false,createdAt:FV.serverTimestamp()});
     let count = await saveMediaInChunks(cid, msgRef.id, dataUrl);
-
-    // 3. I-update yung message na tapos na
-    await db.collection("chats").doc(cid).collection("messages").doc(msgRef.id).update({ chunkCount: count });
-    await db.collection("chats").doc(cid).set({ lastMsg: isVideo ? "🎥 Video" : "🖼️ Photo", lastAt: FV.serverTimestamp(), otherName: activeChatName }, {merge:true});
-    toast("Sent! " + (file.size/1024/1024).toFixed(2) + " MB");
-  }catch(err){
-    console.log(err);
-    toast("Failed to send. Try a smaller picture or check internet.");
-  }
+    await db.collection("chats").doc(cid).collection("messages").doc(msgRef.id).update({chunkCount:count});
+    await db.collection("chats").doc(cid).set({lastMsg:isVideo?"🎥 Video":"🖼️ Photo",lastAt:FV.serverTimestamp(),otherName:activeChatName},{merge:true});
+    toast("Sent! "+(file.size/1024/1024).toFixed(2)+" MB");
+  }catch(err){ console.log(err); toast("Failed to send. Try smaller picture."); }
   $("chatFile").value = "";
 };
-
 function loadCallHistory(){
   let box = $("chatCallHistory"); if(!activeChat || !box) return;
   let myEmail = me.email.toLowerCase();
@@ -493,15 +427,13 @@ function loadCallHistory(){
 async function deleteCallLog(id){ try{ await db.collection("calls").doc(id).delete(); }catch(e){} }
 </script>
 <script>
-function listenIncomingMessages(){
-  db.collection("chats").where("members","array-contains", me.email.toLowerCase()).onSnapshot(()=>{});
-}
+function listenIncomingMessages(){}
 function listenIncomingCalls(){
   db.collection("calls").where("to","==",me.email.toLowerCase()).where("status","==","ringing").onSnapshot(snap=>{
     snap.docChanges().forEach(ch=>{
       if(ch.type==="added"){
         let d=ch.doc.data(); let id=ch.doc.id;
-        let inc=$("incomingBox"); inc.classList.remove("hidden");
+        $("incomingBox").classList.remove("hidden");
         $("incomingName").textContent=(d.fromName||"Caller")+" is calling... "+(d.type==="video"?"Video":"Audio");
         loudNotify("Incoming Call from "+(d.fromName||"Caller"), d.type==="video"?"Video Call":"Audio Call");
         if(ringTimer) clearInterval(ringTimer); ringTimer=setInterval(()=>playLoudRing(),2500);
@@ -529,6 +461,8 @@ async function startCall(toEmail,toName,type){
     localStream = await navigator.mediaDevices.getUserMedia(getUltraConstraints(type==="video"));
     $("localVideo").srcObject=localStream;
     $("localVideo").style.display = type==="video" ? "block" : "none";
+    // ISANG BESES LANG MAG-FLIP - i-ready na agad dito
+    await preloadCameras();
     pc = new RTCPeerConnection(rtcConfig);
     localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
     pc.ontrack=e=>{ $("remoteVideo").srcObject=e.streams[0]; };
@@ -559,6 +493,8 @@ async function startCallAnswer(callId,callData){
     localStream = await navigator.mediaDevices.getUserMedia(getUltraConstraints(currentCallType==="video"));
     $("localVideo").srcObject=localStream;
     $("localVideo").style.display = currentCallType==="video" ? "block" : "none";
+    // ISANG BESES LANG MAG-FLIP - i-ready na agad dito
+    await preloadCameras();
     pc = new RTCPeerConnection(rtcConfig);
     localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
     pc.ontrack=e=>{ $("remoteVideo").srcObject=e.streams[0]; };
@@ -571,23 +507,56 @@ async function startCallAnswer(callId,callData){
     callUnsub = db.collection("calls").doc(currentCallId).onSnapshot(snap=>{ if(!snap.exists) return; if(snap.data().status==="ended") endCall(false); });
   }catch(e){ toast("Cannot access mic / camera"); $("callScreen").classList.add("hidden"); }
 }
-$("muteBtn").onclick=()=>{ if(!localStream) return; isMuted=!isMuted; localStream.getAudioTracks().forEach(t=>t.enabled=!isMuted); $("muteBtn").textContent=isMuted?"Muted":"🎤"; toast(isMuted?"Muted":"Unmuted"); };
+$("muteBtn").onclick=()=>{ if(!localStream) return; isMuted=!isMuted; localStream.getAudioTracks().forEach(t=>t.enabled=!isMuted); $("muteBtn").textContent="🎤"; toast(isMuted?"Muted":"Unmuted"); };
 $("camBtn").onclick=()=>{ if(!localStream) return; isCamOff=!isCamOff; localStream.getVideoTracks().forEach(t=>t.enabled=!isCamOff); toast(isCamOff?"Camera off":"Camera on"); };
-let currentFacing2="user";
-$("flipBtn").onclick=async()=>{
+
+// ===== FLIP - ISANG PINdot LANG, FLIP NA AGAD =====
+$("flipBtn").onclick = async ()=>{
   if(!localStream || !pc) return;
-  let oldTrack=localStream.getVideoTracks()[0]; if(!oldTrack) return;
-  let newFacing = currentFacing2==="user" ? "environment" : "user";
+
+  // Kung wala pang listahan, kunin agad - hindi na maghihintay ng 2nd pindot
+  if(videoDevices.length < 2){
+    try{
+      let devices = await navigator.mediaDevices.enumerateDevices();
+      videoDevices = devices.filter(d=>d.kind==="videoinput");
+    }catch(e){}
+  }
+
+  // Kung 1 lang talaga nakalista, pilitin yung back camera - 1 pindot pa rin
+  if(videoDevices.length < 2){
+    try{
+      let oldTrack = localStream.getVideoTracks()[0];
+      let facing = isFrontCam ? "environment" : "user";
+      let ns = await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:facing}, width:{ideal:1280}, height:{ideal:720}}, audio:false});
+      let nt = ns.getVideoTracks()[0];
+      let sender = pc.getSenders().find(s=>s.track && s.track.kind==="video");
+      if(sender) await sender.replaceTrack(nt);
+      if(oldTrack) oldTrack.stop();
+      localStream.removeTrack(oldTrack); localStream.addTrack(nt);
+      $("localVideo").srcObject = localStream;
+      isFrontCam = !isFrontCam;
+      $("localVideo").style.transform = isFrontCam ? "scaleX(-1)" : "scaleX(1)";
+      toast(isFrontCam ? "Front Camera" : "Back Camera");
+      return;
+    }catch(e){ toast("Only one camera found on this device"); return; }
+  }
+
+  // Normal flip - 1 pindot lang
+  currentCamIndex = (currentCamIndex + 1) % videoDevices.length;
+  let deviceId = videoDevices[currentCamIndex].deviceId;
   try{
-    let ns = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:newFacing},width:{ideal:1280},height:{ideal:720}},audio:false});
+    let oldTrack = localStream.getVideoTracks()[0];
+    let ns = await navigator.mediaDevices.getUserMedia({video:{deviceId:{exact:deviceId}, width:{ideal:1280}, height:{ideal:720}}, audio:false});
     let nt = ns.getVideoTracks()[0];
     let sender = pc.getSenders().find(s=>s.track && s.track.kind==="video");
     if(sender) await sender.replaceTrack(nt);
-    oldTrack.stop(); localStream.removeTrack(oldTrack); localStream.addTrack(nt);
-    $("localVideo").srcObject=localStream; currentFacing2=newFacing;
-    $("localVideo").style.transform = newFacing==="user" ? "scaleX(-1)" : "scaleX(1)";
-    toast(newFacing==="user"?"Front Camera":"Back Camera");
-  }catch(e){ toast("Only one camera on this device"); }
+    if(oldTrack) oldTrack.stop();
+    localStream.removeTrack(oldTrack); localStream.addTrack(nt);
+    $("localVideo").srcObject = localStream;
+    isFrontCam = currentCamIndex === 0;
+    $("localVideo").style.transform = isFrontCam ? "scaleX(-1)" : "scaleX(1)";
+    toast(isFrontCam ? "Front Camera" : "Back Camera");
+  }catch(e){ toast("Cannot switch camera"); }
 };
 $("speakerBtn").onclick=()=>{ isSpeakerOn=!isSpeakerOn; if($("remoteVideo")) $("remoteVideo").muted=!isSpeakerOn; toast(isSpeakerOn?"Speaker on":"Speaker off"); };
 </script>
