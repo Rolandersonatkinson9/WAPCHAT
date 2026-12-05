@@ -21,7 +21,7 @@ button{cursor:pointer;border:none}
 #tabBar{display:flex;justify-content:space-around;padding:12px 0 8px;background:#000;border-bottom:2px solid #7c3aed}
 .tabBtn{background:none;font-size:28px;opacity:0.7;padding-bottom:6px}
 .tabBtn.active{opacity:1;border-bottom:4px solid #ff2d55}
-#chatList,#peopleList{overflow-y:auto;height:calc(100vh - 150px);padding:10px 14px}
+#chatList,#peopleList,#profileList{overflow-y:auto;height:calc(100vh - 150px);padding:10px 14px}
 .chatsTitle{font-size:24px;font-weight:900;display:flex;gap:8px;align-items:center;margin:8px 0 14px}
 .userRow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #2a0a4a}
 .avatar{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#a855f7,#ec4899);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;flex-shrink:0}
@@ -62,7 +62,7 @@ button{cursor:pointer;border:none}
 #topHeader.searching .logo{display:none}
 #topHeader.searching{padding:10px 14px}
 body.searching #tabBar{display:none !important}
-body.searching #chatList, body.searching #peopleList{height:calc(100vh - 80px)}
+body.searching #chatList, body.searching #peopleList, body.searching #profileList{height:calc(100vh - 80px)}
 </style>
 </head>
 <body>
@@ -85,7 +85,7 @@ body.searching #chatList, body.searching #peopleList{height:calc(100vh - 80px)}
     <div class="logo">WAP<span>CHAT</span></div>
     <button id="searchIconBtn" onclick="toggleSearch()">🔍</button>
   </div>
-  <div id="searchBar" class="hidden"><input id="searchInput" placeholder="Search name or email..."><button id="searchCloseBtn" onclick="toggleSearch()">X</button></div>
+  <div id="searchBar" class="hidden"><input id="searchInput" placeholder="Search name..."><button id="searchCloseBtn" onclick="toggleSearch()">X</button></div>
   <div id="tabBar">
     <button class="tabBtn active" id="tabChats" onclick="showTab('chats')">💬</button>
     <button class="tabBtn" id="tabPeople" onclick="showTab('people')">👥</button>
@@ -99,6 +99,20 @@ body.searching #chatList, body.searching #peopleList{height:calc(100vh - 80px)}
   <div id="peopleList" class="hidden">
     <div class="chatsTitle">👥 People</div>
     <div id="peopleListInner"></div>
+  </div>
+  <div id="profileList" class="hidden">
+    <div class="chatsTitle">👤 My Account</div>
+    <div style="text-align:center;padding:20px 10px">
+      <div class="avatar" id="profileAvatar" style="width:100px;height:100px;font-size:44px;margin:0 auto 14px">P</div>
+      <div id="profileName" style="font-size:24px;font-weight:900">...</div>
+      <div id="profileEmail" style="color:#a78bfa;margin-top:4px;word-break:break-all">...</div>
+      <div id="profileBio" style="color:#fff;margin-top:10px;background:#1a0033;border:1.5px solid #7c3aed;border-radius:12px;padding:12px">...</div>
+    </div>
+    <input id="profileUsernameInput" placeholder="Username" style="width:100%;padding:13px;border-radius:12px;border:1.5px solid #7c3aed;background:#1a0033;color:#fff;margin:8px 0;outline:none">
+    <input id="profileBioInput" placeholder="Bio" style="width:100%;padding:13px;border-radius:12px;border:1.5px solid #7c3aed;background:#1a0033;color:#fff;margin:8px 0;outline:none">
+    <button onclick="saveMyProfile()" style="width:100%;padding:14px;border-radius:12px;background:#ff2d55;color:#fff;font-weight:900">Save Profile</button>
+    <button onclick="openSettings()" style="width:100%;padding:14px;border-radius:12px;background:#1a0033;border:1.5px solid #7c3aed;color:#fff;font-weight:900;margin-top:10px">Settings</button>
+    <button onclick="doLogout()" style="width:100%;padding:14px;border-radius:12px;background:#ff2d55;color:#fff;font-weight:900;margin-top:10px">Log Out</button>
   </div>
 </div>
 
@@ -222,6 +236,28 @@ function toggleSearch(){
     $("searchInput").focus();
   }
 }
+function openMyProfile(){
+  if(!me) return;
+  let name = meData.username || me.email.split("@")[0];
+  $("profileAvatar").textContent = name.charAt(0).toUpperCase();
+  $("profileName").textContent = name;
+  $("profileEmail").textContent = me.email;
+  $("profileBio").textContent = meData.bio || "Hi! I'm on WAPCHAT";
+  $("profileUsernameInput").value = meData.username || "";
+  $("profileBioInput").value = meData.bio || "";
+}
+async function saveMyProfile(){
+  let u = $("profileUsernameInput").value.trim();
+  let b = $("profileBioInput").value.trim();
+  if(!u) return toast("Lagyan mo ng username");
+  try{
+    await db.collection("users").doc(me.email.toLowerCase()).set({username:u,bio:b},{merge:true});
+    meData.username=u; meData.bio=b;
+    openMyProfile();
+    toast("Saved!");
+  }catch(e){ toast("Failed to save"); }
+}
+function doLogout(){ auth.signOut(); }
 async function saveProfile(){ let u=$("settingsUsername").value.trim(), b=$("settingsBio").value.trim(); if(!u) return; try{ await db.collection("users").doc(me.email.toLowerCase()).set({username:u,bio:b},{merge:true}); meData.username=u; meData.bio=b; }catch(e){} }
 $("logoutBtn").onclick = ()=>{ auth.signOut(); };
 async function preloadCameras(){
@@ -291,10 +327,13 @@ function setActiveTab(id){
   let el=$(id); if(el) el.classList.add("active");
 }
 function showTab(t){
-  if(t==="chats"){ setActiveTab("tabChats"); $("chatList").classList.remove("hidden"); $("peopleList").classList.add("hidden"); loadUsers(); }
-  if(t==="people"){ setActiveTab("tabPeople"); $("chatList").classList.add("hidden"); $("peopleList").classList.remove("hidden"); loadPeople(); }
-  if(t==="profile"){ setActiveTab("tabProfile"); $("chatList").classList.remove("hidden"); $("peopleList").classList.add("hidden"); openSettings(); }
-  if(t==="settings"){ setActiveTab("tabSettings"); openSettings(); }
+  $("chatList").classList.add("hidden");
+  $("peopleList").classList.add("hidden");
+  $("profileList").classList.add("hidden");
+  if(t==="chats"){ setActiveTab("tabChats"); $("chatList").classList.remove("hidden"); loadUsers(); }
+  if(t==="people"){ setActiveTab("tabPeople"); $("peopleList").classList.remove("hidden"); loadPeople(); }
+  if(t==="profile"){ setActiveTab("tabProfile"); $("profileList").classList.remove("hidden"); openMyProfile(); }
+  if(t==="settings"){ setActiveTab("tabSettings"); $("chatList").classList.remove("hidden"); openSettings(); }
 }
 async function loadUsers(){
   let box = $("chatListInner");
@@ -305,7 +344,7 @@ async function loadUsers(){
     let h = "";
     for(let d of snap.docs){
       let u = d.data(); if(!u.email || u.email.toLowerCase()===me.email.toLowerCase()) continue;
-      if(q && !(u.username||"").toLowerCase().includes(q) && !u.email.toLowerCase().includes(q)) continue;
+      if(q && !(u.username||"").toLowerCase().includes(q)) continue;
       let name = u.username || u.email.split("@")[0];
       let cid = chatId(me.email.toLowerCase(), u.email.toLowerCase());
       let lastMsg = "Tap to chat"; let lastTime = "";
@@ -331,9 +370,10 @@ async function loadPeople(){
     let h = "";
     snap.forEach(d=>{
       let u = d.data(); if(!u.email || u.email.toLowerCase()===me.email.toLowerCase()) return;
-      if(q && !(u.username||"").toLowerCase().includes(q) && !u.email.toLowerCase().includes(q)) return;
-      let name = u.username || u.email.split("@")[0];
-      h += `<div class="userRow" onclick="openChat('${u.email}','${esc(name)}')"><div class="avatar">${esc(name.charAt(0).toUpperCase())}</div><div class="grow"><b>${esc(name)}</b><div class="small">${esc(u.email)}</div></div><span style="font-size:22px">💬</span></div>`;
+      if(q && !(u.username||"").toLowerCase().includes(q) && !(u.bio||"").toLowerCase().includes(q)) return;
+      let name = u.username || "User";
+      let bio = u.bio || "Hi! I'm on WAPCHAT";
+      h += `<div class="userRow" onclick="openChat('${u.email}','${esc(name)}')"><div class="avatar">${esc(name.charAt(0).toUpperCase())}</div><div class="grow"><b>${esc(name)}</b><div class="small">${esc(bio)}</div></div><span style="font-size:22px">💬</span></div>`;
     });
     box.innerHTML = h || `<div style="text-align:center;color:#c084fc;padding:20px">No people yet.</div>`;
   }catch(e){ box.innerHTML = `<div style="text-align:center;padding:20px">Failed to load people.</div>`; }
@@ -638,7 +678,7 @@ $("flipBtn").onclick = async ()=>{
   toast("Cannot switch camera on this phone");
 };
 $("speakerBtn").onclick=()=>{ isSpeakerOn=!isSpeakerOn; if($("remoteVideo")) $("remoteVideo").muted=!isSpeakerOn; toast(isSpeakerOn?"Speaker on":"Speaker off"); };
-</script>  
+</script>
 <script>
 async function endCall(writeLog=true){
   if(isEndingCall) return; isEndingCall=true;
@@ -663,6 +703,15 @@ $("endCallBtn").onclick=()=>endCall(true);
 <script>
 window.addEventListener("load", ()=>{ setTimeout(()=>{ if(authChecked) hideLoader(); },500); });
 setTimeout(()=>{ if(authChecked) hideLoader(); },3000);
+document.addEventListener("backbutton", ()=>{
+  if(!$("callScreen").classList.contains("hidden")){ endCall(true); return; }
+  if(!$("chatPanel").classList.contains("hidden")){ $("backChat").click(); return; }
+  if(!$("settingsModal").classList.contains("hidden")){ closeSettings(); return; }
+  if(!$("searchBar").classList.contains("hidden")){ toggleSearch(); return; }
+}, false);
+window.addEventListener("popstate", ()=>{
+  if(!$("chatPanel").classList.contains("hidden")){ $("backChat").click(); }
+});
 (function(){
   let rv=$("remoteVideo"); if(rv){ rv.style.pointerEvents="none"; rv.style.zIndex="1"; }
   let lv=$("localVideo"); if(lv){ lv.style.pointerEvents="none"; }
