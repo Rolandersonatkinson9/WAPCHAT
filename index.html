@@ -76,7 +76,7 @@ button{cursor:pointer;border:none}
 <div id="mainApp" class="hidden">
   <div id="topHeader">
     <div class="logo">WAP<span>CHAT</span></div>
-    <input id="searchInput" placeholder="🔍 Search">
+    <input id="searchInput" placeholder="Search">
   </div>
   <div id="tabBar">
     <button class="tabBtn active" onclick="showTab('chats')">💬</button>
@@ -134,11 +134,11 @@ button{cursor:pointer;border:none}
     <div class="small" style="margin-bottom:4px">Email</div>
     <div style="background:#1a0033;border:1.5px solid #7c3aed;border-radius:10px;padding:12px;margin-bottom:14px;word-break:break-all" id="settingsEmail">...</div>
     <div style="display:flex;align-items:center;justify-content:space-between;background:#1a0033;border-radius:12px;padding:12px;margin-bottom:10px">
-      <span>🌙 Dark / Light Theme</span>
+      <span>Dark / Light Theme</span>
       <button id="themeSwitchBtn" onclick="toggleTheme()" style="background:#22c55e;color:#fff;padding:8px 16px;border-radius:20px;font-weight:900">ON</button>
     </div>
     <div style="display:flex;align-items:center;justify-content:space-between;background:#1a0033;border-radius:12px;padding:12px;margin-bottom:14px">
-      <span>🔔 Notification</span>
+      <span>Notification</span>
       <button id="notifSwitchBtn" onclick="toggleNotif()" style="background:#22c55e;color:#fff;padding:8px 16px;border-radius:20px;font-weight:900">ON</button>
     </div>
     <input id="settingsUsername" placeholder="Username" style="display:none">
@@ -154,7 +154,6 @@ button{cursor:pointer;border:none}
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
 <script>
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
   apiKey: "AIzaSyDc2Yx3c3MtujTck2_lHHUqV0vrbgu6sZY",
   authDomain: "wapchat-f6126.firebaseapp.com",
@@ -172,7 +171,7 @@ const db = firebase.firestore();
 const storage = firebase.storage();
 const FV = firebase.firestore.FieldValue;
 const $ = id => document.getElementById(id);
-let me = null, meData = {}, activeChat = null, activeChatName = "", chatUnsub = null;
+let me = null, meData = {}, activeChat = null, activeChatName = "", chatUnsub = null, callUnsub = null;
 let pc = null, localStream = null, currentCallId = null, currentCallType = "audio";
 let callStartTime = 0, callTimerInt = null, isMuted = false, isCamOff = false, isSpeakerOn = true, isEndingCall = false, callLogWritten = false, ringTimer = null;
 let isDark = true, notifOn = true;
@@ -301,7 +300,7 @@ async function loadMediaToElement(mid, type){
   if(!el || el.src) return;
   try{ let dataUrl = await loadMediaDataUrl(cid, mid); if(dataUrl) el.src = dataUrl; }catch(e){}
 }
-async function downloadMedia(mid, fileName){
+async function downloadMedia(mid){
   if(!activeChat) return;
   let cid = chatId(me.email.toLowerCase(), activeChat.toLowerCase());
   toast("Preparing download...");
@@ -314,7 +313,7 @@ async function downloadMedia(mid, fileName){
     else if(m.videoUrl) dataUrl = m.videoUrl;
     if(!dataUrl) return toast("No file to download");
     let res = await fetch(dataUrl); let blob = await res.blob(); let url = URL.createObjectURL(blob);
-    let a = document.createElement("a"); a.href=url; a.download=fileName||("wapchat_"+Date.now()+".jpg");
+    let a = document.createElement("a"); a.href=url; a.download="wapchat.jpg";
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),5000);
     toast("Downloaded!");
   }catch(e){ toast("Download failed. Try again."); }
@@ -333,21 +332,20 @@ function openChat(email, name){
     snap.forEach(d=>{
       let m = d.data(); let isMe = m.from===me.email.toLowerCase();
       let t = m.createdAt ? new Date(m.createdAt.toDate()).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}) : "";
-      let fileName = m.fileName || ("wapchat_"+d.id+".jpg");
       let media = "";
       if(m.hasMedia){
         if(m.mediaType==="video"){
-          media = `<video id="media-${d.id}" controls style="max-width:100%;border-radius:10px;background:#000"></video><br><button onclick="loadMediaToElement('${d.id}','video')" style="background:#1a0033;border:1.5px solid #7c3aed;color:#fff;padding:8px 12px;border-radius:10px;margin-top:6px">▶️ Load Video</button>`;
+          media = `<video id="media-${d.id}" controls style="max-width:100%;border-radius:10px;background:#000"></video><br><button onclick="loadMediaToElement('${d.id}','video')" style="background:#1a0033;border:1.5px solid #7c3aed;color:#fff;padding:8px 12px;border-radius:10px;margin-top:6px">Load Video</button>`;
         } else {
           media = `<img id="media-${d.id}" style="max-width:100%;border-radius:10px;display:block;background:#222;min-height:100px" alt="Loading image...">`;
           setTimeout(()=>loadMediaToElement(d.id,'image'),100);
         }
-        media += `<br><button onclick="downloadMedia('${d.id}','${esc(fileName)}')" style="background:#ff2d55;color:#fff;padding:8px 14px;border-radius:10px;margin-top:6px;font-weight:900">⬇️ Download</button>`;
+        media += `<br><button onclick="downloadMedia('${d.id}')" style="background:#ff2d55;color:#fff;padding:8px 14px;border-radius:10px;margin-top:6px;font-weight:900">Download</button>`;
       } else {
-        if(m.imageUrl) media = `<img src="${esc(m.imageUrl)}" style="max-width:100%;border-radius:10px;display:block"><br><a href="${esc(m.imageUrl)}" download="${esc(fileName)}" style="display:inline-block;background:#ff2d55;color:#fff;padding:8px 14px;border-radius:10px;margin-top:6px;font-weight:900;text-decoration:none">⬇️ Download</a>`;
+        if(m.imageUrl) media = `<img src="${esc(m.imageUrl)}" style="max-width:100%;border-radius:10px;display:block"><br><button onclick="downloadMedia('${d.id}')" style="background:#ff2d55;color:#fff;padding:8px 14px;border-radius:10px;margin-top:6px;font-weight:900">Download</button>`;
         if(m.videoUrl) media = `<video src="${esc(m.videoUrl)}" controls style="max-width:100%;border-radius:10px"></video>`;
       }
-      box.innerHTML += `<div class="msg ${isMe?"me":"other"}">${media}${media?"<br>":""}${esc(m.text||"")}<div class="small" style="margin-top:4px;color:#e9d5ff">${t} ${isMe ? (m.seen?"Seen ✓✓":"Sent ✓"):""} ${m.fileSize ? " • " + (m.fileSize/1024/1024).toFixed(2) + " MB" : ""}</div>${isMe?`<div style="text-align:right;margin-top:4px"><a href="#" onclick="unsendMsg('${d.id}');return false" style="color:#fff;font-size:12px">Unsend</a></div>`:""}</div>`;
+      box.innerHTML += `<div class="msg ${isMe?"me":"other"}">${media}${media?"<br>":""}${esc(m.text||"")}<div class="small" style="margin-top:4px;color:#e9d5ff">${t} ${isMe ? (m.seen?"Seen":"Sent"):""} ${m.fileSize ? " - " + (m.fileSize/1024/1024).toFixed(2) + " MB" : ""}</div>${isMe?`<div style="text-align:right;margin-top:4px"><a href="#" onclick="unsendMsg('${d.id}');return false" style="color:#fff;font-size:12px">Unsend</a></div>`:""}</div>`;
     });
     box.scrollTop = box.scrollHeight;
     markSeen(cid);
@@ -388,7 +386,7 @@ async function markSeen(cid){
   if(!activeChat) return;
   let key = "unread_"+me.email.toLowerCase().replace(/[^a-z0-9]/g,"_"); let upd={}; upd[key]=0;
   try{ await db.collection("chats").doc(cid).update(upd); }catch(e){}
-  db.collection("chats").doc(cid).collection("messages").where("from","!=",me.email.toLowerCase()).where("seen","==",false).get().then(snap=>{ snap.forEach(d=>d.ref.update({seen:true})); }).catch(()=>{});
+  db.collection("chats").doc(cid).collection("messages").where("seen","==",false).get().then(snap=>{ snap.forEach(d=>{ if(d.data().from !== me.email.toLowerCase()) d.ref.update({seen:true}); }); }).catch(()=>{});
 }
 async function saveMediaInChunks(cid, mid, dataUrl){
   let chunks = splitToChunks(dataUrl);
@@ -408,10 +406,10 @@ $("chatFile").onchange = async e=>{
     let cid = chatId(me.email.toLowerCase(), activeChat.toLowerCase());
     let isVideo = file.type.startsWith("video");
     let fileName = file.name || ("wapchat_"+Date.now()+(isVideo?".mp4":".jpg"));
-    let msgRef = await db.collection("chats").doc(cid).collection("messages").add({from:me.email.toLowerCase(),text:isVideo?"🎥 Video":"🖼️ Photo",imageUrl:"",videoUrl:"",hasMedia:true,mediaType:isVideo?"video":"image",fileName:fileName,fileSize:file.size,chunkCount:0,seen:false,createdAt:FV.serverTimestamp()});
+    let msgRef = await db.collection("chats").doc(cid).collection("messages").add({from:me.email.toLowerCase(),text:isVideo?"Video":"Photo",imageUrl:"",videoUrl:"",hasMedia:true,mediaType:isVideo?"video":"image",fileName:fileName,fileSize:file.size,chunkCount:0,seen:false,createdAt:FV.serverTimestamp()});
     let count = await saveMediaInChunks(cid, msgRef.id, dataUrl);
     await db.collection("chats").doc(cid).collection("messages").doc(msgRef.id).update({chunkCount:count});
-    await db.collection("chats").doc(cid).set({lastMsg:isVideo?"🎥 Video":"🖼️ Photo",lastAt:FV.serverTimestamp(),otherName:activeChatName},{merge:true});
+    await db.collection("chats").doc(cid).set({lastMsg:isVideo?"Video":"Photo",lastAt:FV.serverTimestamp(),otherName:activeChatName},{merge:true});
     toast("Sent! "+(file.size/1024/1024).toFixed(2)+" MB");
   }catch(err){ console.log(err); toast("Failed to send. Try smaller picture."); }
   $("chatFile").value = "";
@@ -420,7 +418,7 @@ function loadCallHistory(){
   let box = $("chatCallHistory"); if(!activeChat || !box) return;
   let myEmail = me.email.toLowerCase();
   db.collection("calls").where("chatId","==",chatId(myEmail, activeChat.toLowerCase())).orderBy("createdAt","desc").limit(10).onSnapshot(snap=>{
-    let h=""; snap.forEach(doc=>{ let c=doc.data(); let dur=c.duration?formatDuration(c.duration):"Missed"; let ic=c.type==="video"?"📹":"📞"; let who=c.from===myEmail?"You called":(c.fromName||"Incoming"); h+=`<div class="callHistRow"><span>${ic}</span><div class="grow"><b>${esc(who)}</b><div class="small">${esc(dur)} • ${esc(c.status||"")}</div></div><button onclick="deleteCallLog('${doc.id}')" style="background:none;font-size:18px">🗑️</button></div>`; });
+    let h=""; snap.forEach(doc=>{ let c=doc.data(); let dur=c.duration?formatDuration(c.duration):"Missed"; let ic=c.type==="video"?"Video":"Audio"; let who=c.from===myEmail?"You called":(c.fromName||"Incoming"); h+=`<div class="callHistRow"><span>${ic}</span><div class="grow"><b>${esc(who)}</b><div class="small">${esc(dur)} - ${esc(c.status||"")}</div></div><button onclick="deleteCallLog('${doc.id}')" style="background:none;font-size:18px">Delete</button></div>`; });
     box.innerHTML=h;
   });
 }
@@ -429,17 +427,26 @@ async function deleteCallLog(id){ try{ await db.collection("calls").doc(id).dele
 <script>
 function listenIncomingMessages(){}
 function listenIncomingCalls(){
-  db.collection("calls").where("to","==",me.email.toLowerCase()).where("status","==","ringing").onSnapshot(snap=>{
+  db.collection("calls").where("to","==",me.email.toLowerCase()).onSnapshot(snap=>{
     snap.docChanges().forEach(ch=>{
-      if(ch.type==="added"){
-        let d=ch.doc.data(); let id=ch.doc.id;
+      let d = ch.doc.data(); let id = ch.doc.id;
+      if(ch.type==="added" && d.status==="ringing"){
         $("incomingBox").classList.remove("hidden");
         $("incomingName").textContent=(d.fromName||"Caller")+" is calling... "+(d.type==="video"?"Video":"Audio");
         loudNotify("Incoming Call from "+(d.fromName||"Caller"), d.type==="video"?"Video Call":"Audio Call");
         if(ringTimer) clearInterval(ringTimer); ringTimer=setInterval(()=>playLoudRing(),2500);
         $("acceptCallBtn").onclick=()=>{ stopAllRing(); hideIncomingCall(); startCallAnswer(id,d); };
         $("rejectCallBtn").onclick=async()=>{ stopAllRing(); hideIncomingCall(); try{ await db.collection("calls").doc(id).update({status:"declined"}); }catch(e){} };
-        setTimeout(async()=>{ if(!$("incomingBox").classList.contains("hidden")){ hideIncomingCall(); try{ await db.collection("calls").doc(id).update({status:"missed"}); }catch(e){} } },30000);
+      }
+      if(ch.type==="modified"){
+        if(d.status==="ended" || d.status==="declined" || d.status==="missed" || d.status==="cancelled"){
+          stopAllRing();
+          hideIncomingCall();
+        }
+      }
+      if(ch.type==="removed"){
+        stopAllRing();
+        hideIncomingCall();
       }
     });
   });
@@ -461,7 +468,6 @@ async function startCall(toEmail,toName,type){
     localStream = await navigator.mediaDevices.getUserMedia(getUltraConstraints(type==="video"));
     $("localVideo").srcObject=localStream;
     $("localVideo").style.display = type==="video" ? "block" : "none";
-    // ISANG BESES LANG MAG-FLIP - i-ready na agad dito
     await preloadCameras();
     pc = new RTCPeerConnection(rtcConfig);
     localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
@@ -480,7 +486,7 @@ async function startCall(toEmail,toName,type){
     let offer=await pc.createOffer(); await pc.setLocalDescription(offer);
     await db.collection("calls").doc(currentCallId).update({offer:{type:offer.type,sdp:offer.sdp}});
     playLoudRing();
-    setTimeout(async()=>{ if(currentCallId){ let d=await db.collection("calls").doc(currentCallId).get(); if(d.exists && d.data().status==="ringing"){ toast("No answer"); try{ await db.collection("calls").doc(currentCallId).update({status:"missed"}); }catch(e){} endCall(true); } } },30000);
+    setTimeout(async()=>{ if(currentCallId){ let d=await db.collection("calls").doc(currentCallId).get(); if(d.exists && d.data().status==="ringing"){ toast("No answer"); try{ await db.collection("calls").doc(currentCallId).update({status:"missed"}); }catch(e){} endCall(false); } } },30000);
   }catch(e){ toast("Cannot access mic / camera. Allow permission."); $("callScreen").classList.add("hidden"); }
 }
 </script>
@@ -493,7 +499,6 @@ async function startCallAnswer(callId,callData){
     localStream = await navigator.mediaDevices.getUserMedia(getUltraConstraints(currentCallType==="video"));
     $("localVideo").srcObject=localStream;
     $("localVideo").style.display = currentCallType==="video" ? "block" : "none";
-    // ISANG BESES LANG MAG-FLIP - i-ready na agad dito
     await preloadCameras();
     pc = new RTCPeerConnection(rtcConfig);
     localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
@@ -509,20 +514,14 @@ async function startCallAnswer(callId,callData){
 }
 $("muteBtn").onclick=()=>{ if(!localStream) return; isMuted=!isMuted; localStream.getAudioTracks().forEach(t=>t.enabled=!isMuted); $("muteBtn").textContent="🎤"; toast(isMuted?"Muted":"Unmuted"); };
 $("camBtn").onclick=()=>{ if(!localStream) return; isCamOff=!isCamOff; localStream.getVideoTracks().forEach(t=>t.enabled=!isCamOff); toast(isCamOff?"Camera off":"Camera on"); };
-
-// ===== FLIP - ISANG PINdot LANG, FLIP NA AGAD =====
 $("flipBtn").onclick = async ()=>{
   if(!localStream || !pc) return;
-
-  // Kung wala pang listahan, kunin agad - hindi na maghihintay ng 2nd pindot
   if(videoDevices.length < 2){
     try{
       let devices = await navigator.mediaDevices.enumerateDevices();
       videoDevices = devices.filter(d=>d.kind==="videoinput");
     }catch(e){}
   }
-
-  // Kung 1 lang talaga nakalista, pilitin yung back camera - 1 pindot pa rin
   if(videoDevices.length < 2){
     try{
       let oldTrack = localStream.getVideoTracks()[0];
@@ -540,8 +539,6 @@ $("flipBtn").onclick = async ()=>{
       return;
     }catch(e){ toast("Only one camera found on this device"); return; }
   }
-
-  // Normal flip - 1 pindot lang
   currentCamIndex = (currentCamIndex + 1) % videoDevices.length;
   let deviceId = videoDevices[currentCamIndex].deviceId;
   try{
@@ -569,7 +566,10 @@ async function endCall(writeLog=true){
     if(pc){ pc.close(); pc=null; }
     if(localStream){ localStream.getTracks().forEach(t=>t.stop()); localStream=null; }
     $("remoteVideo").srcObject=null; $("localVideo").srcObject=null;
-    if(currentCallId && writeLog && !callLogWritten){ callLogWritten=true; await db.collection("calls").doc(currentCallId).update({status:"ended",duration:duration,endedAt:FV.serverTimestamp()}).catch(()=>{}); }
+    if(currentCallId){
+      try{ await db.collection("calls").doc(currentCallId).update({status:"ended",duration:duration,endedAt:FV.serverTimestamp()}); }catch(e){}
+      callLogWritten = true;
+    }
     if(callUnsub){ callUnsub(); callUnsub=null; }
   }catch(e){}
   $("callScreen").classList.add("hidden"); currentCallId=null; isEndingCall=false;
