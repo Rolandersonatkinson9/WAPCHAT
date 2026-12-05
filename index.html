@@ -12,13 +12,16 @@ button{cursor:pointer;border:none}
 #appLoader{position:fixed;inset:0;background:#000;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center}
 #appLoader.hidden{display:none !important}
 #topHeader{display:flex;align-items:center;gap:10px;padding:14px 14px 10px;background:#000;border-bottom:2px solid #7c3aed}
-.logo{font-size:32px;font-weight:900;letter-spacing:-1px;white-space:nowrap}
+.logo{font-size:32px;font-weight:900;letter-spacing:-1px;white-space:nowrap;flex:1}
 .logo span{color:#ff2d55}
-#searchInput{flex:1;background:#1a0033;border:2px solid #7c3aed;border-radius:25px;padding:10px 14px;color:#fff;outline:none;font-size:15px}
+#searchIconBtn{background:#1a0033;border:2px solid #7c3aed;color:#fff;width:44px;height:44px;border-radius:50%;font-size:20px;flex-shrink:0}
+#searchBar{padding:10px 14px;background:#000;border-bottom:2px solid #7c3aed;display:flex;gap:8px;align-items:center}
+#searchInput{flex:1;background:#1a0033;border:2px solid #7c3aed;border-radius:25px;padding:12px 14px;color:#fff;outline:none;font-size:15px}
+#searchCloseBtn{background:#ff2d55;color:#fff;padding:12px 16px;border-radius:20px;font-weight:900}
 #tabBar{display:flex;justify-content:space-around;padding:12px 0 8px;background:#000;border-bottom:2px solid #7c3aed}
 .tabBtn{background:none;font-size:28px;opacity:0.7;padding-bottom:6px}
 .tabBtn.active{opacity:1;border-bottom:4px solid #ff2d55}
-#chatList{overflow-y:auto;height:calc(100vh - 150px);padding:10px 14px}
+#chatList,#peopleList{overflow-y:auto;height:calc(100vh - 150px);padding:10px 14px}
 .chatsTitle{font-size:24px;font-weight:900;display:flex;gap:8px;align-items:center;margin:8px 0 14px}
 .userRow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #2a0a4a}
 .avatar{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#a855f7,#ec4899);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;flex-shrink:0}
@@ -56,12 +59,16 @@ button{cursor:pointer;border:none}
 .modalBox{background:#12001f;border:2px solid #7c3aed;border-radius:18px;padding:20px;width:100%;max-width:360px}
 .modalBox input{width:100%;padding:12px;border-radius:10px;border:1.5px solid #7c3aed;background:#1a0033;color:#fff;margin:8px 0}
 .callHistRow{display:flex;gap:10px;align-items:center;padding:8px;background:#1a0033;border-radius:10px;margin:6px 0}
+#topHeader.searching .logo{display:none}
+#topHeader.searching{padding:10px 14px}
+body.searching #tabBar{display:none !important}
+body.searching #chatList, body.searching #peopleList{height:calc(100vh - 80px)}
 </style>
 </head>
 <body>
 <div id="appLoader"><div style="font-size:52px;font-weight:900">WAP<span style="color:#ff2d55">CHAT</span></div><div style="margin-top:10px;color:#c084fc">Loading...</div></div>
 
-<div id="authBox">
+<div id="authBox" class="hidden">
   <div id="authCard">
     <div style="text-align:center;font-size:32px;font-weight:900">WAP<span style="color:#ff2d55">CHAT</span></div>
     <div style="text-align:center;color:#c084fc;font-size:13px;margin-bottom:10px">Chat, Call & Share</div>
@@ -76,17 +83,22 @@ button{cursor:pointer;border:none}
 <div id="mainApp" class="hidden">
   <div id="topHeader">
     <div class="logo">WAP<span>CHAT</span></div>
-    <input id="searchInput" placeholder="Search">
+    <button id="searchIconBtn" onclick="toggleSearch()">🔍</button>
   </div>
+  <div id="searchBar" class="hidden"><input id="searchInput" placeholder="Search name or email..."><button id="searchCloseBtn" onclick="toggleSearch()">X</button></div>
   <div id="tabBar">
-    <button class="tabBtn active" onclick="showTab('chats')">💬</button>
-    <button class="tabBtn" onclick="showTab('people')">👥</button>
-    <button class="tabBtn" onclick="showTab('profile')">👤</button>
-    <button class="tabBtn" onclick="openSettings()">⚙️</button>
+    <button class="tabBtn active" id="tabChats" onclick="showTab('chats')">💬</button>
+    <button class="tabBtn" id="tabPeople" onclick="showTab('people')">👥</button>
+    <button class="tabBtn" id="tabProfile" onclick="showTab('profile')">👤</button>
+    <button class="tabBtn" id="tabSettings" onclick="showTab('settings')">⚙️</button>
   </div>
   <div id="chatList">
     <div class="chatsTitle">💬 Chats</div>
     <div id="chatListInner"></div>
+  </div>
+  <div id="peopleList" class="hidden">
+    <div class="chatsTitle">👥 People</div>
+    <div id="peopleListInner"></div>
   </div>
 </div>
 
@@ -171,7 +183,7 @@ const db = firebase.firestore();
 const storage = firebase.storage();
 const FV = firebase.firestore.FieldValue;
 const $ = id => document.getElementById(id);
-let me = null, meData = {}, activeChat = null, activeChatName = "", chatUnsub = null, callUnsub = null;
+let me = null, meData = {}, activeChat = null, activeChatName = "", chatUnsub = null, callUnsub = null, authChecked = false;
 let pc = null, localStream = null, currentCallId = null, currentCallType = "audio";
 let callStartTime = 0, callTimerInt = null, isMuted = false, isCamOff = false, isSpeakerOn = true, isEndingCall = false, callLogWritten = false, ringTimer = null;
 let isDark = true, notifOn = true;
@@ -182,7 +194,7 @@ function chatId(a,b){ return [a.toLowerCase(),b.toLowerCase()].sort().join("_");
 function formatDuration(s){ let m=Math.floor(s/60), sec=s%60; return String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0"); }
 function toast(msg){ let t=$("toast"); if(!t) return; t.textContent=msg; t.classList.remove("hidden"); clearTimeout(t._tm); t._tm=setTimeout(()=>t.classList.add("hidden"),2500); }
 function showErr(msg){ let e=$("authError"); if(e) e.textContent=msg; }
-function hideLoader(){ let l=$("appLoader"); if(l) l.classList.add("hidden"); }
+function hideLoader(){ if(!authChecked) return; let l=$("appLoader"); if(l) l.classList.add("hidden"); }
 function getUltraConstraints(isVideo){ if(isVideo) return {video:{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30},facingMode:"user"},audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}; return {video:false,audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}; }
 function playLoudRing(){ try{ let a=new Audio("https://actions.google.com/sounds/v1/alarms/phone_call.ogg"); a.play().catch(()=>{}); }catch(e){} }
 function stopAllRing(){ if(ringTimer){ clearInterval(ringTimer); ringTimer=null; } }
@@ -192,6 +204,24 @@ function toggleTheme(){ isDark=!isDark; document.body.style.background=isDark?"#
 function toggleNotif(){ notifOn=!notifOn; $("notifSwitchBtn").textContent=notifOn?"ON":"OFF"; $("notifSwitchBtn").style.background=notifOn?"#22c55e":"#666"; toast(notifOn?"Notification ON":"Notification OFF"); if(notifOn && "Notification" in window) Notification.requestPermission().catch(()=>{}); }
 function openSettings(){ $("settingsModal").classList.remove("hidden"); $("settingsEmail").textContent=me?me.email:""; $("settingsUsername").value=meData.username||""; $("settingsBio").value=meData.bio||""; }
 function closeSettings(){ $("settingsModal").classList.add("hidden"); }
+function toggleSearch(){
+  let b=$("searchBar");
+  let isOpen = !b.classList.contains("hidden");
+  if(isOpen){
+    b.classList.add("hidden");
+    $("topHeader").classList.remove("searching");
+    document.body.classList.remove("searching");
+    $("searchInput").value="";
+    $("searchIconBtn").textContent="🔍";
+    loadUsers(); loadPeople();
+  } else {
+    b.classList.remove("hidden");
+    $("topHeader").classList.add("searching");
+    document.body.classList.add("searching");
+    $("searchIconBtn").textContent="✖";
+    $("searchInput").focus();
+  }
+}
 async function saveProfile(){ let u=$("settingsUsername").value.trim(), b=$("settingsBio").value.trim(); if(!u) return; try{ await db.collection("users").doc(me.email.toLowerCase()).set({username:u,bio:b},{merge:true}); meData.username=u; meData.bio=b; }catch(e){} }
 $("logoutBtn").onclick = ()=>{ auth.signOut(); };
 async function preloadCameras(){
@@ -235,25 +265,39 @@ $("authBtn").onclick = async ()=>{
   }
 };
 auth.onAuthStateChanged(async user=>{
-  hideLoader();
+  authChecked = true;
   if(user){
     me = user;
     $("authBox").classList.add("hidden");
     $("mainApp").classList.remove("hidden");
+    hideLoader();
     try{
       let doc = await db.collection("users").doc(me.email.toLowerCase()).get();
       if(doc.exists) meData = doc.data();
       else { meData = {username: me.email.split("@")[0], bio:""}; await db.collection("users").doc(me.email.toLowerCase()).set({email:me.email.toLowerCase(),...meData},{merge:true}); }
-      loadUsers(); listenIncomingMessages(); listenIncomingCalls();
+      loadUsers(); loadPeople(); listenIncomingMessages(); listenIncomingCalls();
     }catch(e){}
   } else {
-    me = null; $("authBox").classList.remove("hidden"); $("mainApp").classList.add("hidden");
+    me = null;
+    $("mainApp").classList.add("hidden");
+    $("authBox").classList.remove("hidden");
+    hideLoader();
   }
 });
 </script>
 <script>
+function setActiveTab(id){
+  document.querySelectorAll(".tabBtn").forEach(b=>b.classList.remove("active"));
+  let el=$(id); if(el) el.classList.add("active");
+}
+function showTab(t){
+  if(t==="chats"){ setActiveTab("tabChats"); $("chatList").classList.remove("hidden"); $("peopleList").classList.add("hidden"); loadUsers(); }
+  if(t==="people"){ setActiveTab("tabPeople"); $("chatList").classList.add("hidden"); $("peopleList").classList.remove("hidden"); loadPeople(); }
+  if(t==="profile"){ setActiveTab("tabProfile"); $("chatList").classList.remove("hidden"); $("peopleList").classList.add("hidden"); openSettings(); }
+  if(t==="settings"){ setActiveTab("tabSettings"); openSettings(); }
+}
 async function loadUsers(){
-  let box = $("chatListInner") || $("chatList");
+  let box = $("chatListInner");
   if(!box || !me) return;
   let q = ($("searchInput").value||"").trim().toLowerCase();
   try{
@@ -275,29 +319,55 @@ async function loadUsers(){
       }catch(e){}
       h += `<div class="userRow" onclick="openChat('${u.email}','${esc(name)}')"><div class="avatar">${esc(name.charAt(0).toUpperCase())}</div><div class="grow"><div style="display:flex;justify-content:space-between"><b>${esc(name)}</b><span class="timeText">${lastTime}</span></div><div class="small">${esc(lastMsg)}</div></div></div>`;
     }
-    box.innerHTML = h || `<div style="text-align:center;color:#c084fc;padding:20px">No users yet.<br>Ask a friend to create an account.</div>`;
+    box.innerHTML = h || `<div style="text-align:center;color:#c084fc;padding:20px">No chats yet.<br>Tap People tab to find friends.</div>`;
   }catch(e){ box.innerHTML = `<div style="text-align:center;padding:20px">Failed to load. Check Firestore Rules.</div>`; }
 }
-$("searchInput").addEventListener("input", loadUsers);
-function showTab(t){
-  document.querySelectorAll(".tabBtn").forEach(b=>b.classList.remove("active"));
-  if(t==="chats") document.querySelectorAll(".tabBtn")[0].classList.add("active");
-  if(t==="people") loadUsers();
-  if(t==="profile") openSettings();
+async function loadPeople(){
+  let box = $("peopleListInner");
+  if(!box || !me) return;
+  let q = ($("searchInput").value||"").trim().toLowerCase();
+  try{
+    let snap = await db.collection("users").orderBy("username").limit(100).get();
+    let h = "";
+    snap.forEach(d=>{
+      let u = d.data(); if(!u.email || u.email.toLowerCase()===me.email.toLowerCase()) return;
+      if(q && !(u.username||"").toLowerCase().includes(q) && !u.email.toLowerCase().includes(q)) return;
+      let name = u.username || u.email.split("@")[0];
+      h += `<div class="userRow" onclick="openChat('${u.email}','${esc(name)}')"><div class="avatar">${esc(name.charAt(0).toUpperCase())}</div><div class="grow"><b>${esc(name)}</b><div class="small">${esc(u.email)}</div></div><span style="font-size:22px">💬</span></div>`;
+    });
+    box.innerHTML = h || `<div style="text-align:center;color:#c084fc;padding:20px">No people yet.</div>`;
+  }catch(e){ box.innerHTML = `<div style="text-align:center;padding:20px">Failed to load people.</div>`; }
 }
+$("searchInput").addEventListener("input", ()=>{ loadUsers(); loadPeople(); });
+$("searchInput").addEventListener("focus", ()=>{
+  document.body.classList.add("searching");
+  $("topHeader").classList.add("searching");
+});
+$("searchInput").addEventListener("blur", ()=>{
+  if($("searchInput").value.trim()===""){
+    document.body.classList.remove("searching");
+    $("topHeader").classList.remove("searching");
+  }
+});
 </script>
 <script>
 const CHUNK_SIZE = 700000;
 function splitToChunks(str){ let arr=[]; for(let i=0;i<str.length;i+=CHUNK_SIZE) arr.push(str.slice(i,i+CHUNK_SIZE)); return arr; }
 async function loadMediaDataUrl(cid, mid){
   let snap = await db.collection("chats").doc(cid).collection("messages").doc(mid).collection("chunks").orderBy("index","asc").get();
+  if(snap.empty){
+    let snap2 = await db.collection("chats").doc(cid).collection("messages").doc(mid).collection("chunks").get();
+    let arr=[]; snap2.forEach(d=>arr.push(d.data())); arr.sort((a,b)=>(a.index||0)-(b.index||0));
+    let full=""; arr.forEach(x=>{ full += x.data||""; }); return full;
+  }
   let full=""; snap.forEach(d=>{ full += d.data().data || ""; }); return full;
 }
 async function loadMediaToElement(mid, type){
   if(!activeChat) return;
   let cid = chatId(me.email.toLowerCase(), activeChat.toLowerCase());
   let el = document.getElementById("media-"+mid);
-  if(!el || el.src) return;
+  if(!el) return;
+  if(el.src && el.src.length>10) return;
   try{ let dataUrl = await loadMediaDataUrl(cid, mid); if(dataUrl) el.src = dataUrl; }catch(e){}
 }
 async function downloadMedia(mid){
@@ -318,37 +388,48 @@ async function downloadMedia(mid){
     toast("Downloaded!");
   }catch(e){ toast("Download failed. Try again."); }
 }
+function renderMessages(snap, box, cid){
+  box.innerHTML = "";
+  if(snap.empty){ box.innerHTML = `<div style="text-align:center;color:#a78bfa;padding:20px">No messages yet.<br>Start chatting now.</div>`; return; }
+  snap.forEach(d=>{
+    let m = d.data(); let isMe = m.from===me.email.toLowerCase();
+    let t = m.createdAt ? new Date(m.createdAt.toDate()).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}) : "";
+    let media = "";
+    if(m.hasMedia){
+      if(m.mediaType==="video"){
+        media = `<video id="media-${d.id}" controls style="max-width:100%;border-radius:10px;background:#000"></video><br><button onclick="loadMediaToElement('${d.id}','video')" style="background:#1a0033;border:1.5px solid #7c3aed;color:#fff;padding:8px 12px;border-radius:10px;margin-top:6px">Load Video</button>`;
+      } else {
+        media = `<img id="media-${d.id}" style="max-width:100%;border-radius:10px;display:block;background:#222;min-height:100px" alt="Photo">`;
+        setTimeout(()=>loadMediaToElement(d.id,'image'),150);
+      }
+      media += `<br><button onclick="downloadMedia('${d.id}')" style="background:#ff2d55;color:#fff;padding:8px 14px;border-radius:10px;margin-top:6px;font-weight:900">Download</button>`;
+    } else {
+      if(m.imageUrl) media = `<img src="${esc(m.imageUrl)}" style="max-width:100%;border-radius:10px;display:block"><br><button onclick="downloadMedia('${d.id}')" style="background:#ff2d55;color:#fff;padding:8px 14px;border-radius:10px;margin-top:6px;font-weight:900">Download</button>`;
+      if(m.videoUrl) media = `<video src="${esc(m.videoUrl)}" controls style="max-width:100%;border-radius:10px"></video>`;
+    }
+    box.innerHTML += `<div class="msg ${isMe?"me":"other"}">${media}${media?"<br>":""}${esc(m.text||"")}<div class="small" style="margin-top:4px;color:#e9d5ff">${t} ${isMe ? (m.seen?"Seen":"Sent"):""} ${m.fileSize ? " - " + (m.fileSize/1024/1024).toFixed(2) + " MB" : ""}</div>${isMe?`<div style="text-align:right;margin-top:4px"><a href="#" onclick="unsendMsg('${d.id}');return false" style="color:#fff;font-size:12px">Unsend</a></div>`:""}</div>`;
+  });
+  box.scrollTop = box.scrollHeight;
+}
 function openChat(email, name){
   activeChat = email.toLowerCase(); activeChatName = name;
   $("chatPanel").classList.remove("hidden");
   $("chatName").textContent = name;
   $("chatAvatar").textContent = name.charAt(0).toUpperCase();
-  $("chatMessages").innerHTML = "";
+  $("chatMessages").innerHTML = `<div style="text-align:center;color:#a78bfa;padding:20px">Loading messages...</div>`;
   if(chatUnsub){ chatUnsub(); chatUnsub=null; }
   let cid = chatId(me.email.toLowerCase(), activeChat);
   markSeen(cid);
-  chatUnsub = db.collection("chats").doc(cid).collection("messages").orderBy("createdAt","asc").limit(100).onSnapshot(snap=>{
-    let box = $("chatMessages"); box.innerHTML = "";
-    snap.forEach(d=>{
-      let m = d.data(); let isMe = m.from===me.email.toLowerCase();
-      let t = m.createdAt ? new Date(m.createdAt.toDate()).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}) : "";
-      let media = "";
-      if(m.hasMedia){
-        if(m.mediaType==="video"){
-          media = `<video id="media-${d.id}" controls style="max-width:100%;border-radius:10px;background:#000"></video><br><button onclick="loadMediaToElement('${d.id}','video')" style="background:#1a0033;border:1.5px solid #7c3aed;color:#fff;padding:8px 12px;border-radius:10px;margin-top:6px">Load Video</button>`;
-        } else {
-          media = `<img id="media-${d.id}" style="max-width:100%;border-radius:10px;display:block;background:#222;min-height:100px" alt="Loading image...">`;
-          setTimeout(()=>loadMediaToElement(d.id,'image'),100);
-        }
-        media += `<br><button onclick="downloadMedia('${d.id}')" style="background:#ff2d55;color:#fff;padding:8px 14px;border-radius:10px;margin-top:6px;font-weight:900">Download</button>`;
-      } else {
-        if(m.imageUrl) media = `<img src="${esc(m.imageUrl)}" style="max-width:100%;border-radius:10px;display:block"><br><button onclick="downloadMedia('${d.id}')" style="background:#ff2d55;color:#fff;padding:8px 14px;border-radius:10px;margin-top:6px;font-weight:900">Download</button>`;
-        if(m.videoUrl) media = `<video src="${esc(m.videoUrl)}" controls style="max-width:100%;border-radius:10px"></video>`;
-      }
-      box.innerHTML += `<div class="msg ${isMe?"me":"other"}">${media}${media?"<br>":""}${esc(m.text||"")}<div class="small" style="margin-top:4px;color:#e9d5ff">${t} ${isMe ? (m.seen?"Seen":"Sent"):""} ${m.fileSize ? " - " + (m.fileSize/1024/1024).toFixed(2) + " MB" : ""}</div>${isMe?`<div style="text-align:right;margin-top:4px"><a href="#" onclick="unsendMsg('${d.id}');return false" style="color:#fff;font-size:12px">Unsend</a></div>`:""}</div>`;
-    });
-    box.scrollTop = box.scrollHeight;
+  chatUnsub = db.collection("chats").doc(cid).collection("messages").orderBy("createdAt","asc").limit(200).onSnapshot(snap=>{
+    let box = $("chatMessages");
+    renderMessages(snap, box, cid);
     markSeen(cid);
+  }, async err=>{
+    let box = $("chatMessages");
+    try{
+      let snap = await db.collection("chats").doc(cid).collection("messages").orderBy("createdAt","asc").limit(200).get();
+      renderMessages(snap, box, cid);
+    }catch(e){ box.innerHTML = `<div style="text-align:center;padding:20px">Failed to load messages. Check Rules.</div>`; }
   });
   loadCallHistory();
 }
@@ -358,6 +439,7 @@ $("backChat").onclick = ()=>{
   $("chatPanel").classList.add("hidden");
   if(chatUnsub){ chatUnsub(); chatUnsub=null; }
   activeChat = null; activeChatName = "";
+  loadUsers();
 };
 $("sendBtn").onclick = sendMessage;
 $("messageInput").addEventListener("keydown", e=>{ if(e.key==="Enter") sendMessage(); });
@@ -512,51 +594,51 @@ async function startCallAnswer(callId,callData){
     callUnsub = db.collection("calls").doc(currentCallId).onSnapshot(snap=>{ if(!snap.exists) return; if(snap.data().status==="ended") endCall(false); });
   }catch(e){ toast("Cannot access mic / camera"); $("callScreen").classList.add("hidden"); }
 }
-$("muteBtn").onclick=()=>{ if(!localStream) return; isMuted=!isMuted; localStream.getAudioTracks().forEach(t=>t.enabled=!isMuted); $("muteBtn").textContent="🎤"; toast(isMuted?"Muted":"Unmuted"); };
+$("muteBtn").onclick=()=>{ if(!localStream) return; isMuted=!isMuted; localStream.getAudioTracks().forEach(t=>t.enabled=!isMuted); toast(isMuted?"Muted":"Unmuted"); };
 $("camBtn").onclick=()=>{ if(!localStream) return; isCamOff=!isCamOff; localStream.getVideoTracks().forEach(t=>t.enabled=!isCamOff); toast(isCamOff?"Camera off":"Camera on"); };
 $("flipBtn").onclick = async ()=>{
   if(!localStream || !pc) return;
-  if(videoDevices.length < 2){
-    try{
-      let devices = await navigator.mediaDevices.enumerateDevices();
-      videoDevices = devices.filter(d=>d.kind==="videoinput");
-    }catch(e){}
-  }
-  if(videoDevices.length < 2){
-    try{
-      let oldTrack = localStream.getVideoTracks()[0];
-      let facing = isFrontCam ? "environment" : "user";
-      let ns = await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:facing}, width:{ideal:1280}, height:{ideal:720}}, audio:false});
-      let nt = ns.getVideoTracks()[0];
-      let sender = pc.getSenders().find(s=>s.track && s.track.kind==="video");
-      if(sender) await sender.replaceTrack(nt);
-      if(oldTrack) oldTrack.stop();
-      localStream.removeTrack(oldTrack); localStream.addTrack(nt);
-      $("localVideo").srcObject = localStream;
-      isFrontCam = !isFrontCam;
-      $("localVideo").style.transform = isFrontCam ? "scaleX(-1)" : "scaleX(1)";
-      toast(isFrontCam ? "Front Camera" : "Back Camera");
-      return;
-    }catch(e){ toast("Only one camera found on this device"); return; }
-  }
-  currentCamIndex = (currentCamIndex + 1) % videoDevices.length;
-  let deviceId = videoDevices[currentCamIndex].deviceId;
+  if(currentCallType!=="video" && !localStream.getVideoTracks().length) return toast("No camera in audio call");
+  let oldTrack = localStream.getVideoTracks()[0];
+  if(!oldTrack) return toast("No camera found");
+  isFrontCam = !isFrontCam;
+  let newFacing = isFrontCam ? "user" : "environment";
   try{
-    let oldTrack = localStream.getVideoTracks()[0];
-    let ns = await navigator.mediaDevices.getUserMedia({video:{deviceId:{exact:deviceId}, width:{ideal:1280}, height:{ideal:720}}, audio:false});
+    let ns = await navigator.mediaDevices.getUserMedia({video:{facingMode:newFacing, width:{ideal:1280}, height:{ideal:720}}, audio:false});
     let nt = ns.getVideoTracks()[0];
     let sender = pc.getSenders().find(s=>s.track && s.track.kind==="video");
     if(sender) await sender.replaceTrack(nt);
     if(oldTrack) oldTrack.stop();
     localStream.removeTrack(oldTrack); localStream.addTrack(nt);
     $("localVideo").srcObject = localStream;
-    isFrontCam = currentCamIndex === 0;
     $("localVideo").style.transform = isFrontCam ? "scaleX(-1)" : "scaleX(1)";
     toast(isFrontCam ? "Front Camera" : "Back Camera");
-  }catch(e){ toast("Cannot switch camera"); }
+    return;
+  }catch(e){}
+  try{
+    let devices = await navigator.mediaDevices.enumerateDevices();
+    videoDevices = devices.filter(d=>d.kind==="videoinput");
+    if(videoDevices.length>=2){
+      currentCamIndex = (currentCamIndex + 1) % videoDevices.length;
+      let deviceId = videoDevices[currentCamIndex].deviceId;
+      let ns = await navigator.mediaDevices.getUserMedia({video:{deviceId:{exact:deviceId}, width:{ideal:1280}, height:{ideal:720}}, audio:false});
+      let nt = ns.getVideoTracks()[0];
+      let sender = pc.getSenders().find(s=>s.track && s.track.kind==="video");
+      if(sender) await sender.replaceTrack(nt);
+      if(oldTrack) oldTrack.stop();
+      localStream.removeTrack(oldTrack); localStream.addTrack(nt);
+      $("localVideo").srcObject = localStream;
+      isFrontCam = currentCamIndex === 0;
+      $("localVideo").style.transform = isFrontCam ? "scaleX(-1)" : "scaleX(1)";
+      toast(isFrontCam ? "Front Camera" : "Back Camera");
+      return;
+    }
+  }catch(e){}
+  isFrontCam = !isFrontCam;
+  toast("Cannot switch camera on this phone");
 };
 $("speakerBtn").onclick=()=>{ isSpeakerOn=!isSpeakerOn; if($("remoteVideo")) $("remoteVideo").muted=!isSpeakerOn; toast(isSpeakerOn?"Speaker on":"Speaker off"); };
-</script>
+</script>  
 <script>
 async function endCall(writeLog=true){
   if(isEndingCall) return; isEndingCall=true;
@@ -579,13 +661,12 @@ async function endCall(writeLog=true){
 $("endCallBtn").onclick=()=>endCall(true);
 </script>
 <script>
-window.addEventListener("load", ()=>{ setTimeout(hideLoader,500); });
-setTimeout(hideLoader,1000);
-setTimeout(hideLoader,3000);
+window.addEventListener("load", ()=>{ setTimeout(()=>{ if(authChecked) hideLoader(); },500); });
+setTimeout(()=>{ if(authChecked) hideLoader(); },3000);
 (function(){
   let rv=$("remoteVideo"); if(rv){ rv.style.pointerEvents="none"; rv.style.zIndex="1"; }
   let lv=$("localVideo"); if(lv){ lv.style.pointerEvents="none"; }
 })();
 </script>
 </body>
-</html>  
+</html>
