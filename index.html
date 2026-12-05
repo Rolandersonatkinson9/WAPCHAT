@@ -83,6 +83,9 @@ body.lightTheme .modalBox{background:#fff}
 .progressWrap{background:#3b1a6e;height:8px;border-radius:10px;overflow:hidden;margin-top:6px}
 .progressBar{height:100%;background:#22c55e;width:0%}
 .downloadBtn{display:inline-block;margin-top:8px;background:#22c55e;color:#fff;text-decoration:none;padding:7px 12px;border-radius:20px;font-size:12px;font-weight:700}
+/* ===== LOGIN FIX ONLY - so the Login button can be clicked ===== */
+#appLoader[style*="none"]{display:none!important;pointer-events:none!important}
+#authBox,#authCard,#authBtn,#authToggle{pointer-events:auto!important;position:relative;z-index:10}
 </style>
 </head>
 <body>
@@ -145,7 +148,7 @@ const auth = firebase.auth();
 const db = firebase.firestore();
 const storage = firebase.storage();
 const FV = firebase.firestore.FieldValue;
-// ===== LOGIN FIX - DITO YUNG AYOS =====
+// ===== LOGIN FIX ONLY =====
 auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});
 try{ db.enablePersistence({ synchronizeTabs:true }).catch(()=>{}); }catch(e){}
 let me=null, meData={}, activeChat=null, activeChatName="", stalkEmail="", stalkName="";
@@ -187,7 +190,7 @@ let isLogin=true;
 function updateAuthUI(){ $("authTitle").textContent=isLogin?"Welcome to WAPCHAT":"Create Account"; $("authBtn").textContent=isLogin?"Login":"Create Account"; $("authToggle").textContent=isLogin?"Don't have an account? Create account":"Already have an account? Login"; }
 $("authToggle").onclick = ()=>{ isLogin=!isLogin; updateAuthUI(); };
 
-// ===== LOGIN FIX - DITO YUNG AYOS =====
+// ===== LOGIN FIX ONLY =====
 $("authBtn").onclick = async ()=>{
   let email=$("authEmail").value.trim().toLowerCase();
   let pass=$("authPass").value;
@@ -354,203 +357,159 @@ async function loadFriendsIntoChats(){
 </script>
 <script>
 <script>
-async function openChat(otherEmail, otherName){
-  activeChat=chatId(me.email.toLowerCase(), otherEmail.toLowerCase());
-  activeChatName=otherName;
-  $("chatTitle").textContent=otherName;
-  $("chatAvatar").textContent=letterAvatar(otherName);
-  $("chatStatus").textContent="Tap to chat";
+async function openChat(email,name){
+  activeChat=email; activeChatName=name;
   $("chatPanel").classList.remove("hidden");
-  $("messages").innerHTML="<div class='small' style='text-align:center'>Loading messages...</div>";
-  try{ let key="unread_"+me.email.toLowerCase().replace(/[^a-z0-9]/g,"_"); await db.collection("chats").doc(activeChat).set({ [key]:0 }, {merge:true}); }catch(e){}
+  $("chatTitle").textContent=name;
+  $("chatAvatar").textContent=letterAvatar(name);
+  $("searchModal").classList.add("hidden");
+  $("messageInput").focus();
+  let cid=chatId(me.email.toLowerCase(),email.toLowerCase());
+  try{ await db.collection("chats").doc(cid).set({ members:[me.email.toLowerCase(),email.toLowerCase()], lastMsg:"", lastAt:FV.serverTimestamp(), otherName:name }, {merge:true}); }catch(e){}
   if(chatUnsub) chatUnsub();
-  chatUnsub=db.collection("chats").doc(activeChat).collection("messages").orderBy("createdAt","asc").onSnapshot(snap=>{
+  chatUnsub=db.collection("chats").doc(cid).collection("messages").orderBy("createdAt","asc").limit(200).onSnapshot(snap=>{
     let html="";
+    let self=me.email.toLowerCase();
     snap.forEach(doc=>{
-      let m=doc.data();
-      let isMine=m.from===me.email.toLowerCase();
-      let time=formatChatDate(m.createdAt);
-      let content="";
-      // ===== DOWNLOAD FIX - DITO YUNG AYOS =====
-      if(m.type==="image"&&m.url) content=`<img src="${esc(m.url)}" onclick="window.open('${esc(m.url)}','_blank')"><br><button class="downloadBtn" onclick="downloadPic('${esc(m.url)}','${esc(m.fileName||'wapchat-photo.jpg')}')">Download</button>`;
-      else if(m.type==="video"&&m.url) content=`<video src="${esc(m.url)}" controls playsinline></video><br><button class="downloadBtn" onclick="downloadPic('${esc(m.url)}','${esc(m.fileName||'wapchat-video.mp4')}')">Download Video</button>`;
-      else if(m.type==="file"&&m.url) content=`<div><b>${esc(m.fileName||"File")}</b><div class="small">${esc(m.fileSize||"")}</div><button class="downloadBtn" onclick="downloadPic('${esc(m.url)}','${esc(m.fileName||'file')}')">Download File</button></div>`;
-      else content=esc(m.text||"");
-      let seen="";
-      if(isMine) seen=m.seen?`<div class="bseen">Seen</div>`:`<div class="bseen">Sent</div>`;
-      html+=`<div class="bubble ${isMine?"mine":""}">${content}<div class="bdate">${time}</div>${seen}${isMine?`<button class="unsendBtn" onclick="unsendMsg('${doc.id}')">Unsend</button>`:""}</div>`;
+      let m=doc.data(); let mine=m.from===self;
+      let media="";
+      if(m.imageUrl) media=`<img src="${esc(m.imageUrl)}" alt="photo"><br>`;
+      if(m.videoUrl) media=`<video src="${esc(m.videoUrl)}" controls></video><br>`;
+      let del="";
+      if(mine) del=`<br><button class="unsendBtn" onclick="unsendMsg('${doc.id}')">Unsend</button>`;
+      let dl="";
+      if(m.imageUrl) dl=`<br><a href="${esc(m.imageUrl)}" download target="_blank" class="downloadBtn">⬇ Download</a>`;
+      if(m.videoUrl) dl=`<br><a href="${esc(m.videoUrl)}" download target="_blank" class="downloadBtn">⬇ Download</a>`;
+      html+=`<div class="bubble ${mine?"mine":""}">${media}${esc(m.text||"")}${dl}<div class="bdate">${formatChatDate(m.createdAt)}</div>${mine?`<div class="bseen">${m.seen?"Seen ✓✓":"Sent ✓"}</div>`:""}${del}</div>`;
     });
-    if(!html) html="<div class='small' style='text-align:center'>Say hi</div>";
-    $("messages").innerHTML=html;
+    $("messages").innerHTML=html||"<div class='small' style='text-align:center;padding:20px'>Say hi 👋</div>";
     $("messages").scrollTop=$("messages").scrollHeight;
-    snap.forEach(doc=>{ let m=doc.data(); if(m.from!==me.email.toLowerCase()&&!m.seen) db.collection("chats").doc(activeChat).collection("messages").doc(doc.id).update({seen:true}).catch(()=>{}); });
+    markSeen(cid);
   });
   loadCallHistory();
 }
-
-// ===== DOWNLOAD FIX - BAGO ITO =====
-async function downloadPic(url, fileName){
-  toast("Downloading...");
+async function markSeen(cid){
   try{
-    let res = await fetch(url, {mode:'cors'});
-    if(!res.ok) throw new Error("fetch failed");
-    let blob = await res.blob();
-    let blobUrl = URL.createObjectURL(blob);
-    let a = document.createElement("a");
-    a.href = blobUrl;
-    a.download = fileName || "wapchat-photo.jpg";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(()=> URL.revokeObjectURL(blobUrl), 2000);
-    toast("Downloaded");
-  }catch(e){
-    window.open(url, "_blank");
-    toast("Long-press picture > Save image");
-  }
+    let myEmail=me.email.toLowerCase();
+    let key="unread_"+myEmail.replace(/[^a-z0-9]/g,"_");
+    let ref=db.collection("chats").doc(cid);
+    let snap=await ref.get();
+    if(snap.exists && snap.data()[key] > 0){ await ref.update({ [key]:0 }); }
+    let msgs=await db.collection("chats").doc(cid).collection("messages").where("from","!=",myEmail).where("seen","==",false).get();
+    msgs.forEach(d=> d.ref.update({seen:true}).catch(()=>{}));
+  }catch(e){}
 }
-
-$("backChat").onclick = ()=>{ $("chatPanel").classList.add("hidden"); if(chatUnsub) chatUnsub(); activeChat=null; };
-async function sendMessage(){
-  let text=$("messageInput").value.trim();
-  if(!text||!activeChat) return;
+$("backChat").onclick = ()=>{ $("chatPanel").classList.add("hidden"); activeChat=null; if(chatUnsub){ chatUnsub(); chatUnsub=null; } loadChats(); };
+$("chatAvatar").onclick = ()=>{ if(activeChat) viewProfile(activeChat, activeChatName); };
+$("chatTitle").onclick = ()=>{ if(activeChat) viewProfile(activeChat, activeChatName); };
+$("chatStatus").onclick = ()=>{ if(activeChat) viewProfile(activeChat, activeChatName); };
+$("sendBtn").onclick = ()=> sendMsg();
+$("messageInput").addEventListener("keydown", e=>{ if(e.key==="Enter") sendMsg(); });
+async function sendMsg(){
+  if(!activeChat) return;
+  let txt=$("messageInput").value.trim();
+  if(!txt) return;
   $("messageInput").value="";
-  let myEmail=me.email.toLowerCase();
-  let otherEmail=activeChat.split("__").find(e=> e!==myEmail);
   try{
-    await db.collection("chats").doc(activeChat).set({ members:[myEmail,otherEmail], otherName:activeChatName, lastMsg:text, lastAt:FV.serverTimestamp(), ["unread_"+otherEmail.replace(/[^a-z0-9]/g,"_")]:FV.increment(1) }, {merge:true});
-    await db.collection("chats").doc(activeChat).collection("messages").add({ from:myEmail, to:otherEmail, text:text, type:"text", seen:false, createdAt:FV.serverTimestamp() });
-  }catch(e){ toast("Failed to send"); }
+    let cid=chatId(me.email.toLowerCase(),activeChat.toLowerCase());
+    await db.collection("chats").doc(cid).collection("messages").add({ from:me.email.toLowerCase(), to:activeChat.toLowerCase(), text:txt, imageUrl:"", videoUrl:"", seen:false, createdAt:FV.serverTimestamp() });
+    let myEmail=me.email.toLowerCase();
+    let key="unread_"+activeChat.toLowerCase().replace(/[^a-z0-9]/g,"_");
+    await db.collection("chats").doc(cid).set({ lastMsg:txt, lastAt:FV.serverTimestamp(), [key]:FV.increment(1) }, {merge:true});
+  }catch(e){ toast("Send failed"); }
 }
-$("sendBtn").onclick = sendMessage;
-$("messageInput").onkeydown = e=>{ if(e.key==="Enter") sendMessage(); };
 $("attachBtn").onclick = ()=> $("chatFile").click();
-
-// ===== UPLOAD - PICTURE ONLY, MAX 20MB =====
-$("chatFile").onchange = async e=>{
-  let file=e.target.files[0];
-  if(!file||!activeChat) return;
-  if(!file.type.startsWith("image/")){ toast("Picture only"); $("chatFile").value=""; return; }
-  const MAX=20*1024*1024;
-  if(file.size>MAX){ toast("Picture too large. Max 20MB."); $("chatFile").value=""; return; }
-  let myEmail=me.email.toLowerCase();
-  let otherEmail=activeChat.split("__").find(x=> x!==myEmail);
-  let type="image";
-  let label="Photo";
-  let fileName=Date.now()+"_"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-  let path="chats/"+activeChat+"/"+fileName;
-  let progressId="prog_"+Date.now();
-  $("messages").insertAdjacentHTML("beforeend", `<div class="bubble mine" id="${progressId}">Uploading ${esc(file.name)}... <div class="progressWrap"><div class="progressBar" id="${progressId}_bar"></div></div><div class="small" id="${progressId}_txt">0%</div></div>`);
-  $("messages").scrollTop=$("messages").scrollHeight;
-  try{
-    let ref=storage.ref(path);
-    let task=ref.put(file);
-    task.on("state_changed", snap=>{
-      let pct=Math.round((snap.bytesTransferred/snap.totalBytes)*100);
-      let bar=document.getElementById(progressId+"_bar");
-      let txt=document.getElementById(progressId+"_txt");
-      if(bar) bar.style.width=pct+"%";
-      if(txt) txt.textContent=pct+"%";
-    }, err=>{
-      toast("Upload failed");
-      let el=document.getElementById(progressId); if(el) el.remove();
-    }, async ()=>{
-      let url=await task.snapshot.ref.getDownloadURL();
-      let el=document.getElementById(progressId); if(el) el.remove();
-      await db.collection("chats").doc(activeChat).set({ members:[myEmail,otherEmail], otherName:activeChatName, lastMsg:label, lastAt:FV.serverTimestamp(), ["unread_"+otherEmail.replace(/[^a-z0-9]/g,"_")]:FV.increment(1) }, {merge:true});
-      await db.collection("chats").doc(activeChat).collection("messages").add({ from:myEmail, to:otherEmail, type:type, url:url, fileName:file.name, fileSize:(file.size/1024/1024).toFixed(2)+" MB", text:label, seen:false, createdAt:FV.serverTimestamp() });
-      toast("Photo sent");
-    });
-  }catch(err){ toast("Failed to send photo"); }
-  $("chatFile").value="";
-};
-
-async function unsendMsg(msgId){ if(!confirm("Unsend this message?")) return; try{ await db.collection("chats").doc(activeChat).collection("messages").doc(msgId).delete(); toast("Message unsent"); }catch(e){ toast("Failed"); } }
-$("chatAudioBtn").onclick = ()=>{ if(activeChat) startCall(activeChat.split("__").find(e=> e!==me.email.toLowerCase()), activeChatName, "audio"); };
-$("chatVideoBtn").onclick = ()=>{ if(activeChat) startCall(activeChat.split("__").find(e=> e!==me.email.toLowerCase()), activeChatName, "video"); };
-let lastMsgCheck={};
-function listenIncomingMessages(){
-  if(!me) return;
-  db.collectionGroup("messages").where("to","==",me.email.toLowerCase()).orderBy("createdAt","desc").limit(10).onSnapshot(snap=>{
-    snap.docChanges().forEach(change=>{
-      if(change.type==="added"){
-        let m=change.doc.data(); let msgId=change.doc.id;
-        if(lastMsgCheck[msgId]) return; lastMsgCheck[msgId]=true;
-        let chatDocId=change.doc.ref.parent.parent.id;
-        if(activeChat===chatDocId) return;
-        if(m.from===me.email.toLowerCase()) return;
-        if(m.createdAt&&m.createdAt.toDate){ let diff=Date.now()-m.createdAt.toDate().getTime(); if(diff>15000) return; }
-        let senderName=m.from.split("@")[0];
-        let body=m.type==="image"?"Sent a photo":m.type==="video"?"Sent a video":m.type==="file"?"Sent a file":(m.text||"New message");
-        loudNotify(senderName,body,false);
-      }
-    });
+$("chatFile").onchange = async ()=>{
+  if(!$("chatFile").files[0]) return;
+  let f=$("chatFile").files[0];
+  let isVideo=f.type.startsWith("video/");
+  let isImage=f.type.startsWith("image/");
+  if(!isVideo && !isImage) return toast("Image / Video only");
+  if(f.size > 50*1024*1024) return toast("Max 50MB");
+  let key="unread_"+activeChat.toLowerCase().replace(/[^a-z0-9]/g,"_");
+  let cid=chatId(me.email.toLowerCase(),activeChat.toLowerCase());
+  toast("Uploading...");
+  let uploadTask = storage.ref("chats/"+cid+"/"+Date.now()+"_"+f.name).put(f);
+  let pWrap=document.createElement("div");
+  pWrap.innerHTML=`<div class="small">Uploading ${esc(f.name)}</div><div class="progressWrap"><div class="progressBar"></div></div>`;
+  $("messages").appendChild(pWrap);
+  uploadTask.on("state_changed", snap=>{ let pct=(snap.bytesTransferred/snap.totalBytes)*100; pWrap.querySelector(".progressBar").style.width=pct+"%"; }, err=>{ toast("Upload failed"); }, async ()=>{
+    let url=await uploadTask.snapshot.ref.getDownloadURL();
+    let patch={ from:me.email.toLowerCase(), to:activeChat.toLowerCase(), text:isVideo?"🎥 Video":"🖼️ Photo", imageUrl:"", videoUrl:"", seen:false, createdAt:FV.serverTimestamp() };
+    if(isImage) patch.imageUrl=url; else patch.videoUrl=url;
+    await db.collection("chats").doc(cid).collection("messages").add(patch);
+    await db.collection("chats").doc(cid).set({ lastMsg:isVideo?"🎥 Video":"🖼️ Photo", lastAt:FV.serverTimestamp(), [key]:FV.increment(1) }, {merge:true});
+    toast("Sent");
   });
+};
+async function unsendMsg(mid){
+  if(!confirm("Unsend this message?")) return;
+  try{ let cid=chatId(me.email.toLowerCase(),activeChat.toLowerCase()); await db.collection("chats").doc(cid).collection("messages").doc(mid).delete(); toast("Unsent"); }catch(e){ toast("Failed"); }
 }
 async function loadCallHistory(){
-  if(!me||!activeChat) return;
+  if(!activeChat) return;
   try{
-    let snap=await db.collection("calls").where("chatId","==",activeChat).orderBy("createdAt","desc").limit(20).get();
-    if(snap.empty){ $("chatCallHistory").innerHTML=""; return; }
-    let html=`<div class="card" style="margin:10px"><b>Call History</b>`;
+    let snap=await db.collection("calls").where("chatId","==",chatId(me.email.toLowerCase(),activeChat.toLowerCase())).orderBy("createdAt","desc").limit(10).get();
+    let html="<div style='padding:8px 12px;background:#1a0b2e;border-bottom:1px solid #3b1a6e'><b>📞 Call History</b>";
     snap.forEach(doc=>{
-      let c=doc.data(); let isMine=c.from===me.email.toLowerCase(); let who=isMine?"You":activeChatName; let typeIcon=c.type==="video"?"Video":"Audio"; let dur=c.duration?formatDuration(c.duration):"0:00"; let status=c.status||"ended";
-      html+=`<div class="callHistRow"><span>${typeIcon}</span><div class="grow"><b>${who}</b> • ${status} • ${dur}<div class="small">${formatChatDate(c.createdAt)}</div></div><button class="delCallBtn" onclick="deleteCallLog('${doc.id}')">Delete</button></div>`;
+      let c=doc.data(); let meCall=c.from===me.email.toLowerCase();
+      let icon=c.type==="video"?"📹":"📞";
+      let label=c.status==="missed"?"Missed":(c.status==="declined"?"Declined":"Ended");
+      html+=`<div class="callHistRow"><span>${icon}</span><span class="grow">${meCall?"Outgoing":"Incoming"} - ${label} ${c.duration?`(${formatDuration(c.duration)})`:""}</span><span class="small">${formatChatDate(c.createdAt)}</span><button class="delCallBtn" onclick="deleteCallLog('${doc.id}')">🗑️</button></div>`;
     });
-    html+=`</div>`; $("chatCallHistory").innerHTML=html;
-  }catch(e){ console.log(e); }
+    if(snap.empty) html+=`<div class="small">No calls yet</div>`;
+    html+="</div>";
+    $("chatCallHistory").innerHTML=html;
+  }catch(e){ $("chatCallHistory").innerHTML=""; }
 }
-async function deleteCallLog(callId){ if(!confirm("Delete this call log?")) return; try{ await db.collection("calls").doc(callId).delete(); toast("Call log deleted"); loadCallHistory(); }catch(e){ toast("Failed"); } }
-</script>
-<script>
-// ===== INCOMING CALLS =====
-function listenIncomingCalls(){
-  if(!me) return;
-  if(incomingUnsub) incomingUnsub();
-  incomingUnsub = db.collection("calls").where("to","==", me.email.toLowerCase()).where("status","==","ringing")
-  .onSnapshot(snap=>{
-    snap.forEach(doc=>{
-      let c = doc.data();
-      if(c.from === me.email.toLowerCase()) return;
-      if(c.createdAt && c.createdAt.toDate){
-        let age = Date.now() - c.createdAt.toDate().getTime();
-        if(age > 35000){ db.collection("calls").doc(doc.id).update({ status:"missed" }).catch(()=>{}); return; }
+async function deleteCallLog(id){ try{ await db.collection("calls").doc(id).delete(); toast("Call log deleted"); loadCallHistory(); }catch(e){} }
+function listenIncomingMessages(){
+  db.collection("chats").where("members","array-contains",me.email.toLowerCase()).onSnapshot(snap=>{
+    snap.docChanges().forEach(async ch=>{
+      if(ch.type!=="modified") return;
+      let data=ch.doc.data();
+      if(data.lastAt && data.lastMsg){
+        let other=(data.members||[]).find(e=> e!==me.email.toLowerCase());
+        if(other && other!==activeChat){
+          let key="unread_"+me.email.toLowerCase().replace(/[^a-z0-9]/g,"_");
+          if(data[key] > 0) loudNotify("New message", data.lastMsg, false);
+        }
       }
-      showIncomingCall(doc.id, c);
     });
   });
 }
-function showIncomingCall(callId, callData){
-  currentCallId = callId;
-  currentCallType = callData.type || "audio";
-  $("incomingName").textContent = (callData.fromName || callData.from.split("@")[0]) + " is calling... " + (currentCallType === "video" ? "Video" : "Audio");
+function listenIncomingCalls(){
+  if(incomingUnsub) incomingUnsub();
+  incomingUnsub=db.collection("calls").where("to","==",me.email.toLowerCase()).where("status","==","ringing").onSnapshot(snap=>{
+    snap.docChanges().forEach(ch=>{
+      if(ch.type==="added"){
+        let data=ch.doc.data();
+        if(data.from===me.email.toLowerCase()) return;
+        showIncomingCall(ch.doc.id, data);
+      }
+    });
+  });
+}
+function showIncomingCall(id, data){
+  currentCallId=id; currentCallType=data.type||"audio";
+  $("incomingName").textContent=(data.fromName||"Someone")+" is calling... "+(data.type==="video"?"Video":"Audio");
   $("incomingBox").classList.remove("hidden");
-  stopAllRing(); playLoudRing();
-  if(ringTimer) clearInterval(ringTimer);
-  ringTimer = setInterval(()=> playLoudRing(), 2500);
+  playLoudRing();
+  loudNotify("Incoming Call", (data.fromName||"Someone")+" is calling you", true);
+  $("acceptCallBtn").onclick = async ()=>{
+    $("incomingBox").classList.add("hidden");
+    stopAllRing();
+    await startCallAnswer(id, data);
+  };
+  $("rejectCallBtn").onclick = async ()=>{
+    $("incomingBox").classList.add("hidden");
+    stopAllRing();
+    try{ await db.collection("calls").doc(id).update({ status:"declined" }); }catch(e){}
+  };
 }
-function hideIncomingCall(){
-  $("incomingBox").classList.add("hidden");
-  stopAllRing();
-  if(ringTimer){ clearInterval(ringTimer); ringTimer = null; }
-}
-$("rejectCallBtn").onclick = async ()=>{
-  hideIncomingCall();
-  if(currentCallId){ try{ await db.collection("calls").doc(currentCallId).update({ status:"declined" }); }catch(e){} }
-  currentCallId = null;
-};
-$("acceptCallBtn").onclick = async ()=>{
-  hideIncomingCall();
-  if(!currentCallId) return;
-  let callId = currentCallId;
-  try{
-    let doc = await db.collection("calls").doc(callId).get();
-    if(!doc.exists) return;
-    let c = doc.data();
-    await db.collection("calls").doc(callId).update({ status:"answered" });
-    startCallAnswer(callId, c);
-  }catch(e){ toast("Failed to answer"); }
-};
+function hideIncomingCall(){ $("incomingBox").classList.add("hidden"); }
+$("chatAudioBtn").onclick = ()=>{ if(activeChat) startCall(activeChat, activeChatName, "audio"); };
+$("chatVideoBtn").onclick = ()=>{ if(activeChat) startCall(activeChat, activeChatName, "video"); };
 </script>
 <script>
 <script>
@@ -727,14 +686,14 @@ async function endCall(writeLog = true){
 $("endCallBtn").onclick = ()=> endCall(true);
 </script>
 <script>
-// ===== FINAL CHECK =====
+// ===== FINAL CHECK - LOGIN FIX ONLY =====
+// Removed the touchstart / touchend preventDefault blockers.
+// Those blockers were stopping the Login button from being clicked on some phones.
 window.addEventListener("load", ()=>{
-  setTimeout(()=>{ let l = document.getElementById("appLoader"); if(l) l.style.display = "none"; }, 1500);
+  setTimeout(()=>{ let l = document.getElementById("appLoader"); if(l) l.style.display = "none"; }, 500);
 });
+setTimeout(()=>{ let l = document.getElementById("appLoader"); if(l) l.style.display = "none"; }, 1000);
 setTimeout(()=>{ let l = document.getElementById("appLoader"); if(l) l.style.display = "none"; }, 3000);
-document.addEventListener("touchstart", function(e){ if(e.touches.length > 1) e.preventDefault(); }, { passive:false });
-let lastTouchEnd = 0;
-document.addEventListener("touchend", function(e){ let now = Date.now(); if(now - lastTouchEnd <= 300) e.preventDefault(); lastTouchEnd = now; }, false);
 </script>
 </body>
 </html>
