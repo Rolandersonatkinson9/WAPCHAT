@@ -145,8 +145,9 @@ const auth = firebase.auth();
 const db = firebase.firestore();
 const storage = firebase.storage();
 const FV = firebase.firestore.FieldValue;
-auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
-db.enablePersistence({ synchronizeTabs:true }).catch(()=>{});
+// ===== LOGIN FIX - DITO YUNG AYOS =====
+auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});
+try{ db.enablePersistence({ synchronizeTabs:true }).catch(()=>{}); }catch(e){}
 let me=null, meData={}, activeChat=null, activeChatName="", stalkEmail="", stalkName="";
 let chatUnsub=null, incomingUnsub=null, callUnsub=null;
 let pc=null, localStream=null, currentCallId=null, currentCallType="audio";
@@ -185,21 +186,36 @@ $("notifToggle").onclick = async ()=>{ ensureMaxAudio(); playLoudRing(); toast("
 let isLogin=true;
 function updateAuthUI(){ $("authTitle").textContent=isLogin?"Welcome to WAPCHAT":"Create Account"; $("authBtn").textContent=isLogin?"Login":"Create Account"; $("authToggle").textContent=isLogin?"Don't have an account? Create account":"Already have an account? Login"; }
 $("authToggle").onclick = ()=>{ isLogin=!isLogin; updateAuthUI(); };
+
+// ===== LOGIN FIX - DITO YUNG AYOS =====
 $("authBtn").onclick = async ()=>{
   let email=$("authEmail").value.trim().toLowerCase();
   let pass=$("authPass").value;
   if(!email||!pass) return toast("Enter email and password");
   if(pass.length<6) return toast("Password must be at least 6 characters");
+  $("authBtn").textContent = "Please wait...";
+  $("authBtn").disabled = true;
   try{
-    if(isLogin){ await auth.signInWithEmailAndPassword(email,pass); toast("Welcome back!"); }
-    else { await auth.createUserWithEmailAndPassword(email,pass); await db.collection("users").doc(email).set({ email:email, username:email.split("@")[0], bio:"", friends:[], requests:[], online:true, lastSeen:FV.serverTimestamp() }); toast("Account created!"); }
+    if(isLogin){
+      await auth.signInWithEmailAndPassword(email,pass);
+      toast("Welcome back!");
+    } else {
+      await auth.createUserWithEmailAndPassword(email,pass);
+      await db.collection("users").doc(email).set({ email:email, username:email.split("@")[0], bio:"", friends:[], requests:[], online:true, lastSeen:FV.serverTimestamp() });
+      toast("Account created!");
+    }
   }catch(e){
-    if(e.code==="auth/user-not-found") toast("No account found");
-    else if(e.code==="auth/wrong-password") toast("Wrong password");
-    else if(e.code==="auth/email-already-in-use") toast("Email already in use");
+    console.log("LOGIN ERROR:", e.code, e.message);
+    if(e.code==="auth/user-not-found") toast("No account found - Tap Create account first");
+    else if(e.code==="auth/wrong-password" || e.code==="auth/invalid-credential") toast("Wrong password - Check password");
+    else if(e.code==="auth/email-already-in-use") toast("Email already in use - Tap Login");
     else if(e.code==="auth/invalid-email") toast("Invalid email");
-    else toast("Login failed - try again");
+    else if(e.code==="auth/network-request-failed") toast("No internet - Check connection");
+    else if(e.code==="auth/operation-not-allowed") toast("Email login is OFF in Firebase - Turn it ON");
+    else toast("Error: " + e.message);
   }
+  $("authBtn").textContent = isLogin ? "Login" : "Create Account";
+  $("authBtn").disabled = false;
 };
 updateAuthUI();
 auth.onAuthStateChanged(async user=>{
@@ -372,7 +388,7 @@ async function openChat(otherEmail, otherName){
   loadCallHistory();
 }
 
-// ===== DOWNLOAD FIX - BAGO ITO, DAGDAG MO LANG =====
+// ===== DOWNLOAD FIX - BAGO ITO =====
 async function downloadPic(url, fileName){
   toast("Downloading...");
   try{
@@ -389,7 +405,6 @@ async function downloadPic(url, fileName){
     setTimeout(()=> URL.revokeObjectURL(blobUrl), 2000);
     toast("Downloaded");
   }catch(e){
-    // Fallback: pag blocked pa rin ng browser, buksan na lang - long-press to save
     window.open(url, "_blank");
     toast("Long-press picture > Save image");
   }
@@ -411,13 +426,11 @@ $("sendBtn").onclick = sendMessage;
 $("messageInput").onkeydown = e=>{ if(e.key==="Enter") sendMessage(); };
 $("attachBtn").onclick = ()=> $("chatFile").click();
 
-// ===== UPLOAD - PICTURE ONLY, MAX 20MB - DITO YUNG AYOS =====
+// ===== UPLOAD - PICTURE ONLY, MAX 20MB =====
 $("chatFile").onchange = async e=>{
   let file=e.target.files[0];
   if(!file||!activeChat) return;
-  // PICTURE ONLY
   if(!file.type.startsWith("image/")){ toast("Picture only"); $("chatFile").value=""; return; }
-  // MAX 20MB
   const MAX=20*1024*1024;
   if(file.size>MAX){ toast("Picture too large. Max 20MB."); $("chatFile").value=""; return; }
   let myEmail=me.email.toLowerCase();
@@ -490,7 +503,7 @@ async function loadCallHistory(){
 async function deleteCallLog(callId){ if(!confirm("Delete this call log?")) return; try{ await db.collection("calls").doc(callId).delete(); toast("Call log deleted"); loadCallHistory(); }catch(e){ toast("Failed"); } }
 </script>
 <script>
-// ===== INCOMING CALLS - NO STALE RING =====
+// ===== INCOMING CALLS =====
 function listenIncomingCalls(){
   if(!me) return;
   if(incomingUnsub) incomingUnsub();
@@ -628,7 +641,7 @@ $("camBtn").onclick = ()=>{
   toast(isCamOff ? "Camera off" : "Camera on");
 };
 
-// ===== FLIP - FIXED - DITO YUNG AYOS =====
+// ===== FLIP - FIXED =====
 let currentFacing = "user";
 $("flipBtn").onclick = async ()=>{
   if(!localStream || !pc) return;
@@ -714,7 +727,7 @@ async function endCall(writeLog = true){
 $("endCallBtn").onclick = ()=> endCall(true);
 </script>
 <script>
-// ===== FINAL CHECK - FORCE HIDE LOADER =====
+// ===== FINAL CHECK =====
 window.addEventListener("load", ()=>{
   setTimeout(()=>{ let l = document.getElementById("appLoader"); if(l) l.style.display = "none"; }, 1500);
 });
