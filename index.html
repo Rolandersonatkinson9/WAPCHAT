@@ -191,7 +191,6 @@ $("soundBtn").onclick=()=>$("soundInput").click();
 $("soundInput").onchange=e=>{let f=e.target.files[0];if(!f)return;if(f.size>5*1024*1024){toast("Sound too big. Max 5MB.");e.target.value="";return;}let r=new FileReader();r.onload=()=>{customRingtone=r.result;customRingtoneName=f.name;localStorage.setItem("wapchat_ringtone",customRingtone);localStorage.setItem("wapchat_ringtone_name",f.name);updateSoundName();toast("Sound saved: "+f.name);playLoudRing();};r.readAsDataURL(f);e.target.value="";};
 function showTab(t){$("tabChats").classList.toggle("active",t==="chats");$("tabPeople").classList.toggle("active",t==="people");$("tabProfile").classList.toggle("active",t==="profile");$("tabSettings").classList.toggle("active",false);$("chatList").classList.toggle("hidden",t!=="chats");$("peopleList").classList.toggle("hidden",t!=="people");$("profileList").classList.toggle("hidden",t!=="profile");}
 async function fixOldFriends(){try{let s=await db.collection("friends").where("members","array-contains",me.email.toLowerCase()).get();s.forEach(async d=>{let f=d.data();if(f.status==="pending"){await db.collection("friends").doc(d.id).update({status:"accepted"});}});}catch(e){}}
-// LONG PRESS DELETE - helper
 function attachLongPress(el,email,name,chatIdVal){
 let timer=null;
 el.addEventListener("touchstart",()=>{timer=setTimeout(()=>{deleteTargetEmail=email;deleteTargetName=name;deleteTargetChatId=chatIdVal;$("deleteChatName").textContent=name+" ("+email+")";$("deleteChatModal").classList.remove("hidden");},600);},{passive:true});
@@ -206,38 +205,34 @@ let email=deleteTargetEmail.toLowerCase();
 if(!email||!me) return;
 let cid=deleteTargetChatId||chatId(me.email.toLowerCase(),email);
 try{
-// 1. Delete messages
 let msgs=await db.collection("chats").doc(cid).collection("messages").limit(500).get();
 for(let d of msgs.docs){await d.ref.delete();}
-// 2. Delete chat doc
 await db.collection("chats").doc(cid).delete().catch(()=>{});
-// 3. Delete friend
 await db.collection("friends").doc(cid).delete().catch(()=>{});
-// 4. Delete call history for this chat
 let calls=await db.collection("calls").where("chatId","==",cid).limit(50).get();
 for(let d of calls.docs){await d.ref.delete().catch(()=>{});}
-// 5. Block on this phone only - so test123 never comes back on friend phone
 if(!blockedUsers.includes(email)){blockedUsers.push(email);localStorage.setItem("wapchat_blocked",JSON.stringify(blockedUsers));}
 toast("Deleted: "+deleteTargetName);
 if(activeChat===email){$("chatPanel").classList.add("hidden");activeChat=null;if(chatUnsub){chatUnsub();chatUnsub=null;}}
 loadChats();loadPeople();
 }catch(e){toast("Delete failed");}
 };
-// FIXED loadChats - limit 50 for million users + long press delete
+// FIXED loadChats - WALANG orderBy, para hindi na mag-error at hindi na mawala
 async function loadChats(){
 if(!me) return;
 let box=$("chatsBox");if(!box) return;
 let q=($("searchInput").value||"").trim().toLowerCase();
 try{
-let snap=await db.collection("chats").where("members","array-contains",me.email.toLowerCase()).orderBy("updatedAtMs","desc").limit(50).get();
+let snap=await db.collection("chats").where("members","array-contains",me.email.toLowerCase()).limit(50).get();
 let arr=[];snap.forEach(d=>arr.push({id:d.id,data:d.data()}));
+arr.sort((a,b)=>(b.data.updatedAtMs||0)-(a.data.updatedAtMs||0));
 let seen={};let unique=[];
 for(let c of arr){
 let other=(c.data.members||[]).find(m=>String(m).toLowerCase()!==me.email.toLowerCase())||"";
 let key=String(other).toLowerCase().trim();
 if(!key) continue;
 if(isBlocked(key)) continue;
-if(seen[key]){db.collection("chats").doc(c.id).delete().catch(()=>{});continue;}
+if(seen[key]) continue;
 seen[key]=true;unique.push(c);
 }
 let filtered=unique.filter(c=>{
@@ -273,7 +268,6 @@ $("stalkAddBtn").onclick=()=>{if(stalkTarget)addFriend(stalkTarget.email);};
 $("stalkAcceptBtn").onclick=()=>{if(stalkTarget)acceptFriend(stalkTarget.email);};
 $("stalkUnfriendBtn").onclick=()=>{if(stalkTarget)unfriend(stalkTarget.email);$("stalkModal").classList.add("hidden");};
 $("stalkChatBtn").onclick=()=>{if(!stalkTarget)return;$("stalkModal").classList.add("hidden");openChat(stalkTarget.email,stalkTarget.username||"");};
-// FIXED loadPeople - limit 50 for million users + blocked filter + long press delete
 async function loadPeople(){
 if(!me) return;
 let q=($("searchInput").value||"").trim().toLowerCase();
@@ -505,7 +499,6 @@ $("remoteVideo").play().catch(()=>{});
 if(onRemote) onRemote();
 };
 }
-// FIXED startCall - timeout is now cleared on answer, candidates are queued
 async function startCall(toEmail,toName,type){
 if(!toEmail) return;
 currentCallType=type;isEndingCall=false;stopAllRing();
@@ -553,7 +546,6 @@ let offer=await pc.createOffer();await pc.setLocalDescription(offer);
 await db.collection("calls").doc(currentCallId).update({offer:{type:offer.type,sdp:offer.sdp}});
 if(ringTimer)clearInterval(ringTimer);
 ringTimer=setInterval(()=>playLoudRing(),2500);playLoudRing();
-// FIXED: only ends if still ringing after 60s, and cleared on answer
 if(callTimeout) clearTimeout(callTimeout);
 callTimeout=setTimeout(async()=>{
 if(currentCallId){
@@ -568,7 +560,6 @@ toast("Cannot access mic / camera. Try audio call.");
 $("callScreen").classList.add("hidden");
 }
 }
-// FIXED answer - same queue fix, no double getUserMedia crash
 async function startCallAnswer(callId,callData){
 currentCallId=callId;currentCallType=callData.type||"audio";isEndingCall=false;stopAllRing();hideIncomingCall();
 pendingCandidates=[];remoteDescSet=false;
@@ -692,13 +683,10 @@ $("speakerBtn").textContent=isSpeakerOn?"🔊":"🔈";
 try{$("remoteVideo").muted=!isSpeakerOn;}catch(e){}
 toast(isSpeakerOn?"Speaker ON":"Speaker OFF");
 };
-// If the other person ends the call, close your screen too
 setInterval(()=>{
 if(currentCallId && !$("callScreen").classList.contains("hidden")){
-// keep call alive, do nothing
 }
 },10000);
-// Auto-cleanup if page is closed during a call
 window.addEventListener("beforeunload",()=>{
 if(currentCallId){
 try{navigator.sendBeacon && navigator.sendBeacon("https://example.com", "");}catch(e){}
