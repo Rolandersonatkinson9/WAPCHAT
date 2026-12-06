@@ -282,12 +282,18 @@ async function saveMyProfile(){
 function doLogout(){ auth.signOut(); }
 async function saveProfile(){ let u=$("settingsUsername").value.trim(), b=$("settingsBio").value.trim(); if(!u) return; try{ await db.collection("users").doc(me.email.toLowerCase()).set({username:u,bio:b},{merge:true}); meData.username=u; meData.bio=b; }catch(e){} }
 $("logoutBtn").onclick = ()=>{ auth.signOut(); };
-async function preloadCameras(){
-  try{
-    let devices = await navigator.mediaDevices.enumerateDevices();
-    videoDevices = devices.filter(d=>d.kind==="videoinput");
-    currentCamIndex = 0; isFrontCam = true;
-  }catch(e){}
+async function preloadCameras(){ await getCameraList(); currentCamIndex = 0; isFrontCam = true; }
+function getChatTime(m){
+  if(m.createdAtMs) return m.createdAtMs;
+  if(m.createdAt && m.createdAt.toDate) return m.createdAt.toDate().getTime();
+  if(m.createdAt && m.createdAt.seconds) return m.createdAt.seconds*1000;
+  return 0;
+}
+function saveLocalBackup(cid, arr){
+  try{ localStorage.setItem("wapchat_"+cid, JSON.stringify(arr.slice(-500))); }catch(e){}
+}
+function loadLocalBackup(cid){
+  try{ let s = localStorage.getItem("wapchat_"+cid); if(!s) return []; return JSON.parse(s); }catch(e){ return []; }
 }
 </script>
 <script>
@@ -446,17 +452,23 @@ async function downloadMedia(mid){
     if(!dataUrl) return toast("No file to download");
     let isVideo = m.mediaType==="video" || (m.fileName||"").includes(".mp4");
     let ext = isVideo ? "mp4" : "jpg";
+    let mime = isVideo ? "video/mp4" : "image/jpeg";
     let fileName = "WAPCHAT_" + Date.now() + "." + ext;
-    let a = document.createElement("a");
-    a.href = dataUrl;
-    a.download = fileName;
+    let res = await fetch(dataUrl);
+    let blob = await res.blob();
+    if(blob.type && blob.type!=="") mime = blob.type;
+    let file = new File([blob], fileName, {type: mime});
+    // PARAAN 1: SHARE - ito yung papasok sa Gallery / Photos
+    if(navigator.share && navigator.canShare && navigator.canShare({files:[file]})){
+      try{ await navigator.share({files:[file], title:"WAPCHAT Photo", text:fileName}); toast("Shared! Tap Save to Gallery / Photos"); return; }catch(e){}
+    }
+    // PARAAN 2: BLOB DOWNLOAD
+    let url = URL.createObjectURL(blob);
+    let a = document.createElement("a"); a.href=url; a.download=fileName;
     document.body.appendChild(a); a.click(); a.remove();
-    toast("Downloaded! Check Downloads / Gallery > Albums > Downloads");
-    setTimeout(()=>{
-      let w = window.open();
-      if(w){ w.document.write('<p style="font-family:Arial;text-align:center">Long press the image below, then tap Save Image / Download Image</p><img src="'+dataUrl+'" style="width:100%">'); }
-    }, 800);
-  }catch(e){ toast("Download failed. Try again."); }
+    setTimeout(()=>URL.revokeObjectURL(url),5000);
+    toast("Downloaded! Check Downloads / Gallery > Downloads");
+  }catch(e){ toast("Download failed. Try Share again."); }
 }
 function renderMessages(snap, box, cid){
   box.innerHTML = "";
@@ -486,25 +498,31 @@ function openChat(email, name){
   $("chatPanel").classList.remove("hidden");
   $("chatName").textContent = name;
   $("chatAvatar").textContent = name.charAt(0).toUpperCase();
-  $("chatMessages").innerHTML = `<div style="text-align:center;color:#a78bfa;padding:20px">Loading messages...</div>`;
   if(chatUnsub){ chatUnsub(); chatUnsub=null; }
   let cid = chatId(me.email.toLowerCase(), activeChat);
+  let backup = loadLocalBackup(cid);
+  let box = $("chatMessages");
+  if(backup.length > 0){
+    let fakeSnap = {empty:false, forEach:(cb)=>{ backup.forEach(x=>cb({id:x.id,data:()=>x.data})); }};
+    renderMessages(fakeSnap, box, cid);
+  } else {
+    box.innerHTML = `<div style="text-align:center;color:#a78bfa;padding:20px">Loading messages...</div>`;
+  }
   markSeen(cid);
-  chatUnsub = db.collection("chats").doc(cid).collection("messages").orderBy("createdAtMs","asc").limit(200).onSnapshot(snap=>{
-    let box = $("chatMessages");
-    renderMessages(snap, box, cid);
+  chatUnsub = db.collection("chats").doc(cid).collection("messages").limit(500).onSnapshot(snap=>{
+    let arr = []; snap.forEach(d=>arr.push({id:d.id,data:d.data()}));
+    arr.sort((a,b)=>getChatTime(a.data)-getChatTime(b.data));
+    saveLocalBackup(cid, arr);
+    let box2 = $("chatMessages");
+    if(arr.length===0 && backup.length===0){ box2.innerHTML = `<div style="text-align:center;color:#a78bfa;padding:20px">No messages yet.<br>Start chatting now.</div>`; return; }
+    if(arr.length===0 && backup.length>0) return;
+    let fakeSnap = {empty:false, forEach:(cb)=>{ arr.forEach(x=>cb({id:x.id,data:()=>x.data})); }};
+    renderMessages(fakeSnap, box2, cid);
     markSeen(cid);
   }, async err=>{
-    let box = $("chatMessages");
-    try{
-      let snap = await db.collection("chats").doc(cid).collection("messages").limit(200).get();
-      let arr = []; snap.forEach(d=>arr.push({id:d.id,data:d.data()}));
-      arr.sort((a,b)=>(a.data.createdAtMs||0)-(b.data.createdAtMs||0));
-      box.innerHTML = "";
-      if(arr.length===0){ box.innerHTML = `<div style="text-align:center;color:#a78bfa;padding:20px">No messages yet.<br>Start chatting now.</div>`; return; }
-      let fakeSnap = {empty:false, forEach:(cb)=>{ arr.forEach(x=>cb({id:x.id,data:()=>x.data})); }};
-      renderMessages(fakeSnap, box, cid);
-    }catch(e){ box.innerHTML = `<div style="text-align:center;padding:20px">Failed to load messages.<br>${esc(e.message||"")}</div>`; }
+    let box3 = $("chatMessages");
+    if(backup.length>0) return;
+    box3.innerHTML = `<div style="text-align:center;padding:20px">Failed to load. Check internet.</div>`;
   });
   loadCallHistory();
 }
@@ -522,13 +540,13 @@ async function sendMessage(){
   let txt = $("messageInput").value.trim(); if(!txt || !activeChat) return;
   $("messageInput").value = "";
   let cid = chatId(me.email.toLowerCase(), activeChat.toLowerCase());
+  let now = Date.now();
   try{
-    await db.collection("chats").doc(cid).collection("messages").add({from:me.email.toLowerCase(),text:txt,imageUrl:"",videoUrl:"",seen:false,createdAt:FV.serverTimestamp(),createdAtMs:Date.now()});
+    await db.collection("chats").doc(cid).collection("messages").add({from:me.email.toLowerCase(),text:txt,imageUrl:"",videoUrl:"",seen:false,createdAt:FV.serverTimestamp(),createdAtMs:now});
     let key = "unread_"+activeChat.toLowerCase().replace(/[^a-z0-9]/g,"_");
     let upd = {lastMsg:txt,lastAt:FV.serverTimestamp(),otherName:activeChatName}; upd[key]=FV.increment(1);
     await db.collection("chats").doc(cid).set(upd,{merge:true});
-    loudNotify("New message from "+(meData.username||"Friend"), txt);
-  }catch(e){ toast("Failed to send"); }
+  }catch(e){ toast("Failed to send: "+(e.message||"")); }
 }
 async function unsendMsg(mid){
   if(!activeChat || !confirm("Unsend this message?")) return;
@@ -537,6 +555,8 @@ async function unsendMsg(mid){
     let chunks = await db.collection("chats").doc(cid).collection("messages").doc(mid).collection("chunks").get();
     let batch = db.batch(); chunks.forEach(d=> batch.delete(d.ref)); await batch.commit();
     await db.collection("chats").doc(cid).collection("messages").doc(mid).delete();
+    let backup = loadLocalBackup(cid).filter(x=>x.id!==mid);
+    saveLocalBackup(cid, backup);
   }catch(e){}
 }
 async function markSeen(cid){
@@ -625,8 +645,7 @@ async function startCall(toEmail,toName,type){
     localStream = await navigator.mediaDevices.getUserMedia(getUltraConstraints(type==="video"));
     $("localVideo").srcObject=localStream;
     $("localVideo").style.display = type==="video" ? "block" : "none";
-    await getCameraList();
-    currentCamIndex = 0; isFrontCam = true;
+    await getCameraList(); currentCamIndex = 0; isFrontCam = true;
     pc = new RTCPeerConnection(rtcConfig);
     localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
     pc.ontrack=e=>{ $("remoteVideo").srcObject=e.streams[0]; };
@@ -647,7 +666,7 @@ async function startCall(toEmail,toName,type){
     setTimeout(async()=>{ if(currentCallId){ let d=await db.collection("calls").doc(currentCallId).get(); if(d.exists && d.data().status==="ringing"){ toast("No answer"); try{ await db.collection("calls").doc(currentCallId).update({status:"missed"}); }catch(e){} endCall(false); } } },30000);
   }catch(e){ toast("Cannot access mic / camera. Allow permission."); $("callScreen").classList.add("hidden"); }
 }
-  </script>
+</script>
 <script>
 async function startCallAnswer(callId,callData){
   currentCallId=callId; currentCallType=callData.type||"audio"; isEndingCall=false; callLogWritten=false; stopAllRing();
@@ -678,24 +697,35 @@ $("flipBtn").onclick = async ()=>{
   let oldTrack = localStream.getVideoTracks()[0];
   if(!oldTrack) return toast("No camera found");
   let wantBack = !isFrontCam;
+  toast(wantBack ? "Switching to Back..." : "Switching to Front...");
+  let sender = pc.getSenders().find(s=>s.track && s.track.kind==="video");
+  // STEP 1: PATAYIN MUNA YUNG LUMA, para hindi front ulit yung ibigay ng phone
+  try{ localStream.removeTrack(oldTrack); oldTrack.stop(); }catch(e){}
+  $("localVideo").srcObject = null;
+  await new Promise(r=>setTimeout(r, 300));
+  // STEP 2: Humingi ng bago, EXACT facingMode
   let tries = [
-    {video:{facingMode:{ideal: wantBack ? "environment" : "user"}, width:{ideal:1280}, height:{ideal:720}}, audio:false},
-    {video:{facingMode: wantBack ? "environment" : "user", width:{ideal:1280}, height:{ideal:720}}, audio:false},
-    {video:{width:{ideal:1280}, height:{ideal:720}}, audio:false}
+    {video:{facingMode:{exact: wantBack ? "environment" : "user"}, width:{ideal:1280}, height:{ideal:720}}, audio:false},
+    {video:{facingMode: wantBack ? "environment" : "user", width:{ideal:1280}, height:{ideal:720}}, audio:false}
   ];
   let cams = await getCameraList();
   if(cams.length >= 2){
-    currentCamIndex = (currentCamIndex + 1) % cams.length;
-    tries.unshift({video:{deviceId:{ideal: cams[currentCamIndex].deviceId}, width:{ideal:1280}, height:{ideal:720}}, audio:false});
+    let target = cams.find(c=>{ let l=(c.label||"").toLowerCase(); return wantBack ? (l.includes("back")||l.includes("rear")||l.includes("environment")) : (l.includes("front")||l.includes("user")); });
+    if(target) tries.unshift({video:{deviceId:{exact: target.deviceId}, width:{ideal:1280}, height:{ideal:720}}, audio:false});
   }
   for(let t of tries){
     try{
       let ns = await navigator.mediaDevices.getUserMedia(t);
       let nt = ns.getVideoTracks()[0];
       if(!nt) continue;
-      let sender = pc.getSenders().find(s=>s.track && s.track.kind==="video");
+      let settings = nt.getSettings ? nt.getSettings() : {};
+      let label = (nt.label||"").toLowerCase();
+      let isBackTrack = label.includes("back") || label.includes("rear") || settings.facingMode==="environment";
+      let isFrontTrack = label.includes("front") || settings.facingMode==="user";
+      // Kung humingi ka ng back pero front pa rin yung binigay, itapon mo, subukan yung sunod
+      if(wantBack && isFrontTrack && !isBackTrack) { nt.stop(); continue; }
+      if(!wantBack && isBackTrack && !isFrontTrack) { nt.stop(); continue; }
       if(sender) await sender.replaceTrack(nt);
-      try{ localStream.removeTrack(oldTrack); oldTrack.stop(); }catch(e){}
       localStream.addTrack(nt);
       $("localVideo").srcObject = localStream;
       isFrontCam = !wantBack;
@@ -704,7 +734,15 @@ $("flipBtn").onclick = async ()=>{
       return;
     }catch(e){ continue; }
   }
-  toast("Flip failed - close camera permission and allow again, then try");
+  // Kung lahat ayaw, ibalik yung dati para hindi ka mawalan ng video
+  try{
+    let back = await navigator.mediaDevices.getUserMedia({video:{facingMode: isFrontCam ? "user" : "environment"}, audio:false});
+    let bt = back.getVideoTracks()[0];
+    if(sender) await sender.replaceTrack(bt);
+    localStream.addTrack(bt);
+    $("localVideo").srcObject = localStream;
+    toast("Flip failed, back to " + (isFrontCam ? "Front" : "Back"));
+  }catch(e){ toast("Flip failed, restart call and allow camera again"); }
 };
 $("speakerBtn").onclick=()=>{ isSpeakerOn=!isSpeakerOn; if($("remoteVideo")) $("remoteVideo").muted=!isSpeakerOn; toast(isSpeakerOn?"Speaker on":"Speaker off"); };
 </script>
@@ -728,8 +766,49 @@ async function endCall(writeLog=true){
   if(duration>0) toast("Call ended - "+formatDuration(duration));
 }
 $("endCallBtn").onclick=()=>endCall(true);
-  </script>
+</script>
 <script>
+// DOWNLOAD - Ayos para makita sa Gallery
+async function downloadMediaFixed(mid){
+  if(!activeChat) return;
+  let cid = chatId(me.email.toLowerCase(), activeChat.toLowerCase());
+  toast("Preparing download...");
+  try{
+    let doc = await db.collection("chats").doc(cid).collection("messages").doc(mid).get();
+    if(!doc.exists) return;
+    let m = doc.data(); let dataUrl="";
+    if(m.chunkCount && m.chunkCount>0) dataUrl = await loadMediaDataUrl(cid, mid);
+    else if(m.imageUrl) dataUrl = m.imageUrl;
+    else if(m.videoUrl) dataUrl = m.videoUrl;
+    if(!dataUrl) return toast("No file to download");
+    let isVideo = m.mediaType==="video" || (m.fileName||"").includes(".mp4");
+    let ext = isVideo ? "mp4" : "jpg";
+    let fileName = "WAPCHAT_" + Date.now() + "." + ext;
+    let mime = isVideo ? "video/mp4" : "image/jpeg";
+    // Gawin nating totoong File, hindi blob URL lang
+    let res = await fetch(dataUrl);
+    let blob = await res.blob();
+    let file = new File([blob], fileName, {type: mime});
+    // PARAAN 1: Share - ito yung pinaka-gumagana sa Android para pumasok sa Gallery / Photos
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      try{
+        await navigator.share({files:[file], title:"WAPCHAT Photo", text:"Save this photo"});
+        toast("Tap Save / Photos in Share to save to Gallery");
+        return;
+      }catch(e){ /* user nag-cancel, tuloy sa paraan 2 */ }
+    }
+    // PARAAN 2: Blob download na may tamang pangalan
+    let url = URL.createObjectURL(blob);
+    let a = document.createElement("a");
+    a.href = url; a.download = fileName;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 5000);
+    toast("Downloaded! Check Gallery > Downloads");
+  }catch(e){ toast("Download failed. Try again."); }
+}
+// I-override yung lumang downloadMedia para ito na yung gagamitin
+window.downloadMedia = downloadMediaFixed;
+
 window.addEventListener("load", ()=>{ setTimeout(()=>{ if(authChecked) hideLoader(); },500); });
 setTimeout(()=>{ if(authChecked) hideLoader(); },3000);
 document.addEventListener("backbutton", ()=>{
