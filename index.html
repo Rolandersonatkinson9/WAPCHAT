@@ -136,17 +136,104 @@ $("stalkChatBtn").onclick=()=>{if(!stalkTarget)return;$("stalkModal").classList.
 async function loadPeople(){if(!me)return;let q=$("searchInput").value.trim().toLowerCase();try{let snap=await db.collection("users").get();allUsers=[];snap.forEach(d=>allUsers.push(d.data()));let box=$("peopleBox");box.innerHTML="";let reqBox=$("requestsBox");reqBox.innerHTML="";let reqList=Object.values(myRequests);if(reqList.length){reqBox.innerHTML="<div style='font-weight:900;margin-bottom:8px'>Friend Requests</div>";reqList.forEach(r=>{let other=r.from;let u=allUsers.find(x=>x.email.toLowerCase()===other)||{email:other,username:other.split("@")[0]};let div=document.createElement("div");div.className="userRow";div.innerHTML="<div class='avatar'>"+esc((u.username||"U").charAt(0).toUpperCase())+"</div><div class='grow'><div style='font-weight:900'>"+esc(u.username||"")+"</div><div class='small'>Sent you a friend request</div></div><button class='pill pillAccept'>Accept</button>";div.querySelector("button").onclick=e=>{e.stopPropagation();acceptFriend(other);};div.onclick=()=>openStalk(u);reqBox.appendChild(div);});}allUsers.forEach(u=>{if(u.email.toLowerCase()===me.email.toLowerCase())return;if(q&&!((u.username||"").toLowerCase().includes(q)))return;let fid=chatId(me.email,u.email);let st=myFriends[fid];let btn=st?"<button class='pill pillFriend'>Friend ✓</button>":"<button class='pill pillAdd'>+ Add</button>";let div=document.createElement("div");div.className="userRow";div.innerHTML="<div class='avatar'>"+esc((u.username||"U").charAt(0).toUpperCase())+"</div><div class='grow'><div style='font-weight:900'>"+esc(u.username||"")+"</div><div class='small'>"+esc(u.bio||"")+"</div></div>"+btn;let b=div.querySelector("button");b.onclick=e=>{e.stopPropagation();if(st)unfriend(u.email);else addFriend(u.email);};div.onclick=()=>openStalk(u);box.appendChild(div);});}catch(e){}}
 </script>
 <script>
-function openChat(email,name){activeChat=email.toLowerCase();activeChatName=name;$("chatPanel").classList.remove("hidden");$("chatName").textContent=name;$("chatAvatar").textContent=name.charAt(0).toUpperCase();$("chatMessages").innerHTML="<div style='text-align:center;color:#a78bfa;padding:20px'>Loading...</div>";if(chatUnsub){chatUnsub();chatUnsub=null;}let cid=chatId(me.email.toLowerCase(),activeChat);chatUnsub=db.collection("chats").doc(cid).collection("messages").limit(500).onSnapshot(snap=>{let box=$("chatMessages");if(snap.empty){if(box.innerHTML.includes("Loading..."))box.innerHTML="<div style='text-align:center;color:#a78bfa;padding:20px'>No messages yet.<br>Start chatting now.</div>";return;}let arr=[];snap.forEach(d=>arr.push({id:d.id,data:d.data()}));arr.sort((a,[STRIPPED] style='text-align:center;color:#ff6b6b;padding:20px'>Cannot load messages.<br>Check internet.</div>";});loadCallHistory();}
-function renderMessages(arr,box){let atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<120;box.innerHTML="";arr.forEach(x=>{let m=x.data;let isMe=m.from===me.email.toLowerCase();let div=document.createElement("div");div.className="msg "+(isMe?"me":"other");let html="";if(m.text)html+="<div>"+esc(m.text)+"</div>";if(m.imageUrl)html+="<img src='"+m.imageUrl+"'>";if(m.videoUrl)html+="<video src='"+m.videoUrl+"' controls></video>";if(m.text||m.imageUrl||m.videoUrl){let tm=getChatTime(m);let d=tm?new Date(tm):new Date();html+="<div class='msgTime'>"+d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+"</div>";if(m.imageUrl||m.videoUrl)html+="<button onclick='downloadMedia(\""+x.id+"\")' style='margin-top:6px;padding:8px 12px;border-radius:12px;background:#ff2d55;color:#fff;font-weight:900'>Download</button>";}div.innerHTML=html;box.appendChild(div);});if(atBottom||box.scrollTop===0)box.scrollTop=box.scrollHeight;}
+function openChat(email,name){
+activeChat=email.toLowerCase();activeChatName=name;
+$("chatPanel").classList.remove("hidden");
+$("chatName").textContent=name;
+$("chatAvatar").textContent=name.charAt(0).toUpperCase();
+$("chatMessages").innerHTML="<div style='text-align:center;color:#a78bfa;padding:20px'>Loading...</div>";
+if(chatUnsub){chatUnsub();chatUnsub=null;}
+let cid=chatId(me.email.toLowerCase(),activeChat);
+chatUnsub=db.collection("chats").doc(cid).collection("messages").limit(500).onSnapshot(snap=>{
+let box=$("chatMessages");
+if(snap.empty){box.innerHTML="<div style='text-align:center;color:#a78bfa;padding:20px'>No messages yet.<br>Start chatting now.</div>";return;}
+let arr=[];snap.forEach(d=>arr.push({id:d.id,data:d.data()}));
+arr.sort((a,b)=>getChatTime(a.data)-getChatTime(b.data));
+renderMessages(arr,box);
+},err=>{
+$("chatMessages").innerHTML="<div style='text-align:center;color:#ff6b6b;padding:20px'>Cannot load messages.<br>Check internet.</div>";
+});
+loadCallHistory();
+}
+function renderMessages(arr,box){
+box.innerHTML="";
+arr.forEach(x=>{
+let m=x.data;let isMe=m.from===me.email.toLowerCase();
+let div=document.createElement("div");div.className="msg "+(isMe?"me":"other");
+let html="";
+if(m.text)html+="<div>"+esc(m.text)+"</div>";
+if(m.imageUrl)html+="<img src='"+m.imageUrl+"'>";
+if(m.videoUrl)html+="<video src='"+m.videoUrl+"' controls></video>";
+if(m.text||m.imageUrl||m.videoUrl){
+let tm=getChatTime(m);let d=tm?new Date(tm):new Date();
+html+="<div class='msgTime'>"+d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+"</div>";
+if(m.imageUrl||m.videoUrl)html+="<button onclick='downloadMedia(\""+x.id+"\")' style='margin-top:6px;padding:8px 12px;border-radius:12px;background:#ff2d55;color:#fff;font-weight:900'>Download</button>";
+}
+div.innerHTML=html;box.appendChild(div);
+});
+box.scrollTop=box.scrollHeight;
+}
 $("backChat").onclick=()=>{$("chatPanel").classList.add("hidden");if(chatUnsub){chatUnsub();chatUnsub=null;}activeChat=null;};
 $("chatNameBox").onclick=()=>{if(!activeChat)return;let u=allUsers.find(x=>x.email.toLowerCase()===activeChat);if(u)openStalk(u);};
 $("sendBtn").onclick=()=>sendMessage();
 $("messageInput").onkeydown=e=>{if(e.key==="Enter")sendMessage();};
-async function sendMessage(){let txt=$("messageInput").value.trim();if(!txt||!activeChat)return;let cid=chatId(me.email.toLowerCase(),activeChat);let now=Date.now();try{await db.collection("chats").doc(cid).collection("messages").add({from:me.email.toLowerCase(),to:activeChat,text:txt,createdAt:FV.serverTimestamp(),createdAtMs:now});await db.collection("chats").doc(cid).set({members:[me.email.toLowerCase(),activeChat],lastMsg:txt,updatedAt:FV.serverTimestamp(),updatedAtMs:now},{merge:true});$("messageInput").value="";}catch(e){toast("Failed to send");}}
+async function sendMessage(){
+let txt=$("messageInput").value.trim();if(!txt||!activeChat)return;
+let cid=chatId(me.email.toLowerCase(),activeChat);let now=Date.now();
+try{
+await db.collection("chats").doc(cid).collection("messages").add({from:me.email.toLowerCase(),to:activeChat,text:txt,createdAt:FV.serverTimestamp(),createdAtMs:now});
+await db.collection("chats").doc(cid).set({members:[me.email.toLowerCase(),activeChat],lastMsg:txt,updatedAt:FV.serverTimestamp(),updatedAtMs:now},{merge:true});
+$("messageInput").value="";
+}catch(e){toast("Failed to send");}
+}
 $("attachBtn").onclick=()=>$("fileInput").click();
-$("fileInput").onchange=async e=>{let f=e.target.files[0];if(!f||!activeChat)return;if(f.size>20*1024*1024){toast("File too big. Max 20MB only.");e.target.value="";return;}toast("Uploading...");try{let ref=storage.ref("chats/"+chatId(me.email,activeChat)+"/"+Date.now()+"_"+f.name);await ref.put(f);let url=await ref.getDownloadURL();let cid=chatId(me.email.toLowerCase(),activeChat);let now=Date.now();let data={from:me.email.toLowerCase(),to:activeChat,createdAt:FV.serverTimestamp(),createdAtMs:now};if(f.type.startsWith("video"))data.videoUrl=url;else data.imageUrl=url;await db.collection("chats").doc(cid).collection("messages").add(data);await db.collection("chats").doc(cid).set({members:[me.email.toLowerCase(),activeChat],lastMsg:"Photo / Video",updatedAt:FV.serverTimestamp(),updatedAtMs:now},{merge:true});toast("Sent!");}catch(err){toast("Upload failed");}e.target.value="";};
-async function downloadMedia(mid){if(!activeChat)return;let cid=chatId(me.email.toLowerCase(),activeChat.toLowerCase());toast("Downloading...");try{let doc=await db.collection("chats").doc(cid).collection("messages").doc(mid).get();if(!doc.exists)return;let m=doc.data();let dataUrl=m.imageUrl||m.videoUrl||"";if(!dataUrl)return toast("No file");let res=await fetch(dataUrl);let blob=await res.blob();let url=URL.createObjectURL(blob);let a=document.createElement("a");a.href=url;a.download="WAPCHAT_"+Date.now();document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);toast("Saved! Check Files > Downloads");}catch(e){toast("Download failed");}}
-async function loadCallHistory(){if(!activeChat)return;try{let cid=chatId(me.email.toLowerCase(),activeChat);let snap=await db.collection("calls").where("chatId","==",cid).limit(20).get();let box=$("callHistBox");box.innerHTML="";if(!snap.empty){box.innerHTML="<button id='clearCallHistBtn' style='width:100%;padding:10px;border-radius:12px;background:#ff2d55;color:#fff;font-weight:900;margin:8px 0'>Remove Call History</button>";$("clearCallHistBtn").onclick=async()=>{if(!confirm("Remove all call history?"))return;let s2=await db.collection("calls").where("chatId","==",cid).get();for(let d of s2.docs){await db.collection("calls").doc(d.id).delete();}box.innerHTML="";toast("Call history removed");};}snap.forEach(d=>{let c=d.data();let div=document.createElement("div");div.className="callHistRow";div.innerHTML="<div>📞</div><div class='grow'><div style='font-weight:900'>"+esc(c.type||"audio")+" call</div><div class='small'>"+esc(c.status||"")+" - "+(c.duration?formatDuration(c.duration):"")+"</div></div>";box.appendChild(div);});}catch(e){}}
+$("fileInput").onchange=async e=>{
+let f=e.target.files[0];if(!f||!activeChat)return;
+if(f.size>20*1024*1024){toast("File too big. Max 20MB only.");e.target.value="";return;}
+toast("Uploading...");
+try{
+let ref=storage.ref("chats/"+chatId(me.email,activeChat)+"/"+Date.now()+"_"+f.name);
+await ref.put(f);let url=await ref.getDownloadURL();
+let cid=chatId(me.email.toLowerCase(),activeChat);let now=Date.now();
+let data={from:me.email.toLowerCase(),to:activeChat,createdAt:FV.serverTimestamp(),createdAtMs:now};
+if(f.type.startsWith("video"))data.videoUrl=url;else data.imageUrl=url;
+await db.collection("chats").doc(cid).collection("messages").add(data);
+await db.collection("chats").doc(cid).set({members:[me.email.toLowerCase(),activeChat],lastMsg:"Photo / Video",updatedAt:FV.serverTimestamp(),updatedAtMs:now},{merge:true});
+toast("Sent!");
+}catch(err){toast("Upload failed");}
+e.target.value="";
+};
+async function downloadMedia(mid){
+if(!activeChat)return;let cid=chatId(me.email.toLowerCase(),activeChat.toLowerCase());
+toast("Downloading...");
+try{
+let doc=await db.collection("chats").doc(cid).collection("messages").doc(mid).get();
+if(!doc.exists)return;let m=doc.data();let dataUrl=m.imageUrl||m.videoUrl||"";
+if(!dataUrl)return toast("No file");
+let res=await fetch(dataUrl);let blob=await res.blob();let url=URL.createObjectURL(blob);
+let a=document.createElement("a");a.href=url;a.download="WAPCHAT_"+Date.now();document.body.appendChild(a);a.click();a.remove();
+setTimeout(()=>URL.revokeObjectURL(url),5000);toast("Saved! Check Files > Downloads");
+}catch(e){toast("Download failed");}
+}
+async function loadCallHistory(){
+if(!activeChat)return;
+try{
+let cid=chatId(me.email.toLowerCase(),activeChat);
+let snap=await db.collection("calls").where("chatId","==",cid).limit(20).get();
+let box=$("callHistBox");box.innerHTML="";
+if(!snap.empty){
+box.innerHTML="<button id='clearCallHistBtn' style='width:100%;padding:10px;border-radius:12px;background:#ff2d55;color:#fff;font-weight:900;margin:8px 0'>Remove Call History</button>";
+$("clearCallHistBtn").onclick=async()=>{
+if(!confirm("Remove all call history?"))return;
+let s2=await db.collection("calls").where("chatId","==",cid).get();
+for(let d of s2.docs){await db.collection("calls").doc(d.id).delete();}
+box.innerHTML="";toast("Call history removed");
+};
+}
+snap.forEach(d=>{let c=d.data();let div=document.createElement("div");div.className="callHistRow";div.innerHTML="<div>📞</div><div class='grow'><div style='font-weight:900'>"+esc(c.type||"audio")+" call</div><div class='small'>"+esc(c.status||"")+" - "+(c.duration?formatDuration(c.duration):"")+"</div></div>";box.appendChild(div);});
+}catch(e){}
+}
+  </script>
 </script>
 <script>
 function listenIncomingCalls(){db.collection("calls").where("to","==",me.email.toLowerCase()).onSnapshot(snap=>{snap.docChanges().forEach(ch=>{let d=ch.doc.data();let id=ch.doc.id;if(ch.type==="added"&&d.status==="ringing"){$("incomingBox").classList.remove("hidden");$("incomingName").textContent=(d.fromName||"Caller")+" is calling... "+(d.type==="video"?"Video":"Audio");loudNotify("Incoming Call from "+(d.fromName||"Caller"),d.type==="video"?"Video Call":"Audio Call");if(ringTimer)clearInterval(ringTimer);ringTimer=setInterval(()=>playLoudRing(),2500);$("acceptCallBtn").onclick=()=>{stopAllRing();hideIncomingCall();startCallAnswer(id,d);};$("rejectCallBtn").onclick=async()=>{stopAllRing();hideIncomingCall();try{await db.collection("calls").doc(id).update({status:"declined"});}catch(e){}};}if(ch.type==="modified"){if(["ended","declined","missed","cancelled"].includes(d.status)){stopAllRing();hideIncomingCall();}}if(ch.type==="removed"){stopAllRing();hideIncomingCall();}});});}
