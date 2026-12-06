@@ -43,7 +43,7 @@ jobs:
           cp wapchat_icon.png assets/splash.png || true
           npx @capacitor/assets generate --android || true
           npx cap sync android
-          # ===== FIX: ADD ALL PERMISSIONS BACK =====
+          # ===== PERMISSIONS =====
           python3 << 'PYEOF'
           import pathlib
           p = pathlib.Path('android/app/src/main/AndroidManifest.xml')
@@ -56,14 +56,12 @@ jobs:
           else:
               print('permissions already exist')
           PYEOF
-          # ===== FIX: WEBVIEW V3 - HINDI NA MA-OVERWRITE NI CAPACITOR =====
+          # ===== WEBVIEW SIMPLE - SIGURADONG MAG-BUILD =====
           python3 << 'PYEOF'
           import pathlib
           p = pathlib.Path('android/app/src/main/java/com/wapchat/app/MainActivity.java')
           p.write_text('''package com.wapchat.app;
           import android.os.Bundle;
-          import android.os.Handler;
-          import android.os.Looper;
           import android.webkit.PermissionRequest;
           import android.webkit.WebChromeClient;
           import android.webkit.WebView;
@@ -74,49 +72,34 @@ jobs:
           public class MainActivity extends BridgeActivity {
             private ValueCallback<Uri[]> filePathCallback;
             private static final int FILE_REQ = 1001;
-            private void setupWebView() {
-              try {
-                WebView wv = getBridge().getWebView();
-                if (wv == null) return;
-                wv.setWebChromeClient(new WebChromeClient() {
-                  @Override public void onPermissionRequest(PermissionRequest request) {
-                    runOnUiThread(() -> request.grant(request.getResources()));
-                  }
-                  @Override public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> cb, FileChooserParams params) {
-                    filePathCallback = cb;
-                    try { startActivityForResult(params.createIntent(), FILE_REQ); } catch (Exception e) { cb.onReceiveValue(null); }
-                    return true;
-                  }
-                });
-              } catch (Exception e) {}
-            }
             @Override protected void onCreate(Bundle savedInstanceState) {
               super.onCreate(savedInstanceState);
-              String[] perms = new String[]{android.Manifest.permission.CAMERA, android.Manifest.permission.RECORD_AUDIO};
-              boolean need = false;
-              for (String pr : perms) { if (checkSelfPermission(pr) != android.content.pm.PackageManager.PERMISSION_GRANTED) need = true; }
-              if (need) requestPermissions(perms, 1002);
-            }
-            @Override protected void onResume() {
-              super.onResume();
-              setupWebView();
-              new Handler(Looper.getMainLooper()).postDelayed(() -> setupWebView(), 800);
+              getBridge().getWebView().setWebChromeClient(new WebChromeClient() {
+                @Override public void onPermissionRequest(PermissionRequest request) {
+                  runOnUiThread(() -> request.grant(request.getResources()));
+                }
+                @Override public boolean onShowFileChooser(WebView w, ValueCallback<Uri[]> cb, FileChooserParams params) {
+                  filePathCallback = cb;
+                  try { startActivityForResult(params.createIntent(), FILE_REQ); } catch (Exception e) { cb.onReceiveValue(null); }
+                  return true;
+                }
+              });
             }
             @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
               super.onActivityResult(requestCode, resultCode, data);
               if (requestCode == FILE_REQ && filePathCallback != null) {
-                Uri[] results = null;
-                if (resultCode == RESULT_OK && data != null && data.getDataString() != null) results = new Uri[]{Uri.parse(data.getDataString())};
-                filePathCallback.onReceiveValue(results);
+                Uri[] r = null;
+                if (resultCode == RESULT_OK && data != null && data.getDataString() != null) r = new Uri[]{Uri.parse(data.getDataString())};
+                filePathCallback.onReceiveValue(r);
                 filePathCallback = null;
               }
             }
           }
           ''')
-          print('webview v3 fixed')
+          print('webview simple fixed')
           PYEOF
           cd android && chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew assembleDebug
         env:
           GRADLE_OPTS: -Dorg.gradle.network.retry=5 -Dorg.gradle.network.timeout=120000
       - name: Upload APK
