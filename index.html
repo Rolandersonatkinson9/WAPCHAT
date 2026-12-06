@@ -15,6 +15,7 @@
 #topHeader{display:flex;align-items:center;gap:10px;padding:14px;background:#000;border-bottom:2px solid #7c3aed}
 .logo{font-size:32px;font-weight:900;flex:1}.logo span{color:#ff2d55}
 .iconBtn{background:#1a0033;border:2px solid #7c3aed;color:#fff;width:44px;height:44px;border-radius:50%;font-size:20px}
+.callBtn{background:#1a0033;border:2px solid #7c3aed;color:#fff;width:52px;height:52px;border-radius:50%;font-size:24px;position:relative;z-index:999;pointer-events:auto;flex-shrink:0}
 #searchBar{padding:10px 14px;background:#000;border-bottom:2px solid #7c3aed;display:flex;gap:8px}
 #searchInput{flex:1;background:#1a0033;border:2px solid #7c3aed;border-radius:25px;padding:12px;color:#fff;outline:none}
 #tabBar{display:flex;justify-content:space-around;padding:12px 0 8px;border-bottom:2px solid #7c3aed}
@@ -31,7 +32,7 @@
 #authToggle{background:none;color:#c084fc;text-decoration:underline;margin-top:12px;width:100%}
 #authError{color:#ff6b6b;font-size:13px;min-height:18px;text-align:center}
 #chatPanel{position:fixed;inset:0;background:#000;display:flex;flex-direction:column;z-index:50}
-#chatHeader{display:flex;align-items:center;gap:10px;padding:10px;border-bottom:2px solid #7c3aed}
+#chatHeader{display:flex;align-items:center;gap:8px;padding:10px;border-bottom:2px solid #7c3aed;position:relative;z-index:100}
 #chatMessages{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
 .msg{max-width:78%;padding:10px 12px;border-radius:16px;word-break:break-word}
 .msg.me{align-self:flex-end;background:linear-gradient(135deg,#a855f7,#ec4899)}
@@ -52,13 +53,17 @@
 .callTop{position:relative;z-index:9999;padding:14px;display:flex;justify-content:space-between;font-weight:900;pointer-events:none}
 #toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#fff;color:#000;padding:10px 18px;border-radius:20px;font-weight:700;z-index:1000;max-width:90%;text-align:center}
 #incomingBox{position:fixed;left:12px;right:12px;top:12px;background:#12001f;border:2px solid #7c3aed;border-radius:16px;padding:14px;z-index:200;display:flex;gap:10px;align-items:center}
+#settingsPage{position:fixed;inset:0;background:#000;z-index:200;display:flex;flex-direction:column}
+.setRow{display:flex;justify-content:space-between;align-items:center;padding:18px 0;border-bottom:1px solid #2a0a4a}
+.setLabel{font-size:16px;font-weight:900}
+.setValue{font-size:14px;color:#a78bfa}
+.switchBtn{padding:10px 18px;border-radius:20px;font-weight:900;color:#fff;min-width:80px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:300;padding:20px}
 .modalBox{background:#12001f;border:2px solid #7c3aed;border-radius:18px;padding:20px;width:100%;max-width:360px;text-align:center}
 .modalBox input{width:100%;padding:12px;border-radius:10px;border:1.5px solid #7c3aed;background:#1a0033;color:#fff;margin:8px 0}
 .bigBtn{width:100%;padding:13px;border-radius:12px;background:#ff2d55;color:#fff;font-weight:900;margin-top:8px}
 .ghostBtn{width:100%;padding:12px;border-radius:12px;background:#1a0033;border:1.5px solid #7c3aed;color:#fff;font-weight:900;margin-top:8px}
 .callHistRow{display:flex;gap:10px;align-items:center;padding:8px;background:#1a0033;border-radius:10px;margin:6px 0}
-#viewImg{max-width:100%;max-height:70vh;border-radius:12px}
 </style>
 </head>
 <body>
@@ -70,13 +75,12 @@
 <div id="chatList"><div style="font-size:22px;font-weight:900">Chats</div><div id="chatsBox"></div></div>
 <div id="peopleList" class="hidden"><div id="peopleBox"></div><div id="requestsBox" style="margin-top:16px"></div></div>
 <div id="profileList" class="hidden"><div style="font-size:22px;font-weight:900">My Account</div><div style="text-align:center"><div class="avatar" id="profileAvatar" style="width:90px;height:90px;font-size:40px;margin:0 auto">?</div><div id="profileName" style="font-size:22px;font-weight:900;margin-top:10px"></div><div id="profileBio" style="margin-top:8px"></div></div><input id="profileUsernameInput" style="width:100%;padding:12px;border-radius:10px;border:1.5px solid #7c3aed;background:#1a0033;color:#fff;margin-top:12px" placeholder="Username"><input id="profileBioInput" style="width:100%;padding:12px;border-radius:10px;border:1.5px solid #7c3aed;background:#1a0033;color:#fff;margin-top:8px" placeholder="Bio (optional)"><button class="bigBtn" id="saveProfileBtn">Save Profile</button></div>
-<div id="chatPanel" class="hidden"><div id="chatHeader"><button class="iconBtn" id="backChat">←</button><div class="avatar" id="chatAvatar">P</div><div class="grow" id="chatNameBox" style="cursor:pointer"><div id="chatName" style="font-weight:900;font-size:18px"></div><div class="small">Tap to view profile</div></div><button class="iconBtn" id="chatAudioBtn">📞</button><button class="iconBtn" id="chatVideoBtn">📹</button></div><div id="chatMessages"></div><div id="callHistBox" style="padding:0 12px"></div><div id="chatInputBar"><button id="attachBtn">📎</button><input id="messageInput" placeholder="Type a message..."><button id="sendBtn">➤</button></div><input type="file" id="fileInput" accept="image/*,video/*" class="hidden"></div>
+<div id="chatPanel" class="hidden"><div id="chatHeader"><button class="iconBtn" id="backChat">←</button><div class="avatar" id="chatAvatar">P</div><div class="grow" id="chatNameBox" style="cursor:pointer"><div id="chatName" style="font-weight:900;font-size:18px"></div><div class="small">Tap to view profile</div></div><button class="callBtn" id="chatAudioBtn">📞</button><button class="callBtn" id="chatVideoBtn">📹</button></div><div id="chatMessages"></div><div id="callHistBox" style="padding:0 12px"></div><div id="chatInputBar"><button id="attachBtn">📎</button><input id="messageInput" placeholder="Type a message..."><button id="sendBtn">➤</button></div><input type="file" id="fileInput" accept="image/*,video/*" class="hidden"></div>
+<div id="settingsPage" class="hidden"><div style="display:flex;align-items:center;justify-content:space-between;padding:14px;border-bottom:2px solid #7c3aed"><div style="font-size:22px;font-weight:900">Settings</div><button id="closeSettingsBtn" style="background:none;font-size:28px;color:#fff">❎</button></div><div style="padding:20px"><div class="setRow"><span class="setLabel">Email</span><span class="setValue" id="settingsEmail"></span></div><div class="setRow"><span class="setLabel">Switch Theme</span><button class="switchBtn" id="themeSwitchBtn" style="background:#22c55e">ON</button></div><div class="setRow"><span class="setLabel">Notification</span><button class="switchBtn" id="notifSwitchBtn" style="background:#22c55e">ON</button></div><button class="ghostBtn" id="logoutBtn" style="color:#ff6b6b;border-color:#ff6b6b;margin-top:30px;padding:16px">Logout</button></div></div>
 <div id="callScreen" class="hidden"><video id="remoteVideo" autoplay playsinline muted onclick="this.play()"></video><video id="localVideo" autoplay playsinline muted></video><div class="callTop"><span id="callStatusText">Calling...</span><span>ULTRA HD</span></div><div style="text-align:center;font-size:28px;font-weight:900;position:relative;z-index:9999" id="callTimer">00:00</div><div class="callControls"><button id="muteBtn">🎤</button><button id="camBtn">📷</button><button id="flipBtn">🔄</button><button id="speakerBtn">🔊</button><button id="endCallBtn">📞</button></div></div>
 <div id="incomingBox" class="hidden"><div class="avatar" style="width:48px;height:48px">📞</div><div class="grow"><div id="incomingName" style="font-weight:900"></div></div><button class="pill pillAccept" id="acceptCallBtn">Accept</button><button class="pill" style="background:#ff2d55;color:#fff" id="rejectCallBtn">Decline</button></div>
-<div id="settingsModal" class="modal hidden"><div class="modalBox"><h3>Settings</h3><div id="settingsEmail" style="color:#a78bfa;font-size:13px;padding:10px"></div><div style="display:flex;gap:8px"><button class="ghostBtn" id="themeSwitchBtn" style="background:#22c55e">Theme: ON</button><button class="ghostBtn" id="notifSwitchBtn" style="background:#22c55e">Notif: ON</button></div><button class="ghostBtn" id="logoutBtn" style="color:#ff6b6b;border-color:#ff6b6b">Logout</button><button class="ghostBtn" id="closeSettingsBtn">Close</button></div></div>
 <div id="stalkModal" class="modal hidden"><div class="modalBox"><div class="avatar" id="stalkAvatar" style="width:90px;height:90px;font-size:40px;margin:0 auto">P</div><div id="stalkName" style="font-size:22px;font-weight:900;margin-top:10px"></div><div id="stalkBio" style="margin-top:10px"></div><div id="stalkStatus" style="margin-top:8px;color:#22c55e;font-size:13px"></div><button class="bigBtn" id="stalkChatBtn">Chat</button><button class="bigBtn" id="stalkAddBtn">Add Friend</button><button class="bigBtn hidden" id="stalkAcceptBtn" style="background:#22c55e">Accept Friend Request</button><button class="ghostBtn hidden" id="stalkUnfriendBtn" style="color:#ff6b6b;border-color:#ff6b6b">Unfriend</button><button class="ghostBtn" id="stalkCloseBtn">Close</button></div></div>
 <div id="unsendModal" class="modal hidden"><div class="modalBox"><h3>Message</h3><button class="bigBtn" id="unsendBtn" style="background:#ff2d55">Unsend</button><button class="ghostBtn" id="unsendCancelBtn">Cancel</button></div></div>
-<div id="viewModal" class="modal hidden"><div class="modalBox"><img id="viewImg"><div style="color:#a78bfa;font-size:13px;margin-top:8px">Long press image, then Save Image to Gallery</div><button class="bigBtn" id="viewDownloadBtn">Download</button><button class="ghostBtn" id="viewCloseBtn">Close</button></div></div>
 <div id="toast" class="hidden"></div>
 <script>
 const firebaseConfig={apiKey:"AIzaSyDc2Yx3c3MtujTck2_lHHUqV0vrbgu6sZY",authDomain:"wapchat-f6126.firebaseapp.com",projectId:"wapchat-f6126",storageBucket:"wapchat-f6126.firebasestorage.app",messagingSenderId:"257085623528",appId:"1:257085623528:web:8f7c3e27eaabeec19bcd5d",measurementId:"G-EXD1XBTTVH"};
@@ -84,10 +88,10 @@ firebase.initializeApp(firebaseConfig);
 const auth=firebase.auth();const db=firebase.firestore();const storage=firebase.storage();const FV=firebase.firestore.FieldValue;
 const $=id=>document.getElementById(id);
 let me=null,meData={},activeChat=null,activeChatName="",chatUnsub=null,callUnsub=null,authChecked=false;
-let pc=null,localStream=null,currentCallId=null,currentCallType="audio",isInCall=false;
+let pc=null,localStream=null,currentCallId=null,currentCallType="audio";
 let callStartTime=0,callTimerInt=null,isMuted=false,isCamOff=false,isSpeakerOn=true,isEndingCall=false,ringTimer=null;
 let isDark=true,notifOn=true,videoDevices=[],currentCamIndex=0,isFrontCam=true;
-let isLoginMode=true,allUsers=[],myFriends={},myRequests={},stalkTarget=null,selectedMsgId=null,selectedMsgData=null,currentViewUrl="";
+let isLoginMode=true,allUsers=[],myFriends={},myRequests={},stalkTarget=null,selectedMsgId=null,selectedMsgData=null;
 function esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 function chatId(a,b){return [a.toLowerCase(),b.toLowerCase()].sort().join("_");}
 function formatDuration(s){let m=Math.floor(s/60),sec=s%60;return String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0");}
@@ -99,10 +103,10 @@ function playLoudRing(){try{new Audio("https://actions.google.com/sounds/v1/alar
 function stopAllRing(){if(ringTimer){clearInterval(ringTimer);ringTimer=null;}}
 function loudNotify(t,b){if(!notifOn)return;if("Notification" in window&&Notification.permission==="granted"){try{new Notification(t,{body:b});}catch(e){}}}
 if("Notification" in window&&Notification.permission==="default"){Notification.requestPermission().catch(()=>{});}
-function toggleTheme(){isDark=!isDark;document.body.style.background=isDark?"#000":"#f2f2f2";document.body.style.color=isDark?"#fff":"#000";$("themeSwitchBtn").textContent=isDark?"Theme: ON":"Theme: OFF";$("themeSwitchBtn").style.background=isDark?"#22c55e":"#666";toast(isDark?"Dark Theme":"Light Theme");}
-function toggleNotif(){notifOn=!notifOn;$("notifSwitchBtn").textContent=notifOn?"Notif: ON":"Notif: OFF";$("notifSwitchBtn").style.background=notifOn?"#22c55e":"#666";toast(notifOn?"Notification ON":"Notification OFF");if(notifOn&&"Notification" in window)Notification.requestPermission().catch(()=>{});}
-function openSettings(){$("settingsModal").classList.remove("hidden");$("settingsEmail").textContent=me?me.email:"";}
-function closeSettings(){$("settingsModal").classList.add("hidden");}
+function toggleTheme(){isDark=!isDark;document.body.style.background=isDark?"#000":"#f2f2f2";document.body.style.color=isDark?"#fff":"#000";$("themeSwitchBtn").textContent=isDark?"ON":"OFF";$("themeSwitchBtn").style.background=isDark?"#22c55e":"#666";toast(isDark?"Dark Theme":"Light Theme");}
+function toggleNotif(){notifOn=!notifOn;$("notifSwitchBtn").textContent=notifOn?"ON":"OFF";$("notifSwitchBtn").style.background=notifOn?"#22c55e":"#666";toast(notifOn?"Notification ON":"Notification OFF");if(notifOn&&"Notification" in window)Notification.requestPermission().catch(()=>{});}
+function openSettings(){$("settingsPage").classList.remove("hidden");$("settingsEmail").textContent=me?me.email:"";}
+function closeSettings(){$("settingsPage").classList.add("hidden");}
 function toggleSearch(){let b=$("searchBar");let isOpen=!b.classList.contains("hidden");if(isOpen){b.classList.add("hidden");$("searchInput").value="";$("searchIconBtn").textContent="🔍";loadPeople();}else{b.classList.remove("hidden");$("searchIconBtn").textContent="✖";$("searchInput").focus();}}
 function openMyProfile(){if(!me)return;let name=meData.username||me.email.split("@")[0];$("profileAvatar").textContent=name.charAt(0).toUpperCase();$("profileName").textContent=name;$("profileBio").textContent=meData.bio||"";$("profileUsernameInput").value=meData.username||"";$("profileBioInput").value=meData.bio||"";}
 async function saveMyProfile(){let u=$("profileUsernameInput").value.trim();let b=$("profileBioInput").value.trim();if(!u)return toast("Enter username");try{await db.collection("users").doc(me.email.toLowerCase()).set({username:u,bio:b},{merge:true});meData.username=u;meData.bio=b;openMyProfile();toast("Saved!");}catch(e){toast("Failed to save");}}
@@ -130,8 +134,7 @@ if(!me)return;let box=$("chatsBox");if(!box)return;
 try{
 let snap=await db.collection("chats").where("members","array-contains",me.email.toLowerCase()).get();
 if(snap.empty){box.innerHTML="<div style='text-align:center;color:#a78bfa;padding:20px'>No chats yet.<br>Go to People to chat.</div>";return;}
-let seenOther={};let arr=[];
-snap.forEach(d=>{let c=d.data();let other=(c.members||[]).find(m=>m!==me.email.toLowerCase())||"";if(!other||seenOther[other])return;seenOther[other]=true;arr.push({id:d.id,data:c});});
+let arr=[];snap.forEach(d=>arr.push({id:d.id,data:d.data()}));
 arr.sort((a,b)=>(b.data.updatedAtMs||0)-(a.data.updatedAtMs||0));
 box.innerHTML="";
 arr.forEach(c=>{
@@ -157,30 +160,7 @@ $("stalkAddBtn").onclick=()=>{if(stalkTarget)addFriend(stalkTarget.email);};
 $("stalkAcceptBtn").onclick=()=>{if(stalkTarget)acceptFriend(stalkTarget.email);};
 $("stalkUnfriendBtn").onclick=()=>{if(stalkTarget)unfriend(stalkTarget.email);$("stalkModal").classList.add("hidden");};
 $("stalkChatBtn").onclick=()=>{if(!stalkTarget)return;$("stalkModal").classList.add("hidden");openChat(stalkTarget.email,stalkTarget.username||"");};
-async function loadPeople(){
-if(!me)return;let q=$("searchInput").value.trim().toLowerCase();
-try{
-let snap=await db.collection("users").get();
-let map={};
-snap.forEach(d=>{let u=d.data();if(!u.email)return;let k=u.email.toLowerCase();if(!map[k])map[k]=u;});
-allUsers=Object.values(map);
-let box=$("peopleBox");box.innerHTML="";
-let reqBox=$("requestsBox");reqBox.innerHTML="";
-let reqList=Object.values(myRequests);
-if(reqList.length){reqBox.innerHTML="<div style='font-weight:900;margin-bottom:8px'>Friend Requests</div>";reqList.forEach(r=>{let other=r.from;let u=allUsers.find(x=>x.email.toLowerCase()===other)||{email:other,username:other.split("@")[0]};let div=document.createElement("div");div.className="userRow";div.innerHTML="<div class='avatar'>"+esc((u.username||"U").charAt(0).toUpperCase())+"</div><div class='grow'><div style='font-weight:900'>"+esc(u.username||"")+"</div><div class='small'>Sent you a friend request</div></div><button class='pill pillAccept'>Accept</button>";div.querySelector("button").onclick=e=>{e.stopPropagation();acceptFriend(other);};div.onclick=()=>openStalk(u);reqBox.appendChild(div);});}
-allUsers.forEach(u=>{
-if(u.email.toLowerCase()===me.email.toLowerCase())return;
-if(q&&!((u.username||"").toLowerCase().includes(q)))return;
-let fid=chatId(me.email,u.email);let st=myFriends[fid];
-let btn=st?"<button class='pill pillFriend'>Friend ✓</button>":"<button class='pill pillAdd'>+ Add</button>";
-let div=document.createElement("div");div.className="userRow";
-div.innerHTML="<div class='avatar'>"+esc((u.username||"U").charAt(0).toUpperCase())+"</div><div class='grow'><div style='font-weight:900'>"+esc(u.username||"")+"</div><div class='small'>"+esc(u.bio||"")+"</div></div>"+btn;
-let b=div.querySelector("button");b.onclick=e=>{e.stopPropagation();if(st)unfriend(u.email);else addFriend(u.email);};
-div.onclick=()=>openStalk(u);box.appendChild(div);
-});
-loadChats();
-}catch(e){}
-}
+async function loadPeople(){if(!me)return;let q=$("searchInput").value.trim().toLowerCase();try{let snap=await db.collection("users").get();allUsers=[];snap.forEach(d=>allUsers.push(d.data()));let box=$("peopleBox");box.innerHTML="";let reqBox=$("requestsBox");reqBox.innerHTML="";let reqList=Object.values(myRequests);if(reqList.length){reqBox.innerHTML="<div style='font-weight:900;margin-bottom:8px'>Friend Requests</div>";reqList.forEach(r=>{let other=r.from;let u=allUsers.find(x=>x.email.toLowerCase()===other)||{email:other,username:other.split("@")[0]};let div=document.createElement("div");div.className="userRow";div.innerHTML="<div class='avatar'>"+esc((u.username||"U").charAt(0).toUpperCase())+"</div><div class='grow'><div style='font-weight:900'>"+esc(u.username||"")+"</div><div class='small'>Sent you a friend request</div></div><button class='pill pillAccept'>Accept</button>";div.querySelector("button").onclick=e=>{e.stopPropagation();acceptFriend(other);};div.onclick=()=>openStalk(u);reqBox.appendChild(div);});}allUsers.forEach(u=>{if(u.email.toLowerCase()===me.email.toLowerCase())return;if(q&&!((u.username||"").toLowerCase().includes(q)))return;let fid=chatId(me.email,u.email);let st=myFriends[fid];let btn=st?"<button class='pill pillFriend'>Friend ✓</button>":"<button class='pill pillAdd'>+ Add</button>";let div=document.createElement("div");div.className="userRow";div.innerHTML="<div class='avatar'>"+esc((u.username||"U").charAt(0).toUpperCase())+"</div><div class='grow'><div style='font-weight:900'>"+esc(u.username||"")+"</div><div class='small'>"+esc(u.bio||"")+"</div></div>"+btn;let b=div.querySelector("button");b.onclick=e=>{e.stopPropagation();if(st)unfriend(u.email);else addFriend(u.email);};div.onclick=()=>openStalk(u);box.appendChild(div);});loadChats();}catch(e){}}
 </script>
 <script>
 function openChat(email,name){
@@ -223,8 +203,6 @@ if(isMe)html+="<div class='seenTxt'>"+(m.seen?"✓✓ Seen":"✓ Sent")+"</div>"
 if(m.imageUrl||m.videoUrl)html+="<button onclick='downloadMedia(\""+x.id+"\")' style='margin-top:6px;padding:8px 12px;border-radius:12px;background:#ff2d55;color:#fff;font-weight:900'>Download</button>";
 }
 div.innerHTML=html;
-let imgEl=div.querySelector("img");
-if(imgEl){imgEl.onclick=()=>{currentViewUrl=m.imageUrl;$("viewImg").src=m.imageUrl;$("viewModal").classList.remove("hidden");};}
 if(isMe){
 div.oncontextmenu=e=>{e.preventDefault();selectedMsgId=x.id;selectedMsgData=m;$("unsendModal").classList.remove("hidden");};
 let pressTimer=null;
@@ -235,18 +213,6 @@ box.appendChild(div);
 });
 box.scrollTop=box.scrollHeight;
 }
-$("viewCloseBtn").onclick=()=>$("viewModal").classList.add("hidden");
-$("viewDownloadBtn").onclick=()=>{if(currentViewUrl)downloadUrlDirect(currentViewUrl);};
-async function downloadUrlDirect(url){
-toast("Opening image. Long press, then Save Image.");
-try{
-if(url.startsWith("data:")){
-let w=window.open();if(w){w.document.write("<img src='"+url+"' style='width:100%'>");}
-}else{
-window.open(url,"_blank");
-}
-}catch(e){window.open(url,"_blank");}
-}
 $("unsendCancelBtn").onclick=()=>$("unsendModal").classList.add("hidden");
 $("unsendBtn").onclick=async()=>{
 if(!selectedMsgId||!activeChat)return;
@@ -255,7 +221,7 @@ try{await db.collection("chats").doc(cid).collection("messages").doc(selectedMsg
 $("unsendModal").classList.add("hidden");
 };
 $("backChat").onclick=()=>{$("chatPanel").classList.add("hidden");if(chatUnsub){chatUnsub();chatUnsub=null;}activeChat=null;loadChats();};
-$("chatNameBox").onclick=()=>{if(!activeChat)return;let u=allUsers.find(x=>x.email.toLowerCase()===activeChat);if(u)openStalk(u);};
+$("chatNameBox").onclick=(e)=>{e.stopPropagation();if(!activeChat)return;let u=allUsers.find(x=>x.email.toLowerCase()===activeChat);if(u)openStalk(u);};
 $("sendBtn").onclick=()=>sendMessage();
 $("messageInput").onkeydown=e=>{if(e.key==="Enter")sendMessage();};
 async function sendMessage(){
@@ -284,7 +250,7 @@ $("attachBtn").onclick=()=>$("fileInput").click();
 $("fileInput").onchange=async e=>{
 let f=e.target.files[0];if(!f||!activeChat)return;
 if(f.size>20*1024*1024){toast("File too big. Max 20MB only.");e.target.value="";return;}
-toast("Uploading...");
+toast("Uploading... "+(f.size/1024/1024).toFixed(1)+"MB");
 let cid=chatId(me.email.toLowerCase(),activeChat);let now=Date.now();
 let data={from:me.email.toLowerCase(),to:activeChat,seen:false,createdAt:FV.serverTimestamp(),createdAtMs:now};
 try{
@@ -292,9 +258,7 @@ if(f.type.startsWith("image")){
 try{
 let ref=storage.ref("chats/"+chatId(me.email,activeChat)+"/"+Date.now()+"_"+f.name);
 await ref.put(f);let url=await ref.getDownloadURL();data.imageUrl=url;
-}catch(storageErr){
-let small=await compressImage(f);data.imageUrl=small;
-}
+}catch(storageErr){let small=await compressImage(f);data.imageUrl=small;}
 }else{
 let ref=storage.ref("chats/"+chatId(me.email,activeChat)+"/"+Date.now()+"_"+f.name);
 await ref.put(f);let url=await ref.getDownloadURL();data.videoUrl=url;
@@ -307,12 +271,13 @@ e.target.value="";
 };
 async function downloadMedia(mid){
 if(!activeChat)return;let cid=chatId(me.email.toLowerCase(),activeChat.toLowerCase());
+toast("Downloading...");
 try{
 let doc=await db.collection("chats").doc(cid).collection("messages").doc(mid).get();
 if(!doc.exists)return;let m=doc.data();let dataUrl=m.imageUrl||m.videoUrl||"";
 if(!dataUrl)return toast("No file");
-currentViewUrl=dataUrl;$("viewImg").src=dataUrl;$("viewModal").classList.remove("hidden");
-toast("Long press image, then Save Image to Gallery");
+let a=document.createElement("a");a.href=dataUrl;a.download="WAPCHAT_"+Date.now();document.body.appendChild(a);a.click();a.remove();
+toast("Saved!");
 }catch(e){toast("Download failed");}
 }
 async function loadCallHistory(){
@@ -335,68 +300,31 @@ snap.forEach(d=>{let c=d.data();let div=document.createElement("div");div.classN
 }
 </script>
 <script>
-var isInCall = false;
+function listenIncomingCalls(){db.collection("calls").where("to","==",me.email.toLowerCase()).onSnapshot(snap=>{snap.docChanges().forEach(ch=>{let d=ch.doc.data();let id=ch.doc.id;if(ch.type==="added"&&d.status==="ringing"){$("incomingBox").classList.remove("hidden");$("incomingName").textContent=(d.fromName||"Caller")+" is calling... "+(d.type==="video"?"Video":"Audio");loudNotify("Incoming Call from "+(d.fromName||"Caller"),d.type==="video"?"Video Call":"Audio Call");if(ringTimer)clearInterval(ringTimer);ringTimer=setInterval(()=>playLoudRing(),2500);$("acceptCallBtn").onclick=()=>{stopAllRing();hideIncomingCall();startCallAnswer(id,d);};$("rejectCallBtn").onclick=async()=>{stopAllRing();hideIncomingCall();try{await db.collection("calls").doc(id).update({status:"declined"});}catch(e){}};}if(ch.type==="modified"){if(["ended","declined","missed","cancelled"].includes(d.status)){stopAllRing();hideIncomingCall();}}if(ch.type==="removed"){stopAllRing();hideIncomingCall();}});});}
+function hideIncomingCall(){$("incomingBox").classList.add("hidden");}
+$("chatAudioBtn").onclick=(e)=>{if(e)e.stopPropagation();if(activeChat)startCall(activeChat,activeChatName,"audio");};
+$("chatVideoBtn").onclick=(e)=>{if(e)e.stopPropagation();if(activeChat)startCall(activeChat,activeChatName,"video");};
+$("chatAudioBtn").addEventListener("touchstart",e=>{e.stopPropagation();});
+$("chatVideoBtn").addEventListener("touchstart",e=>{e.stopPropagation();});
+const rtcConfig={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]};
+function startCallTimer(){callStartTime=Date.now();callTimerInt=setInterval(()=>{let s=Math.floor((Date.now()-callStartTime)/1000);$("callTimer").textContent=formatDuration(s);},1000);}
+function stopCallTimer(){if(callTimerInt)clearInterval(callTimerInt);$("callTimer").textContent="00:00";}
+async function getCamDevices(){try{let d=await navigator.mediaDevices.enumerateDevices();videoDevices=d.filter(x=>x.kind==="videoinput");return videoDevices;}catch(e){return[];}}
+async function startCall(toEmail,toName,type){if(!toEmail)return;currentCallType=type;isEndingCall=false;stopAllRing();$("callStatusText").textContent="Calling "+toName+"... "+(type==="video"?"Video":"Audio");$("callScreen").classList.remove("hidden");$("callTimer").textContent="00:00";try{await getCamDevices();let devId=videoDevices.length>0?videoDevices[0].deviceId:undefined;let cons=type==="video"?{video:devId?{deviceId:{exact:devId},width:{ideal:1280},height:{ideal:720}}:{facingMode:"user",width:{ideal:1280},height:{ideal:720}},audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}:{video:false,audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}};localStream=await navigator.mediaDevices.getUserMedia(cons);$("localVideo").srcObject=localStream;$("localVideo").style.display=type==="video"?"block":"none";currentCamIndex=0;isFrontCam=true;pc=new RTCPeerConnection(rtcConfig);localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));pc.ontrack=e=>{$("remoteVideo").srcObject=e.streams[0];$("remoteVideo").muted=false;$("remoteVideo").play().catch(()=>{});};pc.onicecandidate=async e=>{if(e.candidate&&currentCallId){await db.collection("calls").doc(currentCallId).collection("callerCandidates").add(e.candidate.toJSON());}};let callRef=await db.collection("calls").add({chatId:chatId(me.email.toLowerCase(),toEmail.toLowerCase()),from:me.email.toLowerCase(),fromName:meData.username||"",to:toEmail.toLowerCase(),toName:toName,type:type,status:"ringing",createdAt:FV.serverTimestamp()});currentCallId=callRef.id;callUnsub=db.collection("calls").doc(currentCallId).onSnapshot(async snap=>{if(!snap.exists)return;let data=snap.data();if(data.answer&&!pc.currentRemoteDescription){try{await pc.setRemoteDescription(new RTCSessionDescription(data.answer));$("callStatusText").textContent="Connected - "+toName;stopAllRing();startCallTimer();}catch(e){}}if(data.status==="declined"){toast("Call declined");endCall(false);}if(data.status==="ended"){endCall(false);}if(data.status==="missed"){endCall(false);}});db.collection("calls").doc(currentCallId).collection("calleeCandidates").onSnapshot(snap=>{snap.docChanges().forEach(async ch=>{if(ch.type==="added"){try{await pc.addIceCandidate(new RTCIceCandidate(ch.doc.data()));}catch(e){}}});});let offer=await pc.createOffer();await pc.setLocalDescription(offer);await db.collection("calls").doc(currentCallId).update({offer:{type:offer.type,sdp:offer.sdp}});playLoudRing();setTimeout(async()=>{if(currentCallId){let d=await db.collection("calls").doc(currentCallId).get();if(d.exists&&d.data().status==="ringing"){toast("No answer");try{await db.collection("calls").doc(currentCallId).update({status:"missed"});}catch(e){}endCall(false);}}},30000);}catch(e){toast("Cannot access mic / camera. Allow permission.");$("callScreen").classList.add("hidden");}}
+async function startCallAnswer(callId,callData){currentCallId=callId;currentCallType=callData.type||"audio";isEndingCall=false;stopAllRing();$("callStatusText").textContent="Connected - "+(callData.fromName||"Caller");$("callScreen").classList.remove("hidden");$("callTimer").textContent="00:00";try{await getCamDevices();let devId=videoDevices.length>0?videoDevices[0].deviceId:undefined;let cons=currentCallType==="video"?{video:devId?{deviceId:{exact:devId},width:{ideal:1280},height:{ideal:720}}:{facingMode:"user",width:{ideal:1280},height:{ideal:720}},audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}:{video:false,audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}};localStream=await navigator.mediaDevices.getUserMedia(cons);$("localVideo").srcObject=localStream;$("localVideo").style.display=currentCallType==="video"?"block":"none";currentCamIndex=0;isFrontCam=true;pc=new RTCPeerConnection(rtcConfig);localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));pc.ontrack=e=>{$("remoteVideo").srcObject=e.streams[0];$("remoteVideo").muted=false;$("remoteVideo").play().catch(()=>{});};pc.onicecandidate=async e=>{if(e.candidate&&currentCallId){await db.collection("calls").doc(currentCallId).collection("calleeCandidates").add(e.candidate.toJSON());}};await pc.setRemoteDescription(new RTCSessionDescription(callData.offer));db.collection("calls").doc(currentCallId).collection("callerCandidates").onSnapshot(snap=>{snap.docChanges().forEach(async ch=>{if(ch.type==="added"){try{await pc.addIceCandidate(new RTCIceCandidate(ch.doc.data()));}catch(e){}}});});let answer=await pc.createAnswer();await pc.setLocalDescription(answer);await db.collection("calls").doc(currentCallId).update({answer:{type:answer.type,sdp:answer.sdp},status:"answered"});startCallTimer();callUnsub=db.collection("calls").doc(currentCallId).onSnapshot(snap=>{if(!snap.exists)return;if(snap.data().status==="ended")endCall(false);});}catch(e){toast("Cannot access mic / camera");$("callScreen").classList.add("hidden");}}
+</script>
+<script>
 $("muteBtn").onclick=()=>{if(!localStream)return;isMuted=!isMuted;localStream.getAudioTracks().forEach(t=>t.enabled=!isMuted);toast(isMuted?"Muted":"Unmuted");};
 $("camBtn").onclick=()=>{if(!localStream)return;isCamOff=!isCamOff;localStream.getVideoTracks().forEach(t=>t.enabled=!isCamOff);toast(isCamOff?"Camera off":"Camera on");};
-$("flipBtn").onclick=async()=>{
-if(!localStream||!pc)return toast("No call yet");
-await getCamDevices();
-if(videoDevices.length<2)return toast("Only 1 camera found");
-currentCamIndex=(currentCamIndex+1)%videoDevices.length;
-let nextDev=videoDevices[currentCamIndex];
-let oldTrack=localStream.getVideoTracks()[0];
-let sender=pc.getSenders().find(s=>s.track&&s.track.kind==="video");
-try{
-if(oldTrack)oldTrack.stop();
-let ns=await navigator.mediaDevices.getUserMedia({video:{deviceId:{exact:nextDev.deviceId},width:{ideal:1280},height:{ideal:720}},audio:false});
-let nt=ns.getVideoTracks()[0];
-if(sender)await sender.replaceTrack(nt);
-if(oldTrack)localStream.removeTrack(oldTrack);
-localStream.addTrack(nt);
-$("localVideo").srcObject=localStream;
-isFrontCam=nextDev.label.toLowerCase().includes("front")||currentCamIndex===0;
-$("localVideo").style.transform=isFrontCam?"scaleX(-1)":"scaleX(1)";
-toast(isFrontCam?"Front Camera":"Back Camera");
-}catch(e){toast("Flip failed, try again");}
-};
+$("flipBtn").onclick=async()=>{if(!localStream||!pc)return toast("No call yet");await getCamDevices();if(videoDevices.length<2)return toast("Only 1 camera found");currentCamIndex=(currentCamIndex+1)%videoDevices.length;let nextDev=videoDevices[currentCamIndex];let oldTrack=localStream.getVideoTracks()[0];let sender=pc.getSenders().find(s=>s.track&&s.track.kind==="video");try{if(oldTrack)oldTrack.stop();let ns=await navigator.mediaDevices.getUserMedia({video:{deviceId:{exact:nextDev.deviceId},width:{ideal:1280},height:{ideal:720}},audio:false});let nt=ns.getVideoTracks()[0];if(sender)await sender.replaceTrack(nt);if(oldTrack)localStream.removeTrack(oldTrack);localStream.addTrack(nt);$("localVideo").srcObject=localStream;isFrontCam=nextDev.label.toLowerCase().includes("front")||currentCamIndex===0;$("localVideo").style.transform=isFrontCam?"scaleX(-1)":"scaleX(1)";toast(isFrontCam?"Front Camera":"Back Camera");}catch(e){toast("Flip failed, try again");}};
 $("speakerBtn").onclick=()=>{isSpeakerOn=!isSpeakerOn;if($("remoteVideo"))$("remoteVideo").muted=!isSpeakerOn;toast(isSpeakerOn?"Speaker on":"Speaker off");};
-async function endCall(writeLog=true){
-if(isEndingCall)return;
-isEndingCall=true;
-stopCallTimer();
-stopAllRing();
-hideIncomingCall();
-isInCall=false;
-let duration=0;
-if(callStartTime)duration=Math.floor((Date.now()-callStartTime)/1000);
-try{
-if(pc){pc.close();pc=null;}
-if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null;}
-$("remoteVideo").srcObject=null;
-$("localVideo").srcObject=null;
-if(currentCallId){
-try{await db.collection("calls").doc(currentCallId).update({status:"ended",duration:duration,endedAt:FV.serverTimestamp()});}catch(e){}
-}
-if(callUnsub){callUnsub();callUnsub=null;}
-}catch(e){}
-$("callScreen").classList.add("hidden");
-currentCallId=null;
-isEndingCall=false;
-if(activeChat)loadCallHistory();
-if(duration>0)toast("Call ended - "+formatDuration(duration));
-}
+async function endCall(writeLog=true){if(isEndingCall)return;isEndingCall=true;stopCallTimer();stopAllRing();hideIncomingCall();let duration=0;if(callStartTime)duration=Math.floor((Date.now()-callStartTime)/1000);try{if(pc){pc.close();pc=null;}if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null;}$("remoteVideo").srcObject=null;$("localVideo").srcObject=null;if(currentCallId){try{await db.collection("calls").doc(currentCallId).update({status:"ended",duration:duration,endedAt:FV.serverTimestamp()});}catch(e){}}if(callUnsub){callUnsub();callUnsub=null;}}catch(e){}$("callScreen").classList.add("hidden");currentCallId=null;isEndingCall=false;if(activeChat)loadCallHistory();if(duration>0)toast("Call ended - "+formatDuration(duration));}
 $("endCallBtn").onclick=()=>endCall(true);
 </script>
 <script>
 window.addEventListener("load",()=>{setTimeout(()=>{if(authChecked)hideLoader();},500);});
 setTimeout(()=>{if(authChecked)hideLoader();},3000);
-document.addEventListener("backbutton",()=>{
-if(!$("callScreen").classList.contains("hidden")){endCall(true);return;}
-if(!$("chatPanel").classList.contains("hidden")){$("backChat").click();return;}
-if(!$("settingsModal").classList.contains("hidden")){closeSettings();return;}
-if(!$("unsendModal").classList.contains("hidden")){$("unsendModal").classList.add("hidden");return;}
-if(!$("searchBar").classList.contains("hidden")){toggleSearch();return;}
-},false);
+document.addEventListener("backbutton",()=>{if(!$("callScreen").classList.contains("hidden")){endCall(true);return;}if(!$("settingsPage").classList.contains("hidden")){closeSettings();return;}if(!$("chatPanel").classList.contains("hidden")){$("backChat").click();return;}if(!$("searchBar").classList.contains("hidden")){toggleSearch();return;}},false);
 </script>
 </body>
 </html>
