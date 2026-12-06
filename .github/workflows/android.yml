@@ -115,16 +115,8 @@ jobs:
           ''')
           print('webview v3 fixed')
           PYEOF
-          # ===== FIX 429: GOOGLE MIRROR =====
-          mkdir -p ~/.gradle
-          cat > ~/.gradle/init.gradle << 'GRADLEEOF'
-          allprojects {
-            buildscript { repositories { maven { url 'https://maven-central.storage-download.googleapis.com/maven2' } google() gradlePluginPortal() } }
-            repositories { maven { url 'https://maven-central.storage-download.googleapis.com/maven2' } google() }
-          }
-          GRADLEEOF
           cd android && chmod +x gradlew
-          for i in 1 2 3; do echo "=== ATTEMPT $i ==="; ./gradlew assembleDebug --stacktrace --max-workers=2 && break || { echo "Failed, wait 120s"; sleep 120; }; done
+          ./gradlew assembleDebug --stacktrace
         env:
           GRADLE_OPTS: -Dorg.gradle.network.retry=5 -Dorg.gradle.network.timeout=120000
       - name: Upload APK
