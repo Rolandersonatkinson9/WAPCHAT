@@ -157,7 +157,7 @@ body.searching #chatList, body.searching #peopleList, body.searching #profileLis
 <div id="settingsModal" class="modal hidden">
   <div class="modalBox">
     <h3 style="margin:0 0 14px 0">Settings</h3>
-    <div class="small" style="margin-bottom:4px">Email (Only you can see this)</div>
+    <div class="small" style="margin-bottom:4px">Email</div>
     <div style="background:#1a0033;border:1.5px solid #7c3aed;border-radius:10px;padding:12px;margin-bottom:14px;word-break:break-all" id="settingsEmail">...</div>
     <div style="display:flex;align-items:center;justify-content:space-between;background:#1a0033;border-radius:12px;padding:12px;margin-bottom:10px">
       <span>Dark / Light Theme</span>
@@ -197,14 +197,14 @@ const db = firebase.firestore();
 const storage = firebase.storage();
 const FV = firebase.firestore.FieldValue;
 const $ = id => document.getElementById(id);
-let me = null, meData = {}, activeChat = null, activeChatUid = null, activeChatName = "", chatUnsub = null, callUnsub = null, authChecked = false;
+let me = null, meData = {}, activeChat = null, activeChatName = "", chatUnsub = null, callUnsub = null, authChecked = false;
 let pc = null, localStream = null, currentCallId = null, currentCallType = "audio";
 let callStartTime = 0, callTimerInt = null, isMuted = false, isCamOff = false, isSpeakerOn = true, isEndingCall = false, callLogWritten = false, ringTimer = null;
 let isDark = true, notifOn = true;
 let videoDevices = [], currentCamIndex = 0, isFrontCam = true;
 
 function esc(s){ return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
-function chatId(a,b){ return [String(a).toLowerCase(),String(b).toLowerCase()].sort().join("_"); }
+function chatId(a,b){ return [a.toLowerCase(),b.toLowerCase()].sort().join("_"); }
 function formatDuration(s){ let m=Math.floor(s/60), sec=s%60; return String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0"); }
 function toast(msg){ let t=$("toast"); if(!t) return; t.textContent=msg; t.classList.remove("hidden"); clearTimeout(t._tm); t._tm=setTimeout(()=>t.classList.add("hidden"),2500); }
 function showErr(msg){ let e=$("authError"); if(e) e.textContent=msg; }
@@ -263,7 +263,8 @@ function openMyProfile(){
   $("profileAvatar").textContent = name.charAt(0).toUpperCase();
   $("profileName").textContent = name;
   $("profileEmail").textContent = me.email;
-  $("profileBio").textContent = meData.bio || "Hi! I'm on WAPCHAT";
+  $("profileBio").textContent = meData.bio || "";
+  $("profileBio").style.display = meData.bio ? "block" : "none";
   $("profileUsernameInput").value = meData.username || "";
   $("profileBioInput").value = meData.bio || "";
 }
@@ -272,16 +273,22 @@ async function saveMyProfile(){
   let b = $("profileBioInput").value.trim();
   if(!u) return toast("Lagyan mo ng username");
   try{
-    await db.collection("users").doc(me.uid).set({username:u,bio:b},{merge:true});
+    await db.collection("users").doc(me.email.toLowerCase()).set({username:u,bio:b},{merge:true});
     meData.username=u; meData.bio=b;
     openMyProfile();
     toast("Saved!");
   }catch(e){ toast("Failed to save"); }
 }
 function doLogout(){ auth.signOut(); }
-async function saveProfile(){ let u=$("settingsUsername").value.trim(), b=$("settingsBio").value.trim(); if(!u) return; try{ await db.collection("users").doc(me.uid).set({username:u,bio:b},{merge:true}); meData.username=u; meData.bio=b; }catch(e){} }
+async function saveProfile(){ let u=$("settingsUsername").value.trim(), b=$("settingsBio").value.trim(); if(!u) return; try{ await db.collection("users").doc(me.email.toLowerCase()).set({username:u,bio:b},{merge:true}); meData.username=u; meData.bio=b; }catch(e){} }
 $("logoutBtn").onclick = ()=>{ auth.signOut(); };
-async function preloadCameras(){ await getCameraList(); }
+async function preloadCameras(){
+  try{
+    let devices = await navigator.mediaDevices.enumerateDevices();
+    videoDevices = devices.filter(d=>d.kind==="videoinput");
+    currentCamIndex = 0; isFrontCam = true;
+  }catch(e){}
+}
 </script>
 <script>
 let isCreate = false;
@@ -300,9 +307,8 @@ $("authBtn").onclick = async ()=>{
   let btn = $("authBtn"); let old = btn.textContent; btn.textContent = "Please wait..."; btn.disabled = true;
   try{
     if(isCreate){
-      let cred = await auth.createUserWithEmailAndPassword(email, pass);
-      await db.collection("users").doc(cred.user.uid).set({ username: email.split("@")[0], bio:"Hi! I'm on WAPCHAT", createdAt: FV.serverTimestamp() }, {merge:true});
-      await db.collection("private").doc(cred.user.uid).set({ email: email }, {merge:true});
+      await auth.createUserWithEmailAndPassword(email, pass);
+      await db.collection("users").doc(email).set({ email: email, username: email.split("@")[0], bio:"", createdAt: FV.serverTimestamp() }, {merge:true});
     } else {
       await auth.signInWithEmailAndPassword(email, pass);
     }
@@ -324,9 +330,9 @@ auth.onAuthStateChanged(async user=>{
     $("mainApp").classList.remove("hidden");
     hideLoader();
     try{
-      let doc = await db.collection("users").doc(me.uid).get();
+      let doc = await db.collection("users").doc(me.email.toLowerCase()).get();
       if(doc.exists) meData = doc.data();
-      else { meData = {username: me.email.split("@")[0], bio:""}; await db.collection("users").doc(me.uid).set({...meData},{merge:true}); }
+      else { meData = {username: me.email.split("@")[0], bio:""}; await db.collection("users").doc(me.email.toLowerCase()).set({email:me.email.toLowerCase(),...meData},{merge:true}); }
       loadUsers(); loadPeople(); listenIncomingMessages(); listenIncomingCalls();
     }catch(e){}
   } else {
@@ -359,11 +365,10 @@ async function loadUsers(){
     let snap = await db.collection("users").orderBy("username").limit(50).get();
     let h = "";
     for(let d of snap.docs){
-      let u = d.data(); if(d.id===me.uid) continue;
-      if(u.email && u.email.toLowerCase()===me.email.toLowerCase()) continue;
+      let u = d.data(); if(!u.email || u.email.toLowerCase()===me.email.toLowerCase()) continue;
       if(q && !(u.username||"").toLowerCase().includes(q)) continue;
-      let name = u.username || "User";
-      let cid = chatId(me.uid, d.id);
+      let name = u.username || u.email.split("@")[0];
+      let cid = chatId(me.email.toLowerCase(), u.email.toLowerCase());
       let lastMsg = "Tap to chat"; let lastTime = "";
       try{
         let cdoc = await db.collection("chats").doc(cid).get();
@@ -373,7 +378,7 @@ async function loadUsers(){
           if(cd.lastAt) lastTime = new Date(cd.lastAt.toDate()).toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});
         }
       }catch(e){}
-      h += `<div class="userRow" onclick="openChat('${d.id}','${esc(name)}','${esc(u.email||"")}')"><div class="avatar">${esc(name.charAt(0).toUpperCase())}</div><div class="grow"><div style="display:flex;justify-content:space-between"><b>${esc(name)}</b><span class="timeText">${lastTime}</span></div><div class="small">${esc(lastMsg)}</div></div></div>`;
+      h += `<div class="userRow" onclick="openChat('${u.email}','${esc(name)}')"><div class="avatar">${esc(name.charAt(0).toUpperCase())}</div><div class="grow"><div style="display:flex;justify-content:space-between"><b>${esc(name)}</b><span class="timeText">${lastTime}</span></div><div class="small">${esc(lastMsg)}</div></div></div>`;
     }
     box.innerHTML = h || `<div style="text-align:center;color:#c084fc;padding:20px">No chats yet.<br>Tap People tab to find friends.</div>`;
   }catch(e){ box.innerHTML = `<div style="text-align:center;padding:20px">Failed to load. Check Firestore Rules.</div>`; }
@@ -386,12 +391,11 @@ async function loadPeople(){
     let snap = await db.collection("users").orderBy("username").limit(100).get();
     let h = "";
     snap.forEach(d=>{
-      let u = d.data(); if(d.id===me.uid) return;
-      if(u.email && u.email.toLowerCase()===me.email.toLowerCase()) return;
+      let u = d.data(); if(!u.email || u.email.toLowerCase()===me.email.toLowerCase()) return;
       if(q && !(u.username||"").toLowerCase().includes(q) && !(u.bio||"").toLowerCase().includes(q)) return;
       let name = u.username || "User";
-      let bio = u.bio || "Hi! I'm on WAPCHAT";
-      h += `<div class="userRow" onclick="openChat('${d.id}','${esc(name)}','${esc(u.email||"")}')"><div class="avatar">${esc(name.charAt(0).toUpperCase())}</div><div class="grow"><b>${esc(name)}</b><div class="small">${esc(bio)}</div></div><span style="font-size:22px">💬</span></div>`;
+      let bio = u.bio || "";
+      h += `<div class="userRow" onclick="openChat('${u.email}','${esc(name)}')"><div class="avatar">${esc(name.charAt(0).toUpperCase())}</div><div class="grow"><b>${esc(name)}</b><div class="small">${esc(bio)}</div></div><span style="font-size:22px">💬</span></div>`;
     });
     box.innerHTML = h || `<div style="text-align:center;color:#c084fc;padding:20px">No people yet.</div>`;
   }catch(e){ box.innerHTML = `<div style="text-align:center;padding:20px">Failed to load people.</div>`; }
@@ -421,16 +425,16 @@ async function loadMediaDataUrl(cid, mid){
   let full=""; snap.forEach(d=>{ full += d.data().data || ""; }); return full;
 }
 async function loadMediaToElement(mid, type){
-  if(!activeChatUid) return;
-  let cid = chatId(me.uid, activeChatUid);
+  if(!activeChat) return;
+  let cid = chatId(me.email.toLowerCase(), activeChat.toLowerCase());
   let el = document.getElementById("media-"+mid);
   if(!el) return;
   if(el.src && el.src.length>10) return;
   try{ let dataUrl = await loadMediaDataUrl(cid, mid); if(dataUrl) el.src = dataUrl; }catch(e){}
 }
 async function downloadMedia(mid){
-  if(!activeChatUid) return;
-  let cid = chatId(me.uid, activeChatUid);
+  if(!activeChat) return;
+  let cid = chatId(me.email.toLowerCase(), activeChat.toLowerCase());
   toast("Preparing download...");
   try{
     let doc = await db.collection("chats").doc(cid).collection("messages").doc(mid).get();
@@ -440,17 +444,25 @@ async function downloadMedia(mid){
     else if(m.imageUrl) dataUrl = m.imageUrl;
     else if(m.videoUrl) dataUrl = m.videoUrl;
     if(!dataUrl) return toast("No file to download");
-    let res = await fetch(dataUrl); let blob = await res.blob(); let url = URL.createObjectURL(blob);
-    let a = document.createElement("a"); a.href=url; a.download="wapchat.jpg";
-    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),5000);
-    toast("Downloaded!");
+    let isVideo = m.mediaType==="video" || (m.fileName||"").includes(".mp4");
+    let ext = isVideo ? "mp4" : "jpg";
+    let fileName = "WAPCHAT_" + Date.now() + "." + ext;
+    let a = document.createElement("a");
+    a.href = dataUrl;
+    a.download = fileName;
+    document.body.appendChild(a); a.click(); a.remove();
+    toast("Downloaded! Check Downloads / Gallery > Albums > Downloads");
+    setTimeout(()=>{
+      let w = window.open();
+      if(w){ w.document.write('<p style="font-family:Arial;text-align:center">Long press the image below, then tap Save Image / Download Image</p><img src="'+dataUrl+'" style="width:100%">'); }
+    }, 800);
   }catch(e){ toast("Download failed. Try again."); }
 }
 function renderMessages(snap, box, cid){
   box.innerHTML = "";
   if(snap.empty){ box.innerHTML = `<div style="text-align:center;color:#a78bfa;padding:20px">No messages yet.<br>Start chatting now.</div>`; return; }
   snap.forEach(d=>{
-    let m = d.data(); let isMe = m.from===me.uid || m.from===me.email.toLowerCase();
+    let m = d.data(); let isMe = m.from===me.email.toLowerCase();
     let t = m.createdAt ? new Date(m.createdAt.toDate()).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}) : (m.createdAtMs ? new Date(m.createdAtMs).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}) : "");
     let media = "";
     if(m.hasMedia){
@@ -469,14 +481,14 @@ function renderMessages(snap, box, cid){
   });
   box.scrollTop = box.scrollHeight;
 }
-function openChat(uid, name, email){
-  activeChatUid = uid; activeChat = email ? email.toLowerCase() : uid; activeChatName = name;
+function openChat(email, name){
+  activeChat = email.toLowerCase(); activeChatName = name;
   $("chatPanel").classList.remove("hidden");
   $("chatName").textContent = name;
   $("chatAvatar").textContent = name.charAt(0).toUpperCase();
   $("chatMessages").innerHTML = `<div style="text-align:center;color:#a78bfa;padding:20px">Loading messages...</div>`;
   if(chatUnsub){ chatUnsub(); chatUnsub=null; }
-  let cid = chatId(me.uid, activeChatUid);
+  let cid = chatId(me.email.toLowerCase(), activeChat);
   markSeen(cid);
   chatUnsub = db.collection("chats").doc(cid).collection("messages").orderBy("createdAtMs","asc").limit(200).onSnapshot(snap=>{
     let box = $("chatMessages");
@@ -501,26 +513,26 @@ function openChat(uid, name, email){
 $("backChat").onclick = ()=>{
   $("chatPanel").classList.add("hidden");
   if(chatUnsub){ chatUnsub(); chatUnsub=null; }
-  activeChat = null; activeChatUid = null; activeChatName = "";
+  activeChat = null; activeChatName = "";
   loadUsers();
 };
 $("sendBtn").onclick = sendMessage;
 $("messageInput").addEventListener("keydown", e=>{ if(e.key==="Enter") sendMessage(); });
 async function sendMessage(){
-  let txt = $("messageInput").value.trim(); if(!txt || !activeChatUid) return;
+  let txt = $("messageInput").value.trim(); if(!txt || !activeChat) return;
   $("messageInput").value = "";
-  let cid = chatId(me.uid, activeChatUid);
-  let now = Date.now();
+  let cid = chatId(me.email.toLowerCase(), activeChat.toLowerCase());
   try{
-    await db.collection("chats").doc(cid).collection("messages").add({from:me.uid,fromName:meData.username||"User",text:txt,imageUrl:"",videoUrl:"",seen:false,createdAt:FV.serverTimestamp(),createdAtMs:now});
-    let key = "unread_"+activeChatUid.replace(/[^a-z0-9]/g,"_");
+    await db.collection("chats").doc(cid).collection("messages").add({from:me.email.toLowerCase(),text:txt,imageUrl:"",videoUrl:"",seen:false,createdAt:FV.serverTimestamp(),createdAtMs:Date.now()});
+    let key = "unread_"+activeChat.toLowerCase().replace(/[^a-z0-9]/g,"_");
     let upd = {lastMsg:txt,lastAt:FV.serverTimestamp(),otherName:activeChatName}; upd[key]=FV.increment(1);
     await db.collection("chats").doc(cid).set(upd,{merge:true});
-  }catch(e){ toast("Failed to send: "+(e.message||"")); }
+    loudNotify("New message from "+(meData.username||"Friend"), txt);
+  }catch(e){ toast("Failed to send"); }
 }
 async function unsendMsg(mid){
-  if(!activeChatUid || !confirm("Unsend this message?")) return;
-  let cid = chatId(me.uid, activeChatUid);
+  if(!activeChat || !confirm("Unsend this message?")) return;
+  let cid = chatId(me.email.toLowerCase(), activeChat.toLowerCase());
   try{
     let chunks = await db.collection("chats").doc(cid).collection("messages").doc(mid).collection("chunks").get();
     let batch = db.batch(); chunks.forEach(d=> batch.delete(d.ref)); await batch.commit();
@@ -528,10 +540,10 @@ async function unsendMsg(mid){
   }catch(e){}
 }
 async function markSeen(cid){
-  if(!activeChatUid) return;
-  let key = "unread_"+me.uid.replace(/[^a-z0-9]/g,"_"); let upd={}; upd[key]=0;
+  if(!activeChat) return;
+  let key = "unread_"+me.email.toLowerCase().replace(/[^a-z0-9]/g,"_"); let upd={}; upd[key]=0;
   try{ await db.collection("chats").doc(cid).update(upd); }catch(e){}
-  db.collection("chats").doc(cid).collection("messages").where("seen","==",false).get().then(snap=>{ snap.forEach(d=>{ if(d.data().from !== me.uid) d.ref.update({seen:true}); }); }).catch(()=>{});
+  db.collection("chats").doc(cid).collection("messages").where("seen","==",false).get().then(snap=>{ snap.forEach(d=>{ if(d.data().from !== me.email.toLowerCase()) d.ref.update({seen:true}); }); }).catch(()=>{});
 }
 async function saveMediaInChunks(cid, mid, dataUrl){
   let chunks = splitToChunks(dataUrl);
@@ -543,15 +555,15 @@ async function saveMediaInChunks(cid, mid, dataUrl){
 }
 $("attachBtn").onclick = ()=> $("chatFile").click();
 $("chatFile").onchange = async e=>{
-  let file = e.target.files[0]; if(!file || !activeChatUid) return;
+  let file = e.target.files[0]; if(!file || !activeChat) return;
   if(file.size > 20*1024*1024){ toast("Too big! Max is 20MB."); $("chatFile").value=""; return; }
   toast("Reading file...");
   try{
     let dataUrl = await new Promise((res, rej)=>{ let r=new FileReader(); r.onload=()=>res(r.result); r.onerror=()=>rej(r.error); r.readAsDataURL(file); });
-    let cid = chatId(me.uid, activeChatUid);
+    let cid = chatId(me.email.toLowerCase(), activeChat.toLowerCase());
     let isVideo = file.type.startsWith("video");
     let fileName = file.name || ("wapchat_"+Date.now()+(isVideo?".mp4":".jpg"));
-    let msgRef = await db.collection("chats").doc(cid).collection("messages").add({from:me.uid,fromName:meData.username||"User",text:isVideo?"Video":"Photo",imageUrl:"",videoUrl:"",hasMedia:true,mediaType:isVideo?"video":"image",fileName:fileName,fileSize:file.size,chunkCount:0,seen:false,createdAt:FV.serverTimestamp(),createdAtMs:Date.now()});
+    let msgRef = await db.collection("chats").doc(cid).collection("messages").add({from:me.email.toLowerCase(),text:isVideo?"Video":"Photo",imageUrl:"",videoUrl:"",hasMedia:true,mediaType:isVideo?"video":"image",fileName:fileName,fileSize:file.size,chunkCount:0,seen:false,createdAt:FV.serverTimestamp(),createdAtMs:Date.now()});
     let count = await saveMediaInChunks(cid, msgRef.id, dataUrl);
     await db.collection("chats").doc(cid).collection("messages").doc(msgRef.id).update({chunkCount:count});
     await db.collection("chats").doc(cid).set({lastMsg:isVideo?"Video":"Photo",lastAt:FV.serverTimestamp(),otherName:activeChatName},{merge:true});
@@ -560,10 +572,10 @@ $("chatFile").onchange = async e=>{
   $("chatFile").value = "";
 };
 function loadCallHistory(){
-  let box = $("chatCallHistory"); if(!activeChatUid || !box) return;
-  let myUid = me.uid;
-  db.collection("calls").where("chatId","==",chatId(myUid, activeChatUid)).orderBy("createdAt","desc").limit(10).onSnapshot(snap=>{
-    let h=""; snap.forEach(doc=>{ let c=doc.data(); let dur=c.duration?formatDuration(c.duration):"Missed"; let ic=c.type==="video"?"Video":"Audio"; let who=c.from===myUid?"You called":(c.fromName||"Incoming"); h+=`<div class="callHistRow"><span>${ic}</span><div class="grow"><b>${esc(who)}</b><div class="small">${esc(dur)} - ${esc(c.status||"")}</div></div><button onclick="deleteCallLog('${doc.id}')" style="background:none;font-size:18px">Delete</button></div>`; });
+  let box = $("chatCallHistory"); if(!activeChat || !box) return;
+  let myEmail = me.email.toLowerCase();
+  db.collection("calls").where("chatId","==",chatId(myEmail, activeChat.toLowerCase())).orderBy("createdAt","desc").limit(10).onSnapshot(snap=>{
+    let h=""; snap.forEach(doc=>{ let c=doc.data(); let dur=c.duration?formatDuration(c.duration):"Missed"; let ic=c.type==="video"?"Video":"Audio"; let who=c.from===myEmail?"You called":(c.fromName||"Incoming"); h+=`<div class="callHistRow"><span>${ic}</span><div class="grow"><b>${esc(who)}</b><div class="small">${esc(dur)} - ${esc(c.status||"")}</div></div><button onclick="deleteCallLog('${doc.id}')" style="background:none;font-size:18px">Delete</button></div>`; });
     box.innerHTML=h;
   });
 }
@@ -572,7 +584,7 @@ async function deleteCallLog(id){ try{ await db.collection("calls").doc(id).dele
 <script>
 function listenIncomingMessages(){}
 function listenIncomingCalls(){
-  db.collection("calls").where("to","==",me.uid).onSnapshot(snap=>{
+  db.collection("calls").where("to","==",me.email.toLowerCase()).onSnapshot(snap=>{
     snap.docChanges().forEach(ch=>{
       let d = ch.doc.data(); let id = ch.doc.id;
       if(ch.type==="added" && d.status==="ringing"){
@@ -597,15 +609,15 @@ function listenIncomingCalls(){
   });
 }
 function hideIncomingCall(){ $("incomingBox").classList.add("hidden"); }
-$("chatAudioBtn").onclick=()=>{ if(activeChatUid) startCall(activeChatUid,activeChatName,"audio"); };
-$("chatVideoBtn").onclick=()=>{ if(activeChatUid) startCall(activeChatUid,activeChatName,"video"); };
+$("chatAudioBtn").onclick=()=>{ if(activeChat) startCall(activeChat,activeChatName,"audio"); };
+$("chatVideoBtn").onclick=()=>{ if(activeChat) startCall(activeChat,activeChatName,"video"); };
 </script>
 <script>
 const rtcConfig = { iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}] };
 function startCallTimer(){ callStartTime=Date.now(); callTimerInt=setInterval(()=>{ let s=Math.floor((Date.now()-callStartTime)/1000); $("callTimer").textContent=formatDuration(s); },1000); }
 function stopCallTimer(){ if(callTimerInt) clearInterval(callTimerInt); $("callTimer").textContent="00:00"; }
-async function startCall(toUid,toName,type){
-  if(!toUid) return;
+async function startCall(toEmail,toName,type){
+  if(!toEmail) return;
   currentCallType=type; isEndingCall=false; callLogWritten=false; stopAllRing();
   $("callStatusText").textContent="Calling "+toName+"... "+(type==="video"?"Video":"Audio");
   $("callScreen").classList.remove("hidden"); $("callTimer").textContent="00:00";
@@ -619,7 +631,7 @@ async function startCall(toUid,toName,type){
     localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
     pc.ontrack=e=>{ $("remoteVideo").srcObject=e.streams[0]; };
     pc.onicecandidate=async e=>{ if(e.candidate && currentCallId){ await db.collection("calls").doc(currentCallId).collection("callerCandidates").add(e.candidate.toJSON()); } };
-    let callRef = await db.collection("calls").add({chatId:chatId(me.uid,toUid),from:me.uid,fromName:meData.username||me.email.split("@")[0],to:toUid,toName:toName,type:type,status:"ringing",createdAt:FV.serverTimestamp()});
+    let callRef = await db.collection("calls").add({chatId:chatId(me.email.toLowerCase(),toEmail.toLowerCase()),from:me.email.toLowerCase(),fromName:meData.username||me.email.split("@")[0],to:toEmail.toLowerCase(),toName:toName,type:type,status:"ringing",createdAt:FV.serverTimestamp()});
     currentCallId=callRef.id;
     callUnsub = db.collection("calls").doc(currentCallId).onSnapshot(async snap=>{
       if(!snap.exists) return; let data=snap.data();
@@ -635,7 +647,7 @@ async function startCall(toUid,toName,type){
     setTimeout(async()=>{ if(currentCallId){ let d=await db.collection("calls").doc(currentCallId).get(); if(d.exists && d.data().status==="ringing"){ toast("No answer"); try{ await db.collection("calls").doc(currentCallId).update({status:"missed"}); }catch(e){} endCall(false); } } },30000);
   }catch(e){ toast("Cannot access mic / camera. Allow permission."); $("callScreen").classList.add("hidden"); }
 }
-</script>
+  </script>
 <script>
 async function startCallAnswer(callId,callData){
   currentCallId=callId; currentCallType=callData.type||"audio"; isEndingCall=false; callLogWritten=false; stopAllRing();
@@ -665,41 +677,34 @@ $("flipBtn").onclick = async ()=>{
   if(!localStream || !pc) return toast("No call yet");
   let oldTrack = localStream.getVideoTracks()[0];
   if(!oldTrack) return toast("No camera found");
+  let wantBack = !isFrontCam;
+  let tries = [
+    {video:{facingMode:{ideal: wantBack ? "environment" : "user"}, width:{ideal:1280}, height:{ideal:720}}, audio:false},
+    {video:{facingMode: wantBack ? "environment" : "user", width:{ideal:1280}, height:{ideal:720}}, audio:false},
+    {video:{width:{ideal:1280}, height:{ideal:720}}, audio:false}
+  ];
   let cams = await getCameraList();
-  if(cams.length < 2){
-    isFrontCam = !isFrontCam;
-    let newFacing = isFrontCam ? "user" : "environment";
+  if(cams.length >= 2){
+    currentCamIndex = (currentCamIndex + 1) % cams.length;
+    tries.unshift({video:{deviceId:{ideal: cams[currentCamIndex].deviceId}, width:{ideal:1280}, height:{ideal:720}}, audio:false});
+  }
+  for(let t of tries){
     try{
-      let ns = await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:newFacing}, width:{ideal:1280}, height:{ideal:720}}, audio:false});
+      let ns = await navigator.mediaDevices.getUserMedia(t);
       let nt = ns.getVideoTracks()[0];
+      if(!nt) continue;
       let sender = pc.getSenders().find(s=>s.track && s.track.kind==="video");
       if(sender) await sender.replaceTrack(nt);
-      localStream.removeTrack(oldTrack); oldTrack.stop(); localStream.addTrack(nt);
+      try{ localStream.removeTrack(oldTrack); oldTrack.stop(); }catch(e){}
+      localStream.addTrack(nt);
       $("localVideo").srcObject = localStream;
+      isFrontCam = !wantBack;
       $("localVideo").style.transform = isFrontCam ? "scaleX(-1)" : "scaleX(1)";
       toast(isFrontCam ? "Front Camera" : "Back Camera");
       return;
-    }catch(e){
-      isFrontCam = !isFrontCam;
-      return toast("Cannot switch camera on this phone - try allowing camera permission again");
-    }
+    }catch(e){ continue; }
   }
-  currentCamIndex = (currentCamIndex + 1) % cams.length;
-  let deviceId = cams[currentCamIndex].deviceId;
-  try{
-    let ns = await navigator.mediaDevices.getUserMedia({video:{deviceId:{exact:deviceId}, width:{ideal:1280}, height:{ideal:720}}, audio:false});
-    let nt = ns.getVideoTracks()[0];
-    let sender = pc.getSenders().find(s=>s.track && s.track.kind==="video");
-    if(sender) await sender.replaceTrack(nt);
-    localStream.removeTrack(oldTrack); oldTrack.stop(); localStream.addTrack(nt);
-    $("localVideo").srcObject = localStream;
-    let label = (cams[currentCamIndex].label||"").toLowerCase();
-    isFrontCam = label.includes("front") || label.includes("user") || currentCamIndex===0;
-    $("localVideo").style.transform = isFrontCam ? "scaleX(-1)" : "scaleX(1)";
-    toast(isFrontCam ? "Front Camera" : "Back Camera");
-  }catch(e){
-    toast("Flip failed, try again");
-  }
+  toast("Flip failed - close camera permission and allow again, then try");
 };
 $("speakerBtn").onclick=()=>{ isSpeakerOn=!isSpeakerOn; if($("remoteVideo")) $("remoteVideo").muted=!isSpeakerOn; toast(isSpeakerOn?"Speaker on":"Speaker off"); };
 </script>
@@ -719,43 +724,26 @@ async function endCall(writeLog=true){
     if(callUnsub){ callUnsub(); callUnsub=null; }
   }catch(e){}
   $("callScreen").classList.add("hidden"); currentCallId=null; isEndingCall=false;
-  if(activeChatUid) loadCallHistory();
+  if(activeChat) loadCallHistory();
   if(duration>0) toast("Call ended - "+formatDuration(duration));
 }
 $("endCallBtn").onclick=()=>endCall(true);
-</script>
+  </script>
 <script>
-window.addEventListener("load", ()=>{
-  setTimeout(()=>{
-    if(authChecked) hideLoader();
-  },500);
-});
-
-setTimeout(()=>{
-  if(authChecked) hideLoader();
-},3000);
-
+window.addEventListener("load", ()=>{ setTimeout(()=>{ if(authChecked) hideLoader(); },500); });
+setTimeout(()=>{ if(authChecked) hideLoader(); },3000);
 document.addEventListener("backbutton", ()=>{
   if(!$("callScreen").classList.contains("hidden")){ endCall(true); return; }
   if(!$("chatPanel").classList.contains("hidden")){ $("backChat").click(); return; }
   if(!$("settingsModal").classList.contains("hidden")){ closeSettings(); return; }
   if(!$("searchBar").classList.contains("hidden")){ toggleSearch(); return; }
 }, false);
-
 window.addEventListener("popstate", ()=>{
   if(!$("chatPanel").classList.contains("hidden")){ $("backChat").click(); }
 });
-
 (function(){
-  let rv = $("remoteVideo");
-  if(rv){
-    rv.style.pointerEvents = "none";
-    rv.style.zIndex = "1";
-  }
-  let lv = $("localVideo");
-  if(lv){
-    lv.style.pointerEvents = "none";
-  }
+  let rv=$("remoteVideo"); if(rv){ rv.style.pointerEvents="none"; rv.style.zIndex="1"; }
+  let lv=$("localVideo"); if(lv){ lv.style.pointerEvents="none"; }
 })();
 </script>
 </body>
