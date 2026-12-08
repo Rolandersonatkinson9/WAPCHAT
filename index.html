@@ -243,38 +243,6 @@ $("camBtn").onclick=()=>{ if(!localStream) return; let v=localStream.getVideoTra
 $("flipBtn").onclick=async()=>{ if(!localStream) return; try{ await getCamDevices(); if(videoDevices.length<2) return toast("Only 1 camera"); currentCamIndex=(currentCamIndex+1)%videoDevices.length; isFrontCam=!isFrontCam; let oldTrack=localStream.getVideoTracks()[0]; if(oldTrack) oldTrack.stop(); let stream=await navigator.mediaDevices.getUserMedia({video:{deviceId:{exact:videoDevices[currentCamIndex].deviceId},width:{ideal:1280},height:{ideal:720}},audio:false}); let newTrack=stream.getVideoTracks()[0]; localStream.removeTrack(oldTrack); localStream.addTrack(newTrack); if(pc){ let sender=pc.getSenders().find(s=>s.track && s.track.kind==="video"); if(sender) await sender.replaceTrack(newTrack); } $("localVideo").srcObject=localStream; toast("Camera flipped"); }catch(e){ toast("Cannot flip camera"); } };
 $("speakerBtn").onclick=()=>{ isSpeakerOn=!isSpeakerOn; $("speakerBtn").textContent=isSpeakerOn?"🔊":"🔈"; try{ $("remoteVideo").muted=!isSpeakerOn; $("remoteVideo").volume=1; }catch(e){} toast(isSpeakerOn?"Speaker ON":"Speaker OFF"); };
 window.addEventListener("beforeunload",()=>{ if(currentCallId){ try{ navigator.sendBeacon && navigator.sendBeacon("https://example.com",""); }catch(e){} } });
-<script>
-// This is the ear of your APK app, not for Chrome
-async function setupWapchatPush() {
-  // Check if we are inside the APK (Capacitor)
-  if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications) {
-    const Push = window.Capacitor.Plugins.PushNotifications;
-    // Ask permission to send notifications
-    let perm = await Push.checkPermissions();
-    if (perm.receive !== 'granted') {
-      perm = await Push.requestPermissions();
-    }
-    // If granted, register so it can hear calls even when closed
-    if (perm.receive === 'granted') {
-      await Push.register();
-    }
-    // When registered, get the token (like the phone number of your app)
-    Push.addListener('registration', async (token) => {
-      localStorage.setItem('wapchat_native_token', token.value);
-      if (window.saveFcmToken) window.saveFcmToken(token.value);
-    });
-    // When a call/message arrives
-    Push.addListener('pushNotificationReceived', (notif) => {
-      console.log('Call received in APK!', notif);
-    });
-    // When user taps the notification, open the app
-    Push.addListener('pushNotificationActionPerformed', () => {
-      window.location.href = '/';
-    });
-  }
-}
-document.addEventListener('DOMContentLoaded', setupWapchatPush);
-</script>
 </script>
 </body>
 </html>
