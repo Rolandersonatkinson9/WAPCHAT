@@ -21,26 +21,42 @@ let me=null,meData={},activeChat=null,activeChatName="",chatUnsub=null,callUnsub
 function isBlocked(e){return blockedUsers.includes(String(e||"").toLowerCase());}function esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}function chatId(a,b){return [String(a||"").toLowerCase(),String(b||"").toLowerCase()].sort().join("_");}function formatDuration(s){let m=Math.floor(s/60),sec=s%60;return String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0");}function toast(m){let t=$("toast");if(!t)return;t.textContent=m;t.classList.remove("hidden");clearTimeout(t._tm);t._tm=setTimeout(()=>t.classList.add("hidden"),2500);}function showErr(m){let e=$("authError");if(!e)return;m=String(m||"").replace("Firebase: ","").trim();if(m.includes("invalid-credential")||m.includes("wrong-password"))m="Wrong email or password.";if(m.includes("user-not-found"))m="Account not found. Create new account.";if(m.includes("email-already"))m="Email already used. Login instead.";if(m.includes("weak-password"))m="Password too weak. Use 6+ characters.";e.textContent=m;}function hideLoader(){let l=$("appLoader");if(l)l.classList.add("hidden");}setTimeout(hideLoader,1200);
 function hideLoader(){let l=$("appLoader");if(l)l.classList.add("hidden");}setTimeout(hideLoader,1200);
 
-async function saveFcmToken(){
+async function saveFcmToken(nativeToken){
   try{
     if(!me) return;
-    if(!firebase.messaging.isSupported()) return;
-    if("Notification" in window && Notification.permission !== "granted"){
-      await Notification.requestPermission();
+    let token = nativeToken || null;
+    if(!token && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications){
+      try{
+        const Push = window.Capacitor.Plugins.PushNotifications;
+        let perm = await Push.checkPermissions();
+        if(perm.receive !== 'granted') perm = await Push.requestPermissions();
+        if(perm.receive === 'granted'){ await Push.register(); return; }
+      }catch(e){ console.log('native push skip', e); }
     }
-    const messaging = firebase.messaging();
-    const vapidKey = BHzk1j_r8KrEb22f1MIGUt3hKjP3MQv84nqjPqZOftx8NDUEGcXZzxZIcmLVtGAO5eferBCtXKL1JHAiF6zDVes
-    const token = await messaging.getToken({ vapidKey: vapidKey });
-    if(token){
-      await db.collection("users").doc(me.email.toLowerCase()).set({ fcmToken: token }, {merge:true});
+    if(!token){
+      if(!firebase.messaging.isSupported()) return;
+      if("Notification" in window && Notification.permission !== "granted"){ await Notification.requestPermission(); }
+      const messaging = firebase.messaging();
+      const vapidKey = BHzk1j_r8KrEb22f1MIGUt3hKjP3MQv84nqjPqZOftx8NDUEGcXZzxZIcmLVtGAO5eferBCtXKL1JHAiF6zDVes
+      token = await messaging.getToken({ vapidKey: vapidKey });
+      messaging.onMessage((payload)=>{
+        if(payload && payload.data && payload.data.type === "call"){
+          toast("Incoming Call - " + (payload.data.fromName || "Caller"));
+        }
+      });
     }
-    messaging.onMessage((payload)=>{
-      if(payload && payload.data && payload.data.type === "call"){
-        toast("Incoming Call - " + (payload.data.fromName || "Caller"));
-      }
-    });
+    if(!token) return;
+    await db.collection("users").doc(me.email.toLowerCase()).set({ fcmToken: token }, {merge:true});
+    localStorage.setItem('wapchat_native_token', token);
   }catch(e){ console.log("FCM error", e); }
-                                    }
+}
+if(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications){
+  window.Capacitor.Plugins.PushNotifications.addListener('registration', (t)=>{ saveFcmToken(t.value); });
+  window.Capacitor.Plugins.PushNotifications.addListener('pushNotificationActionPerformed', (notif)=>{
+    const d = notif.notification.data || {};
+    if(d.type === 'call' && d.callId){ localStorage.setItem('wapchat_incoming_call', JSON.stringify(d)); window.location.reload(); }
+  });
+}
 function getChatTime(m){if(m.createdAtMs)return m.createdAtMs;if(m.createdAt&&m.createdAt.toDate)return m.createdAt.toDate().getTime();if(m.createdAt&&m.createdAt.seconds)return m.createdAt.seconds*1000;return 0;}
 let customRingtone=localStorage.getItem("wapchat_ringtone")||"";let customRingtoneName=localStorage.getItem("wapchat_ringtone_name")||"Default Ring";
 function playLoudRing(){try{if(customRingtone){new Audio(customRingtone).play().catch(()=>{});return;}let ctx=new (window.AudioContext||window.webkitAudioContext)();let o=ctx.createOscillator();let g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.type="sine";o.frequency.setValueAtTime(440,ctx.currentTime);o.frequency.setValueAtTime(880,ctx.currentTime+0.3);g.gain.setValueAtTime(0.3,ctx.currentTime);o.start();o.stop(ctx.currentTime+0.8);}catch(e){}}
