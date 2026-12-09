@@ -271,6 +271,32 @@ $("camBtn").onclick=()=>{ if(!localStream) return; let v=localStream.getVideoTra
 $("flipBtn").onclick=async()=>{ if(!localStream) return; try{ await getCamDevices(); if(videoDevices.length<2) return toast("Only 1 camera"); currentCamIndex=(currentCamIndex+1)%videoDevices.length; isFrontCam=!isFrontCam; let oldTrack=localStream.getVideoTracks()[0]; if(oldTrack) oldTrack.stop(); let stream=await navigator.mediaDevices.getUserMedia({video:{deviceId:{exact:videoDevices[currentCamIndex].deviceId},width:{ideal:1280},height:{ideal:720}},audio:false}); let newTrack=stream.getVideoTracks()[0]; localStream.removeTrack(oldTrack); localStream.addTrack(newTrack); if(pc){ let sender=pc.getSenders().find(s=>s.track && s.track.kind==="video"); if(sender) await sender.replaceTrack(newTrack); } $("localVideo").srcObject=localStream; toast("Camera flipped"); }catch(e){ toast("Cannot flip camera"); } };
 $("speakerBtn").onclick=()=>{ isSpeakerOn=!isSpeakerOn; $("speakerBtn").textContent=isSpeakerOn?"🔊":"🔈"; try{ $("remoteVideo").muted=!isSpeakerOn; $("remoteVideo").volume=1; }catch(e){} toast(isSpeakerOn?"Speaker ON":"Speaker OFF"); };
 window.addEventListener("beforeunload",()=>{ if(currentCallId){ try{ navigator.sendBeacon && navigator.sendBeacon("https://example.com",""); }catch(e){} } });
+<script>
+// FINAL - Register + Save Token gamit ang email
+async function setupWapchatPushFinal() {
+  try {
+    if (!window.Capacitor || !window.Capacitor.Plugins || !window.Capacitor.Plugins.PushNotifications) return;
+    const Push = window.Capacitor.Plugins.PushNotifications;
+    let perm = await Push.checkPermissions();
+    if (perm.receive !== 'granted') perm = await Push.requestPermissions();
+    if (perm.receive === 'granted') await Push.register();
+
+    Push.addListener('registration', async (token) => {
+      try {
+        const t = token.value;
+        localStorage.setItem('wapchat_native_token', t);
+        // Email ang Document ID mo, kaya email ang gagamitin
+        const docId = (typeof me !== 'undefined' && me) || localStorage.getItem('wapchat_email') || localStorage.getItem('email') || localStorage.getItem('wapchat_uid') || localStorage.getItem('uid');
+        if (!docId) return;
+        if (window.db && window.db.collection) {
+          await window.db.collection('users').doc(docId).update({ fcmToken: t });
+          console.log('FCM saved for', docId);
+        }
+      } catch(e) { console.log('save token skip', e); }
+    });
+  } catch(e) { console.log('Push skip', e); }
+}
+document.addEventListener('DOMContentLoaded', setupWapchatPushFinal);
 </script>
 </body>
 </html>
