@@ -50,6 +50,18 @@ async function saveFcmToken(nativeToken){
     localStorage.setItem('wapchat_native_token', token);
   }catch(e){ console.log("FCM error", e); }
 }
+// BAGONG SAVE - pang-APK, o-override sa luma
+window.saveFcmToken = async function(token){
+  try{
+    if(token) localStorage.setItem('wapchat_native_token', token);
+    const uid = localStorage.getItem('wapchat_uid') || localStorage.getItem('uid');
+    if(!uid || !token) return;
+    if(window.db && window.db.collection){
+      await window.db.collection('users').doc(uid).update({ fcmToken: token });
+      console.log('FCM saved for', uid);
+    }
+  }catch(e){ console.log('save token skip', e); }
+};
 if(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications){
   window.Capacitor.Plugins.PushNotifications.addListener('registration', (t)=>{ saveFcmToken(t.value); });
   window.Capacitor.Plugins.PushNotifications.addListener('pushNotificationActionPerformed', (notif)=>{
