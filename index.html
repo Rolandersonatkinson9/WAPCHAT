@@ -266,6 +266,7 @@ async function endCall(send=true){
   isCamOff=false;
   $("muteBtn").textContent="🎤";
   $("camBtn").textContent="📷";
+  $("camBtn").classList.remove("camOff");
   $("speakerBtn").textContent="🔊";
   if(activeChat) loadCallHistory();
   loadChats();
@@ -288,7 +289,12 @@ $("camBtn").onclick=()=>{
   if(!v) return toast("No camera - audio call only");
   isCamOff=!isCamOff;
   v.enabled=!isCamOff;
-  $("camBtn").textContent=isCamOff?"🚫📷":"📷";
+  $("camBtn").textContent="📷";
+  if(isCamOff){
+    $("camBtn").classList.add("camOff");
+  }else{
+    $("camBtn").classList.remove("camOff");
+  }
   toast(isCamOff?"Camera OFF":"Camera ON");
 };
 
@@ -310,7 +316,13 @@ $("flipBtn").onclick=async()=>{
       if(sender) await sender.replaceTrack(newTrack);
     }
     $("localVideo").srcObject=localStream;
-    toast("Camera flipped");
+    // AYOS SA CAMERA: Front = salamin, Back = normal hindi baliktad
+    if(isFrontCam){
+      $("localVideo").style.transform="scaleX(-1)";
+    }else{
+      $("localVideo").style.transform="scaleX(1)";
+    }
+    toast(isFrontCam?"Front Camera":"Back Camera");
   }catch(e){ toast("Cannot flip camera"); }
 };
 
@@ -353,4 +365,4 @@ async function setupWapchatPushFinal() {
 document.addEventListener('DOMContentLoaded', setupWapchatPushFinal);
 </script>
 </body>
-</html>
+</html>  
