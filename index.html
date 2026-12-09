@@ -364,5 +364,65 @@ async function setupWapchatPushFinal() {
 }
 document.addEventListener('DOMContentLoaded', setupWapchatPushFinal);
 </script>
+<script>
+// PART 10 - FIXED para mag-match sa Function mo na nasa GitHub
+(function(){
+  try{
+    if(window.__wapchatPart10Loaded) return;
+    window.__wapchatPart10Loaded = true;
+
+    function playRingForIncoming(){
+      try{
+        if(typeof playLoudRing === "function"){ playLoudRing(); return; }
+        if(typeof playRing === "function"){ playRing(); return; }
+        var a = new Audio("https://actions.google.com/sounds/v1/alarms/phone_alert.ogg");
+        a.loop = true;
+        a.play().catch(function(){});
+        window.__wapchatPart10Audio = a;
+      }catch(e){}
+    }
+    function stopRingForIncoming(){
+      try{
+        if(typeof stopAllRing === "function") stopAllRing();
+        if(window.__wapchatPart10Audio){ window.__wapchatPart10Audio.pause(); window.__wapchatPart10Audio = null; }
+      }catch(e){}
+    }
+
+    async function setupPart10(){
+      try{
+        if(!window.Capacitor || !window.Capacitor.Plugins || !window.Capacitor.Plugins.PushNotifications) return;
+        var Push = window.Capacitor.Plugins.PushNotifications;
+
+        // ITO NA YUNG TAMA: type = "call" tulad ng sa Function mo
+        Push.addListener("pushNotificationReceived", async function(notif){
+          try{
+            var data = (notif && notif.data) || {};
+            if(data.type !== "call") return;
+            if(typeof showIncomingCall === "function" && data.callId){
+              try{ showIncomingCall(data.callId, data.fromName || "Incoming Call", ""); }catch(e){}
+            }
+            playRingForIncoming();
+          }catch(e){}
+        });
+
+        Push.addListener("pushNotificationActionPerformed", async function(action){
+          try{
+            var data = (action && action.notification && action.notification.data) || {};
+            if(data.type !== "call") return;
+            stopRingForIncoming();
+            if(typeof showIncomingCall === "function" && data.callId){
+              try{ showIncomingCall(data.callId, data.fromName || "Incoming Call", ""); }catch(e){}
+            }
+          }catch(e){}
+        });
+        console.log("WAPCHAT Part 10 FIXED - naka-match na sa Function");
+      }catch(e){ console.log("Part 10 skip", e); }
+    }
+
+    document.addEventListener("DOMContentLoaded", setupPart10);
+    if(document.readyState !== "loading") setupPart10();
+  }catch(e){}
+})();
+</script>
 </body>
 </html>  
