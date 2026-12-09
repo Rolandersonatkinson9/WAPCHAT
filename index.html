@@ -29,13 +29,13 @@ async function saveFcmToken(nativeToken){
       try{
         const Push = window.Capacitor.Plugins.PushNotifications;
         let perm = await Push.checkPermissions();
-        if(perm.receive !== 'granted') perm = await Push.requestPermissions();
+      
         if(perm.receive === 'granted'){ await Push.register(); return; }
       }catch(e){ console.log('native push skip', e); }
     }
     if(!token){
       if(!firebase.messaging.isSupported()) return;
-      if("Notification" in window && Notification.permission !== "granted"){ await Notification.requestPermission(); }
+      
       const messaging = firebase.messaging();
       const vapidKey = BHzk1j_r8KrEb22f1MIGUt3hKjP3MQv84nqjPqZOftx8NDUEGcXZzxZIcmLVtGAO5eferBCtXKL1JHAiF6zDVes
       token = await messaging.getToken({ vapidKey: vapidKey });
