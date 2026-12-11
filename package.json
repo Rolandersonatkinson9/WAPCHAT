@@ -7,7 +7,7 @@
     "@capacitor/cli": "7.4.0",
     "@capacitor/core": "7.4.0",
     "@capacitor/filesystem": "7.0.0",
-    "@capacitor/media": "7.0.0",
+    "@capacitor-community/media": "8.0.1",
     "@capacitor/push-notifications": "7.0.0"
   }
 }
