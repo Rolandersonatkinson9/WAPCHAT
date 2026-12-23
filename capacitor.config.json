@@ -3,9 +3,23 @@
   "appName": "WAPCHAT",
   "webDir": "www",
   "server": {
-    "androidScheme": "https"
+    "androidScheme": "https",
+    "cleartext": true
   },
   "android": {
     "allowMixedContent": true
+  },
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": ["badge", "sound", "alert"]
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_icon",
+      "iconColor": "#ff2d55",
+      "sound": "default"
+    },
+    "SplashScreen": {
+      "launchShowDuration": 2000
+    }
   }
 }
