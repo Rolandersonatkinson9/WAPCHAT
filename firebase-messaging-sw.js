@@ -14,12 +14,34 @@ const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage((payload) => {
   console.log('[WAPCHAT] Background message!', payload);
+  const data = payload.data || {};
   const title = payload.notification?.title || 'WAPCHAT - May Tumatawag!';
   const options = {
-    body: payload.notification?.body || 'May tumatawag sayo! Buksan mo WAPCHAT!',
+    body: payload.notification?.body || (data.fromName ? data.fromName + ' is calling you!' : 'May tumatawag sayo! Buksan mo WAPCHAT!'),
     icon: 'wapchat_icon.png',
     vibrate: [500, 300, 500, 300, 500],
-    tag: 'wapchat-call'
+    tag: 'wapchat-call',
+    data: {
+      callId: data.callId || '',
+      from: data.from || '',
+      fromName: data.fromName || '',
+      callType: data.callType || 'audio',
+      url: '/'
+    }
   };
   self.registration.showNotification(title, options);
+});
+
+// FIX: Pag pinindot yung notification, buksan yung WAPCHAT
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = event.notification.data?.url || '/';
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ('focus' in client) return client.focus();
+      }
+      if (clients.openWindow) return clients.openWindow(url);
+    })
+  );
 });
