@@ -1,105 +1,164 @@
-const functions = require('firebase-functions/v1');
-const admin = require('firebase-admin');
+const { onDocumentCreated } = require("firebase-functions/v2/firestore");
+const { setGlobalOptions } = require("firebase-functions/v2");
+const admin = require("firebase-admin");
+
 admin.initializeApp();
+const db = admin.firestore();
 
-exports.sendCallNotification = functions.firestore
-  .document('calls/{callId}')
-  .onCreate(async (snap, context) => {
-    try {
-      const call = snap.data();
-      if (!call) return null;
-      if (call.status !== "calling" && call.status !== "ringing") return null;
+setGlobalOptions({ region: "asia-southeast1", maxInstances: 10 });
 
-      let fromName = (call.fromName || "").trim();
-      if (!fromName || fromName.includes("@")) fromName = "Someone";
+function cleanName(n) {
+  const s = String(n || "").trim();
+  if (!s) return "Someone";
+  if (s.includes("@")) return s.split("@")[0];
+  return s;
+}
 
-      const toEmail = (call.to || "").toLowerCase().trim();
-      const toName = (call.toName || "").trim();
+// Pang-billion user: doc ID lang na email, isang basa lang. Walang where("username"==)
+async function getTokensByEmail(email) {
+  const em = String(email || "").toLowerCase().trim();
+  if (!em) return { fcmToken: null, oneSignalId: null };
+  try {
+    const snap = await db.doc(`users/${em}`).get();
+    if (!snap.exists) return { fcmToken: null, oneSignalId: null };
+    const d = snap.data() || {};
+    return {
+      fcmToken: d.fcmToken || null,
+      oneSignalId: d.oneSignalId || d.oneSignalPlayerId || null,
+    };
+  } catch (e) {
+    console.log("getTokens error", e);
+    return { fcmToken: null, oneSignalId: null };
+  }
+}
 
-      if (!toEmail && !toName) {
-        console.log("WALANG toEmail at toName");
-        return null;
-      }
+async function sendOneSignalPush(oneSignalId, title, body, data) {
+  const key = process.env.ONESIGNAL_REST_KEY || "";
+  const appId = process.env.ONESIGNAL_APP_ID || "7c1135cb-eefb-4fd5-9eb5-21ae74e09b9b";
+  if (!oneSignalId || !key) return;
+  try {
+    await fetch("https://onesignal.com/api/v1/notifications", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Basic ${key}`,
+      },
+      body: JSON.stringify({
+        app_id: appId,
+        include_player_ids: [oneSignalId],
+        headings: { en: title },
+        contents: { en: body },
+        data: data || {},
+        android_sound: "default",
+        ios_sound: "default",
+      }),
+    });
+  } catch (e) {
+    console.log("OneSignal error", e);
+  }
+}
 
-      let token = null;
+// ============ TAWAG - kahit naka-close ============
+exports.sendCallNotification = onDocumentCreated("calls/{callId}", async (event) => {
+  try {
+    const snap = event.data;
+    if (!snap) return null;
+    const call = snap.data() || {};
+    if (call.status !== "calling" && call.status !== "ringing") return null;
 
-      // STEP 1 - doc ID ay email
-      if (toEmail) {
-        const byEmail = await admin.firestore().doc(`users/${toEmail}`).get();
-        if (byEmail.exists) {
-          token = byEmail.data()?.fcmToken;
-        }
-      }
-
-      // STEP 2 - hanapin by email field
-      if (!token && toEmail) {
-        const q = await admin.firestore().collection("users").where("email", "==", toEmail).limit(1).get();
-        if (!q.empty) {
-          token = q.docs[0].data()?.fcmToken;
-        }
-      }
-
-      // STEP 3 - hanapin by username
-      if (!token && toName) {
-        const q2 = await admin.firestore().collection("users").where("username", "==", toName).limit(1).get();
-        if (!q2.empty) {
-          token = q2.docs[0].data()?.fcmToken;
-        }
-        if (!token) {
-          const q3 = await admin.firestore().collection("users").where("usernameLower", "==", toName.toLowerCase()).limit(1).get();
-          if (!q3.empty) {
-            token = q3.docs[0].data()?.fcmToken;
-          }
-        }
-      }
-
-      if (!token) {
-        console.log("WALANG TOKEN PARA KAY:", toEmail || toName);
-        return null;
-      }
-
-      const callId = context.params.callId;
-      const callType = String(call.type || "audio");
-
-      await admin.messaging().send({
-        token: token,
-        notification: {
-          title: "WAPCHAT - May Tumatawag!",
-          body: `${fromName} is calling you!`
-        },
-        data: {
-          type: "call",
-          callId: String(callId),
-          from: String(call.from || ""),
-          fromName: String(fromName),
-          to: String(toEmail || ""),
-          callType: callType,
-          call_type: callType,
-          video: String(callType !== "audio")
-        },
-        android: {
-          priority: "high",
-          ttl: 45000
-        },
-        apns: {
-          headers: { "apns-priority": "10" },
-          payload: {
-            aps: {
-              sound: "default",
-              contentAvailable: true,
-              alert: {
-                title: "WAPCHAT - May Tumatawag!",
-                body: `${fromName} is calling you!`
-              }
-            }
-          }
-        }
-      });
-
-      console.log("NASEND NA KAY:", toEmail || toName);
-      return null;
-    } catch (e) {
-      console.log("ERROR:", e);
+    const toEmail = String(call.to || "").toLowerCase().trim();
+    if (!toEmail) {
+      console.log("WALANG toEmail");
       return null;
     }
-  });
+    const fromName = cleanName(call.fromName || call.callerName || call.from);
+    const callId = event.params.callId;
+    const callType = String(call.type || call.callType || "audio");
+    const { fcmToken, oneSignalId } = await getTokensByEmail(toEmail);
+    if (!fcmToken && !oneSignalId) {
+      console.log("WALANG TOKEN PARA KAY:", toEmail);
+      return null;
+    }
+
+    const title = "WAPCHAT - May Tumatawag!";
+    const body = `${fromName} is calling you!`;
+    const data = {
+      type: "call",
+      callId: String(callId),
+      from: String(call.from || ""),
+      fromName: String(fromName),
+      to: String(toEmail),
+      callType: callType,
+      call_type: callType,
+      video: String(callType !== "audio"),
+    };
+
+    if (fcmToken) {
+      await admin.messaging().send({
+        token: fcmToken,
+        notification: { title, body },
+        data,
+        android: { priority: "high", ttl: 60000 },
+        apns: {
+          headers: { "apns-priority": "10" },
+          payload: { aps: { sound: "default", contentAvailable: true, alert: { title, body } } },
+        },
+      });
+    }
+    if (oneSignalId) await sendOneSignalPush(oneSignalId, title, body, data);
+
+    console.log("NASEND NA TAWAG KAY:", toEmail);
+    return null;
+  } catch (e) {
+    console.log("ERROR CALL:", e);
+    return null;
+  }
+});
+
+// ============ CHAT - kahit naka-close ============
+// Hinihintay: chats/{chatId}/messages/{messageId} na may from, to, text
+exports.sendChatNotification = onDocumentCreated("chats/{chatId}/messages/{messageId}", async (event) => {
+  try {
+    const snap = event.data;
+    if (!snap) return null;
+    const msg = snap.data() || {};
+    const toEmail = String(msg.to || "").toLowerCase().trim();
+    if (!toEmail) return null;
+    // Huwag mag-notify sa sarili
+    if (String(msg.from || "").toLowerCase() === toEmail) return null;
+
+    const fromName = cleanName(msg.fromName || msg.senderName || msg.from);
+    const { fcmToken, oneSignalId } = await getTokensByEmail(toEmail);
+    if (!fcmToken && !oneSignalId) return null;
+
+    const text = String(msg.text || msg.message || "").trim();
+    const title = `WAPCHAT - ${fromName}`;
+    const body = text ? text.slice(0, 100) : "Sent you a message";
+    const data = {
+      type: "chat",
+      chatId: String(event.params.chatId),
+      messageId: String(event.params.messageId),
+      from: String(msg.from || ""),
+      fromName: String(fromName),
+      to: String(toEmail),
+    };
+
+    if (fcmToken) {
+      await admin.messaging().send({
+        token: fcmToken,
+        notification: { title, body },
+        data,
+        android: { priority: "high" },
+        apns: {
+          headers: { "apns-priority": "10" },
+          payload: { aps: { sound: "default", contentAvailable: true, alert: { title, body } } },
+        },
+      });
+    }
+    if (oneSignalId) await sendOneSignalPush(oneSignalId, title, body, data);
+    return null;
+  } catch (e) {
+    console.log("ERROR CHAT:", e);
+    return null;
+  }
+});
