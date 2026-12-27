@@ -1,1 +1,31 @@
-{"name":"WAPCHAT","short_name":"WAPCHAT","start_url":".","display":"standalone","background_color":"#000000","theme_color":"#4c1d95","icons":[{"src":"wapchat_icon.png","sizes":"512x512","type":"image/png"}]}
+{
+  "name": "WAPCHAT",
+  "short_name": "WAPCHAT",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#7c3aed",
+  "description": "WAPCHAT - Chat and Call",
+  "icons": [
+    {
+      "src": "/wapchat_icon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/wapchat_icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/wapchat_icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
