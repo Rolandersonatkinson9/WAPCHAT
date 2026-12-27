@@ -28,14 +28,13 @@ jobs:
             gradle-v1
       - name: Build Android APK
         run: |
-          npm install
-          npm install @capacitor/core@7.4.0 @capacitor/cli@7.4.0 @capacitor/android@7.4.0 @capacitor/push-notifications@7.0.0 @capacitor/local-notifications@7.0.0
+          npm install --legacy-peer-deps
+          npm install @capacitor/core@7.4.0 @capacitor/cli@7.4.0 @capacitor/android@7.4.0 @capacitor/push-notifications@7.0.0 @capacitor/local-notifications@7.0.0 --legacy-peer-deps
           mkdir -p www
           cp index.html www/index.html || true
           cp manifest.json www/manifest.json || true
           cp firebase-messaging-sw.js www/firebase-messaging-sw.js || true
           cp -r *.js *.css *.png *.jpg www/ 2>/dev/null || true
-          # HUWAG i-overwrite yung capacitor.config.json - nandun yung ayos natin
           if [ ! -f "capacitor.config.json" ]; then npx cap init WAPCHAT com.wapchat.app --web-dir=www || true; fi
           npx cap add android || true
           cp google-services.json android/app/google-services.json || true
@@ -46,31 +45,11 @@ jobs:
           cp wapchat_icon.png assets/splash.png || true
           npx @capacitor/assets generate --android || true
           npx cap sync android
-          # ===== PERMISSIONS =====
           python3 << 'PYEOF'
           import pathlib
           p = pathlib.Path('android/app/src/main/AndroidManifest.xml')
           t = p.read_text()
-          perms = ''' <uses-permission android:name="android.permission.INTERNET" />
-          <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-          <uses-permission android:name="android.permission.RECORD_AUDIO" />
-          <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-          <uses-permission android:name="android.permission.CAMERA" />
-          <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
-          <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
-          <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
-          <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
-          <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
-          <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-          <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
-          <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
-          <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
-          <uses-permission android:name="android.permission.WAKE_LOCK" />
-          <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-          <uses-permission android:name="android.permission.VIBRATE" />
-          <uses-feature android:name="android.hardware.camera" android:required="false" />
-          <uses-feature android:name="android.hardware.microphone" android:required="false" />
-          '''
+          perms = ''' <uses-permission android:name="android.permission.INTERNET" /> <uses-permission android:name="android.permission.POST_NOTIFICATIONS" /> <uses-permission android:name="android.permission.RECORD_AUDIO" /> <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" /> <uses-permission android:name="android.permission.CAMERA" /> <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" /> <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" /> <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" /> <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" /> <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="32" /> <uses-permission android:name="android.permission.FOREGROUND_SERVICE" /> <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" /> <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" /> <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" /> <uses-permission android:name="android.permission.WAKE_LOCK" /> <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" /> <uses-permission android:name="android.permission.VIBRATE" /> <uses-feature android:name="android.hardware.camera" android:required="false" /> <uses-feature android:name="android.hardware.microphone" android:required="false" /> '''
           if 'RECORD_AUDIO' not in t:
               t = t.replace('<application', perms + ' <application')
               p.write_text(t)
