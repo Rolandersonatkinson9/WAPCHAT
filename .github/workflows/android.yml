@@ -59,7 +59,7 @@ jobs:
           PYEOF
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          python3 ../native.py && ./gradlew assembleDebug
         env:
           GRADLE_OPTS: -Dorg.gradle.network.retry=5 -Dorg.gradle.network.timeout=120000
       - name: Upload APK
