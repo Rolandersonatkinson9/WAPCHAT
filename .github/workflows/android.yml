@@ -29,7 +29,7 @@ jobs:
       - name: Build Android APK
         run: |
           npm install --legacy-peer-deps
-          npm install @capacitor/core@7.4.0 @capacitor/cli@7.4.0 @capacitor/android@7.4.0 @capacitor/push-notifications@7.0.0 @capacitor/local-notifications@7.0.0 --legacy-peer-deps
+          npm install @capacitor/core@7.4.0 @capacitor/cli@7.4.0 @capacitor/android@7.4.0 @capacitor/local-notifications@7.0.0 --legacy-peer-deps
           mkdir -p www
           cp index.html www/index.html || true
           cp manifest.json www/manifest.json || true
