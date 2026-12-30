@@ -1,0 +1,210 @@
+import pathlib
+app = pathlib.Path(__file__).resolve().parent / 'android/app'
+src = app / 'src/main/java/com/wapchat/app'
+src.mkdir(parents=True, exist_ok=True)
+files = {}
+files['CallExtension'] = '''
+import android.app.*;
+import android.content.*;
+import android.media.*;
+import android.os.Build;
+import androidx.core.app.NotificationCompat;
+import com.onesignal.notifications.INotificationReceivedEvent;
+import com.onesignal.notifications.INotificationServiceExtension;
+import org.json.JSONObject;
+
+public class CallExtension implements INotificationServiceExtension {
+    static final int ID = 7001;
+
+    @Override
+    public void onNotificationReceived(INotificationReceivedEvent event) {
+        JSONObject d = event.getNotification().getAdditionalData();
+        if (d == null) return;
+        String type = d.optString("type");
+        Context c = event.getContext();
+        if (type.equals("cancel")) {
+            event.preventDefault();
+            stop(c);
+            return;
+        }
+        if (!type.equals("audio") && !type.equals("video")) return;
+        event.preventDefault();
+        if (!MainActivity.visible) ring(c, d.optString("callId"), d.optString("fromName", "WAPCHAT"), type);
+    }
+
+    static void stop(Context c) {
+        c.getSystemService(NotificationManager.class).cancel(ID);
+        if (CallActivity.current != null) CallActivity.current.finish();
+    }
+
+    static PendingIntent open(Context c, int code, Intent i) {
+        return PendingIntent.getActivity(c, code, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    static void ring(Context c, String callId, String name, String type) {
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel ch = new NotificationChannel("wapchat_ring", "Incoming calls", NotificationManager.IMPORTANCE_HIGH);
+            ch.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
+                new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).build());
+            ch.enableVibration(true);
+            ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+            nm.createNotificationChannel(ch);
+        }
+        Intent full = new Intent(c, CallActivity.class).putExtra("callId", callId).putExtra("name", name)
+            .putExtra("type", type).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        PendingIntent screen = open(c, 1, full);
+        Notification n = new NotificationCompat.Builder(c, "wapchat_ring")
+            .setSmallIcon(c.getApplicationInfo().icon)
+            .setContentTitle(name)
+            .setContentText("Incoming " + type + " call")
+            .setCategory(NotificationCompat.CATEGORY_CALL)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE), AudioManager.STREAM_RING)
+            .setOngoing(true)
+            .setTimeoutAfter(120000)
+            .setFullScreenIntent(screen, true)
+            .setContentIntent(screen)
+            .addAction(0, "Decline", open(c, 2, MainActivity.action(c, "decline:" + callId)))
+            .addAction(0, "Answer", open(c, 3, MainActivity.action(c, "answer:" + callId)))
+            .build();
+        n.flags |= Notification.FLAG_INSISTENT;
+        nm.notify(ID, n);
+    }
+}
+'''
+files['CallActivity'] = '''
+import android.app.Activity;
+import android.os.*;
+import android.view.*;
+import android.widget.*;
+
+public class CallActivity extends Activity {
+    static CallActivity current;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        current = this;
+        if (Build.VERSION.SDK_INT >= 27) {
+            setShowWhenLocked(true);
+            setTurnScreenOn(true);
+        }
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+            | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        String id = getIntent().getStringExtra("callId");
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setPadding(60, 60, 60, 60);
+        box.setBackgroundColor(0xFF1A0033);
+        TextView t = new TextView(this);
+        t.setText(getIntent().getStringExtra("name") + "\\nIncoming " + getIntent().getStringExtra("type") + " call");
+        t.setTextSize(28);
+        t.setTextColor(0xFFFFFFFF);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, 0, 0, 200);
+        box.addView(t);
+        button(box, "Answer", 0xFF22C55E, "answer:" + id);
+        button(box, "Decline", 0xFFFF2D55, "decline:" + id);
+        setContentView(box);
+        handler.postDelayed(this::finish, 120000);
+    }
+
+    private void button(LinearLayout box, String label, int color, String action) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setTextSize(22);
+        b.setTextColor(0xFFFFFFFF);
+        b.setBackgroundColor(color);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, 180);
+        p.setMargins(0, 30, 0, 30);
+        box.addView(b, p);
+        b.setOnClickListener(v -> {
+            CallExtension.stop(this);
+            startActivity(MainActivity.action(this, action));
+        });
+    }
+
+    @Override
+    protected void onDestroy() {
+        handler.removeCallbacksAndMessages(null);
+        if (current == this) current = null;
+        super.onDestroy();
+    }
+}
+'''
+files['MainActivity'] = '''
+import android.app.NotificationManager;
+import android.content.*;
+import android.net.Uri;
+import android.os.*;
+import android.provider.Settings;
+import android.view.WindowManager;
+import com.getcapacitor.BridgeActivity;
+import org.json.JSONObject;
+
+public class MainActivity extends BridgeActivity {
+    static boolean visible;
+
+    static Intent action(Context c, String a) {
+        return new Intent(c, MainActivity.class).putExtra("callAction", a)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+    }
+
+    @Override
+    public void onCreate(Bundle state) {
+        super.onCreate(state);
+        if (Build.VERSION.SDK_INT >= 34 && !getSystemService(NotificationManager.class).canUseFullScreenIntent()) {
+            SharedPreferences p = getSharedPreferences("wapchat", MODE_PRIVATE);
+            if (!p.getBoolean("asked", false)) {
+                p.edit().putBoolean("asked", true).apply();
+                startActivity(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + getPackageName())));
+            }
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        visible = true;
+        CallExtension.stop(this);
+        String a = getIntent().getStringExtra("callAction");
+        if (a == null) return;
+        getIntent().removeExtra("callAction");
+        if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(true);
+        String js = "localStorage.setItem('wapchat_native_call'," + JSONObject.quote(a) + ")";
+        getBridge().getWebView().postDelayed(() -> getBridge().getWebView().evaluateJavascript(js, null), 800);
+    }
+
+    @Override
+    public void onPause() {
+        visible = false;
+        super.onPause();
+    }
+}
+'''
+for name, code in files.items():
+    (src / (name + '.java')).write_text('package com.wapchat.app;\n' + code)
+
+m = app / 'src/main/AndroidManifest.xml'
+t = m.read_text()
+if 'CallActivity' not in t:
+    extra = '''<activity android:name="com.wapchat.app.CallActivity" android:exported="false" android:excludeFromRecents="true" android:launchMode="singleInstance" android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
+        <meta-data android:name="com.onesignal.NotificationServiceExtension" android:value="com.wapchat.app.CallExtension" />
+    </application>'''
+    m.write_text(t.replace('</application>', extra))
+
+g = app / 'build.gradle'
+t = g.read_text()
+if 'com.onesignal:OneSignal' not in t:
+    g.write_text(t + "\ndependencies {\n    implementation 'com.onesignal:OneSignal:5.11.0'\n}\n")
+print('native call files added')
