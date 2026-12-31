@@ -1,0 +1,73 @@
+name: Release AAB (Play Store)
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-v1
+          restore-keys: |
+            gradle-v1
+      - name: Build signed AAB
+        run: |
+          npm install --legacy-peer-deps
+          npm install @capacitor/core@7.4.0 @capacitor/cli@7.4.0 @capacitor/android@7.4.0 @capacitor/local-notifications@7.0.0 --legacy-peer-deps
+          mkdir -p www
+          cp index.html www/index.html || true
+          cp manifest.json www/manifest.json || true
+          cp firebase-messaging-sw.js www/firebase-messaging-sw.js || true
+          cp -r *.js *.css *.png *.jpg www/ 2>/dev/null || true
+          if [ ! -f "capacitor.config.json" ]; then npx cap init WAPCHAT com.wapchat.app --web-dir=www || true; fi
+          npx cap add android || true
+          cp google-services.json android/app/google-services.json || true
+          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" android/app/build.gradle || true
+          sed -i "s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle || true
+          mkdir -p assets
+          cp wapchat_icon.png assets/icon.png || true
+          cp wapchat_icon.png assets/splash.png || true
+          npx @capacitor/assets generate --android || true
+          npx cap sync android
+          python3 << 'PYEOF'
+          import pathlib
+          p = pathlib.Path('android/app/src/main/AndroidManifest.xml')
+          t = p.read_text()
+          perms = ''' <uses-permission android:name="android.permission.INTERNET" /> <uses-permission android:name="android.permission.POST_NOTIFICATIONS" /> <uses-permission android:name="android.permission.RECORD_AUDIO" /> <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" /> <uses-permission android:name="android.permission.CAMERA" /> <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" /> <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" /> <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" /> <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" /> <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="32" /> <uses-permission android:name="android.permission.FOREGROUND_SERVICE" /> <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" /> <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" /> <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" /> <uses-permission android:name="android.permission.WAKE_LOCK" /> <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" /> <uses-permission android:name="android.permission.VIBRATE" /> <uses-feature android:name="android.hardware.camera" android:required="false" /> <uses-feature android:name="android.hardware.microphone" android:required="false" /> '''
+          if 'RECORD_AUDIO' not in t:
+              t = t.replace('<application', perms + ' <application')
+              p.write_text(t)
+              print('permissions added')
+          else:
+              print('permissions already exist')
+          PYEOF
+          cd android
+          chmod +x gradlew
+          python3 ../native.py
+          sed -i -E '/(READ_MEDIA_|SCHEDULE_EXACT_ALARM|FOREGROUND_SERVICE_PHONE_CALL|_EXTERNAL_STORAGE)/{s/<uses-permission android:name="android.permission.(READ_MEDIA_[A-Z]+|SCHEDULE_EXACT_ALARM|FOREGROUND_SERVICE_PHONE_CALL|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE)"[^>]*>//g}' app/src/main/AndroidManifest.xml
+          ./gradlew bundleRelease
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.p12"
+          jarsigner -sigalg SHA256withRSA -digestalg SHA-256 -storetype pkcs12 -keystore "$RUNNER_TEMP/upload.p12" -storepass "$KEYSTORE_PASS" app/build/outputs/bundle/release/app-release.aab wapchat
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          GRADLE_OPTS: -Dorg.gradle.network.retry=5 -Dorg.gradle.network.timeout=120000
+      - name: Upload AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
