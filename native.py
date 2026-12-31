@@ -9,6 +9,9 @@ import android.content.*;
 import android.media.*;
 import android.os.Build;
 import androidx.core.app.NotificationCompat;
+import androidx.core.app.Person;
+import androidx.core.graphics.drawable.IconCompat;
+import android.graphics.*;
 import com.onesignal.notifications.INotificationReceivedEvent;
 import com.onesignal.notifications.INotificationServiceExtension;
 import org.json.JSONObject;
@@ -27,9 +30,51 @@ public class CallExtension implements INotificationServiceExtension {
             stop(c);
             return;
         }
+        if (type.equals("message") && d.optString("from").length() > 0) {
+            event.preventDefault();
+            if (!MainActivity.visible) chat(c, d.optString("from"), d.optString("fromName", "WAPCHAT"), event.getNotification().getBody());
+            return;
+        }
         if (!type.equals("audio") && !type.equals("video")) return;
         event.preventDefault();
         if (!MainActivity.visible) ring(c, d.optString("callId"), d.optString("fromName", "WAPCHAT"), type);
+    }
+
+    static void chat(Context c, String from, String name, String text) {
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        if (Build.VERSION.SDK_INT >= 26)
+            nm.createNotificationChannel(new NotificationChannel("wapchat_msg", "Messages", NotificationManager.IMPORTANCE_HIGH));
+        SharedPreferences p = c.getSharedPreferences("wapchat_msgs", Context.MODE_PRIVATE);
+        NotificationCompat.MessagingStyle style = new NotificationCompat.MessagingStyle(new Person.Builder().setName("You").build());
+        Bitmap face = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(face);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(0xFF7C3AED);
+        canvas.drawCircle(64, 64, 64, paint);
+        paint.setColor(0xFFFFFFFF);
+        paint.setTextSize(64);
+        paint.setTextAlign(Paint.Align.CENTER);
+        canvas.drawText(name.length() > 0 ? name.substring(0, 1).toUpperCase() : "W", 64, 86, paint);
+        Person sender = new Person.Builder().setName(name).setIcon(IconCompat.createWithBitmap(face)).build();
+        org.json.JSONArray list;
+        try { list = new org.json.JSONArray(p.getString(from, "[]")); } catch (Exception e) { list = new org.json.JSONArray(); }
+        list.put(new JSONObject(java.util.Collections.singletonMap("m", System.currentTimeMillis() + "|" + text)));
+        while (list.length() > 8) list.remove(0);
+        p.edit().putString(from, list.toString()).apply();
+        for (int i = 0; i < list.length(); i++) {
+            String[] m = list.optJSONObject(i).optString("m").split("\\|", 2);
+            style.addMessage(m[1], Long.parseLong(m[0]), sender);
+        }
+        nm.notify(from.hashCode(), new NotificationCompat.Builder(c, "wapchat_msg")
+            .setSmallIcon(c.getApplicationInfo().icon)
+            .setStyle(style)
+            .setLargeIcon(face)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(Notification.DEFAULT_ALL)
+            .setAutoCancel(true)
+            .setContentIntent(open(c, from.hashCode(), MainActivity.action(c, "chat:" + from)))
+            .build());
     }
 
     static void stop(Context c) {
@@ -42,6 +87,9 @@ public class CallExtension implements INotificationServiceExtension {
     }
 
     static void ring(Context c, String callId, String name, String type) {
+        try {
+            if (System.currentTimeMillis() - Long.parseLong(callId.substring(callId.lastIndexOf('_') + 1)) > 300000) return;
+        } catch (NumberFormatException e) { }
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel ch = new NotificationChannel("wapchat_ring", "Incoming calls", NotificationManager.IMPORTANCE_HIGH);
@@ -177,11 +225,13 @@ public class MainActivity extends BridgeActivity {
         super.onResume();
         visible = true;
         CallExtension.stop(this);
+        getSystemService(NotificationManager.class).cancelAll();
+        getSharedPreferences("wapchat_msgs", MODE_PRIVATE).edit().clear().apply();
         String a = getIntent().getStringExtra("callAction");
         if (a == null) return;
         getIntent().removeExtra("callAction");
         if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(true);
-        String js = "localStorage.setItem('wapchat_native_call'," + JSONObject.quote(a) + ")";
+        String js = "localStorage.setItem('" + (a.startsWith("chat:") ? "wapchat_native_chat" : "wapchat_native_call") + "'," + JSONObject.quote(a) + ")";
         getBridge().getWebView().postDelayed(() -> getBridge().getWebView().evaluateJavascript(js, null), 100);
         if (a.startsWith("decline")) new Handler(Looper.getMainLooper()).postDelayed(() -> moveTaskToBack(true), 6000);
     }
