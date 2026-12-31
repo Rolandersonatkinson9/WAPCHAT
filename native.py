@@ -182,7 +182,8 @@ public class MainActivity extends BridgeActivity {
         getIntent().removeExtra("callAction");
         if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(true);
         String js = "localStorage.setItem('wapchat_native_call'," + JSONObject.quote(a) + ")";
-        getBridge().getWebView().postDelayed(() -> getBridge().getWebView().evaluateJavascript(js, null), 800);
+        getBridge().getWebView().postDelayed(() -> getBridge().getWebView().evaluateJavascript(js, null), 100);
+        if (a.startsWith("decline")) new Handler(Looper.getMainLooper()).postDelayed(() -> moveTaskToBack(true), 6000);
     }
 
     @Override
