@@ -62,7 +62,7 @@ public class CallExtension implements INotificationServiceExtension {
         while (list.length() > 8) list.remove(0);
         p.edit().putString(from, list.toString()).apply();
         for (int i = 0; i < list.length(); i++) {
-            String[] m = list.optJSONObject(i).optString("m").split("\\|", 2);
+            String[] m = list.optJSONObject(i).optString("m").split("[|]", 2);
             style.addMessage(m[1], Long.parseLong(m[0]), sender);
         }
         nm.notify(from.hashCode(), new NotificationCompat.Builder(c, "wapchat_msg")
