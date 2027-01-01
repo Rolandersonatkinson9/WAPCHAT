@@ -50,6 +50,11 @@ jobs:
                       shutil.copy2(item, dst / item.name)
           PYEOF
           npx cap add android
+          # Generate WAPCHAT icons and splash screens.
+          mkdir -p assets
+          cp wapchat_icon.png assets/icon.png
+          cp wapchat_icon.png assets/splash.png
+          npx --yes @capacitor/assets@3 generate --android || true
           # Restore the official WAPCHAT launcher icon in the Android app.
           mkdir -p android/app/src/main/res/drawable-nodpi
           cp wapchat_icon.png android/app/src/main/res/drawable-nodpi/wapchat_icon.png
