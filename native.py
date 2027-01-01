@@ -23,22 +23,33 @@ public class CallExtension implements INotificationServiceExtension {
     public void onNotificationReceived(INotificationReceivedEvent event) {
         JSONObject d = event.getNotification().getAdditionalData();
         if (d == null) return;
-        String type = d.optString("type");
-        // Cloud Function sends type=call plus callType=audio/video.
-        if (type.equals("call")) type = d.optString("callType", d.optString("call_type", "audio"));
+        String type = d.optString("type", "").toLowerCase();
         Context c = event.getContext();
         if (type.equals("cancel")) {
             event.preventDefault();
             stop(c);
             return;
         }
-        if ((type.equals("message") || type.equals("chat")) && d.optString("from").length() > 0) {
+        if (type.equals("call")) {
+            String callType = d.optString("callType", d.optString("call_type", "")).toLowerCase();
+            if (!callType.equals("audio") && !callType.equals("video")) {
+                event.preventDefault();
+                return;
+            }
+            type = callType;
+        }
+        if (type.equals("message") || type.equals("chat")) {
             event.preventDefault();
-            if (!MainActivity.visible) chat(c, d.optString("from"), d.optString("fromName", "WAPCHAT"), event.getNotification().getBody());
+            if (!MainActivity.visible && d.optString("from").length() > 0)
+                chat(c, d.optString("from"), d.optString("fromName", "WAPCHAT"), event.getNotification().getBody());
             return;
         }
-        if (!type.equals("audio") && !type.equals("video")) return;
+        if (!type.equals("audio") && !type.equals("video")) {
+            event.preventDefault();
+            return;
+        }
         event.preventDefault();
+        if (d.optString("callId").isEmpty()) return;
         if (!MainActivity.visible) ring(c, d.optString("callId"), d.optString("fromName", "WAPCHAT"), type);
     }
 
