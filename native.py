@@ -22,7 +22,7 @@ public class CallExtension implements INotificationServiceExtension {
     @Override
     public void onNotificationReceived(INotificationReceivedEvent event) {
         JSONObject d = event.getNotification().getAdditionalData();
-        if (d == null) return;
+        if (d == null) { event.preventDefault(); return; }
         String type = d.optString("type", "").toLowerCase();
         Context c = event.getContext();
         if (type.equals("cancel")) {
