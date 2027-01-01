@@ -24,13 +24,15 @@ public class CallExtension implements INotificationServiceExtension {
         JSONObject d = event.getNotification().getAdditionalData();
         if (d == null) return;
         String type = d.optString("type");
+        // Cloud Function sends type=call plus callType=audio/video.
+        if (type.equals("call")) type = d.optString("callType", d.optString("call_type", "audio"));
         Context c = event.getContext();
         if (type.equals("cancel")) {
             event.preventDefault();
             stop(c);
             return;
         }
-        if (type.equals("message") && d.optString("from").length() > 0) {
+        if ((type.equals("message") || type.equals("chat")) && d.optString("from").length() > 0) {
             event.preventDefault();
             if (!MainActivity.visible) chat(c, d.optString("from"), d.optString("fromName", "WAPCHAT"), event.getNotification().getBody());
             return;
