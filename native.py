@@ -259,3 +259,18 @@ t = g.read_text()
 if 'com.onesignal:OneSignal' not in t:
     g.write_text(t + "\ndependencies {\n    implementation 'com.onesignal:OneSignal:5.11.0'\n}\n")
 print('native call files added')
+
+# Google Play: target Android 16 (API 36)
+import json, re
+root = app.parent
+v = root / 'variables.gradle'
+if v.exists():
+    v.write_text(re.sub(r'(compileSdkVersion|targetSdkVersion)\s*=\s*\d+', r'\1 = 36', v.read_text()))
+    props = root / 'gradle.properties'
+    props.write_text(props.read_text() + '\nandroid.suppressUnsupportedCompileSdk=36\n')
+cfg = app / 'src/main/assets/capacitor.config.json'
+if cfg.exists():
+    data = json.loads(cfg.read_text())
+    data.setdefault('android', {})['adjustMarginsForEdgeToEdge'] = 'force'
+    cfg.write_text(json.dumps(data))
+print('target API 36')
