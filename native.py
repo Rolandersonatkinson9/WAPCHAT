@@ -337,7 +337,7 @@ public class CallActionReceiver extends BroadcastReceiver {
                 connection.setDoOutput(true);
                 connection.setRequestProperty("Authorization", "Bearer " + token);
                 connection.setRequestProperty("Content-Type", "application/json");
-                byte[] body = "{\\\"fields\\\":{\\\"status\\\":{\\\"stringValue\\\":\\\"rejected\\\"}}}".getBytes("UTF-8");
+                byte[] body = ("{" + (char)34 + "fields" + (char)34 + ":" + "{" + (char)34 + "status" + (char)34 + ":" + "{" + (char)34 + "stringValue" + (char)34 + ":" + (char)34 + "rejected" + (char)34 + "}" + "}" + "}").getBytes("UTF-8");
                 try (OutputStream out = connection.getOutputStream()) { out.write(body); }
                 connection.getResponseCode();
             } catch (Exception ignored) {
