@@ -12,49 +12,44 @@ firebase.initializeApp({
 
 const messaging = firebase.messaging();
 
-messaging.onBackgroundMessage((payload) => {
-  console.log('[WAPCHAT] Background message!', payload);
+messaging.onBackgroundMessage(async (payload) => {
   const data = payload.data || {};
-  const type = String(data.type || "chat");
+  let type = String(data.type || "").toLowerCase();
+  if (type === "call") type = String(data.callType || data.call_type || "").toLowerCase();
 
-  let title = payload.notification?.title || "WAPCHAT";
-  let body = payload.notification?.body || "May bago kang message";
-  let tag = "wapchat-chat";
-  let url = "/";
-
-  if (type === "call") {
-    // Galing sa functions/index.js na sendCallNotification
-    title = payload.notification?.title || "WAPCHAT - May Tumatawag!";
-    body = payload.notification?.body || ((data.fromName ? data.fromName + " is calling you!" : "May tumatawag sayo! Buksan mo WAPCHAT!"));
-    tag = "wapchat-call";
-    url = "/?callId=" + encodeURIComponent(data.callId || "") + "&from=" + encodeURIComponent(data.from || "") + "&callType=" + encodeURIComponent(data.callType || "audio");
-  } else {
-    // Galing sa functions/index.js na sendChatNotification
-    title = payload.notification?.title || ("WAPCHAT - " + (data.fromName || "New Message"));
-    body = payload.notification?.body || "Sent you a message";
-    tag = "wapchat-chat-" + (data.chatId || "x");
-    url = "/?chat=" + encodeURIComponent(data.from || "");
+  if (type === "cancel") {
+    const callTag = "wapchat-call-" + String(data.callId || "");
+    const notifications = await self.registration.getNotifications({ tag: callTag });
+    notifications.forEach(n => n.close());
+    return;
   }
 
-  const options = {
-    body: body,
+  const isCall = type === "audio" || type === "video";
+  const isChat = type === "chat" || type === "message";
+  if (!isCall && !isChat) return;
+  if (isCall && !String(data.callId || "")) return;
+
+  const title = data.title || payload.notification?.title ||
+    (isCall ? "WAPCHAT - May Tumatawag!" : "WAPCHAT - " + (data.fromName || "New Message"));
+  const body = data.body || payload.notification?.body ||
+    (isCall ? (data.fromName || "Someone") + " is calling you!" : "Sent you a message");
+  const tag = isCall ? "wapchat-call-" + data.callId :
+    "wapchat-chat-" + (data.chatId || data.from || "x");
+  const url = isCall
+    ? "/?callId=" + encodeURIComponent(data.callId) + "&from=" + encodeURIComponent(data.from || "") + "&callType=" + encodeURIComponent(type)
+    : "/?chat=" + encodeURIComponent(data.from || "");
+
+  await self.registration.showNotification(title, {
+    body,
     icon: "/wapchat_icon.png",
     badge: "/wapchat_icon.png",
-    vibrate: type === "call" ? [500, 300, 500, 300, 500] : [200, 100, 200],
-    tag: tag,
-    renotify: true,
-    requireInteraction: type === "call",
-    data: {
-      callId: data.callId || "",
-      from: data.from || "",
-      fromName: data.fromName || "",
-      callType: data.callType || "audio",
-      chatId: data.chatId || "",
-      type: type,
-      url: url
-    }
-  };
-  self.registration.showNotification(title, options);
+    vibrate: isCall ? [500, 300, 500, 300, 500] : [200, 100, 200],
+    tag,
+    renotify: false,
+    requireInteraction: isCall,
+    data: { callId: data.callId || "", from: data.from || "", fromName: data.fromName || "",
+      callType: isCall ? type : "", chatId: data.chatId || "", type, url }
+  });
 });
 
 self.addEventListener('notificationclick', (event) => {
