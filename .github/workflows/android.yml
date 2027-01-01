@@ -50,6 +50,19 @@ jobs:
                       shutil.copy2(item, dst / item.name)
           PYEOF
           npx cap add android
+          # Restore the official WAPCHAT launcher icon in the Android app.
+          mkdir -p android/app/src/main/res/drawable-nodpi
+          cp wapchat_icon.png android/app/src/main/res/drawable-nodpi/wapchat_icon.png
+          python3 - <<'PYEOF'
+          import pathlib, re
+          p = pathlib.Path('android/app/src/main/AndroidManifest.xml')
+          t = p.read_text()
+          t, count = re.subn(r'<application\\b([^>]*)>', lambda m: '<application' + re.sub(r'\\s+android:icon="[^"]*"', '', m.group(1)) + ' android:icon="@drawable/wapchat_icon">', t, count=1)
+          if count != 1:
+              raise SystemExit('Could not safely set WAPCHAT launcher icon')
+          p.write_text(t)
+          print('WAPCHAT launcher icon restored')
+          PYEOF
           cp google-services.json android/app/google-services.json
           python3 - <<'PYEOF'
           import pathlib, re, os
