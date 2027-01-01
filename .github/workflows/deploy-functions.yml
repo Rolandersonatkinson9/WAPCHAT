@@ -20,11 +20,11 @@ jobs:
 
       - name: Authenticate to Firebase project
         env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_WAPCHAT_F6126 }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
           set -euo pipefail
           if [ -z "${FIREBASE_SERVICE_ACCOUNT:-}" ]; then
-            echo "Missing GitHub Actions secret FIREBASE_SERVICE_ACCOUNT_WAPCHAT_F6126"
+            echo "Missing GitHub Actions secret FIREBASE_SERVICE_ACCOUNT"
             exit 1
           fi
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-service-account.json"
