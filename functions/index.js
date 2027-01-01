@@ -101,28 +101,14 @@ exports.sendCallNotification = onDocumentCreated("calls/{callId}", async (event)
       video: String(callType !== "audio"),
     };
 
-    if (fcmToken) {
+    // OneSignal is sent by the app's notification relay. Use FCM here
+    // only for accounts that do not have a OneSignal subscription.
+    if (!oneSignalId && fcmToken) {
       await admin.messaging().send({
         token: fcmToken,
         notification: { title, body },
         data,
         android: { priority: "high", ttl: 60000 },
-        apns: {
-          headers: { "apns-priority": "10" },
-          payload: { aps: { sound: "default", contentAvailable: true, alert: { title, body } } },
-        },
-      });
-    }
-    const sentByOneSignal = oneSignalId
-      ? await sendOneSignalPush(oneSignalId, title, body, data)
-      : false;
-    // Use FCM only when OneSignal is unavailable or rejects the request.
-    if (!sentByOneSignal && fcmToken) {
-      await admin.messaging().send({
-        token: fcmToken,
-        notification: { title, body },
-        data,
-        android: { priority: "high" },
         apns: {
           headers: { "apns-priority": "10" },
           payload: { aps: { sound: "default", contentAvailable: true, alert: { title, body } } },
@@ -166,7 +152,9 @@ exports.sendChatNotification = onDocumentCreated("chats/{chatId}/messages/{messa
       to: String(toEmail),
     };
 
-    if (fcmToken) {
+    // The app notification relay handles OneSignal subscriptions.
+    // FCM is the fallback only when no OneSignal subscription is stored.
+    if (!oneSignalId && fcmToken) {
       await admin.messaging().send({
         token: fcmToken,
         notification: { title, body },
@@ -178,7 +166,6 @@ exports.sendChatNotification = onDocumentCreated("chats/{chatId}/messages/{messa
         },
       });
     }
-    if (oneSignalId) await sendOneSignalPush(oneSignalId, title, body, data);
     return null;
   } catch (e) {
     console.log("ERROR CHAT:", e);
