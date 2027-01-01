@@ -60,6 +60,12 @@ jobs:
           if [ ! -d android ]; then
             npx cap add android
           fi
+
+          # Generate WAPCHAT Android icons and splash screens.
+          mkdir -p assets
+          cp wapchat_icon.png assets/icon.png
+          cp wapchat_icon.png assets/splash.png
+          npx --yes @capacitor/assets@3 generate --android || true
           mkdir -p android/app/src/main/res/drawable-nodpi
           cp wapchat_icon.png android/app/src/main/res/drawable-nodpi/wapchat_icon.png
           cp google-services.json android/app/google-services.json
