@@ -273,8 +273,7 @@ public class MainActivity extends BridgeActivity {
                 byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
                 if (bytes.length == 0 || bytes.length > 20 * 1024 * 1024) return;
                 ContentValues values = new ContentValues();
-                values.put(MediaStore.Audio.Media.DISPLAY_NAME,
-                    (name == null || name.isEmpty()) ? "WAPCHAT ring.wav" : name.replaceAll("[\\\\/:*?\"<>|]", "_"));
+                values.put(MediaStore.Audio.Media.DISPLAY_NAME, "WAPCHAT ring");
                 values.put(MediaStore.Audio.Media.MIME_TYPE,
                     (mime == null || mime.isEmpty()) ? "audio/mpeg" : mime);
                 if (Build.VERSION.SDK_INT >= 29)
@@ -315,7 +314,6 @@ import org.json.JSONObject;
 
 public class CallActionReceiver extends BroadcastReceiver {
     private static final String PROJECT = "wapchat-f6126";
-    private static final String API_KEY = "AIzaSyDc2Yx3c3MtujTck2_lHHUqV0vrbgu6sZY";
 
     @Override
     public void onReceive(Context context, Intent intent) {
@@ -331,7 +329,7 @@ public class CallActionReceiver extends BroadcastReceiver {
                 if (token.isEmpty()) return;
                 String url = "https://firestore.googleapis.com/v1/projects/" + PROJECT
                     + "/databases/(default)/documents/calls/" + Uri.encode(callId)
-                    + "?updateMask.fieldPaths=status&key=" + API_KEY;
+                    + "?updateMask.fieldPaths=status";
                 connection = (HttpURLConnection) new URL(url).openConnection();
                 connection.setRequestMethod("PATCH");
                 connection.setConnectTimeout(10000);
