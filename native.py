@@ -93,9 +93,15 @@ public class CallExtension implements INotificationServiceExtension {
             if (System.currentTimeMillis() - Long.parseLong(callId.substring(callId.lastIndexOf('_') + 1)) > 300000) return;
         } catch (NumberFormatException e) { }
         NotificationManager nm = c.getSystemService(NotificationManager.class);
+        String savedSound = c.getSharedPreferences("wapchat", Context.MODE_PRIVATE)
+            .getString("callRingtoneUri", "");
+        android.net.Uri soundUri = savedSound.isEmpty()
+            ? RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+            : android.net.Uri.parse(savedSound);
+        String channelId = "wapchat_ring_" + Integer.toHexString(soundUri.toString().hashCode());
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel ch = new NotificationChannel("wapchat_ring", "Incoming calls", NotificationManager.IMPORTANCE_HIGH);
-            ch.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
+            NotificationChannel ch = new NotificationChannel(channelId, "Incoming calls", NotificationManager.IMPORTANCE_HIGH);
+            ch.setSound(soundUri,
                 new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).build());
             ch.enableVibration(true);
             ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
@@ -104,19 +110,21 @@ public class CallExtension implements INotificationServiceExtension {
         Intent full = new Intent(c, CallActivity.class).putExtra("callId", callId).putExtra("name", name)
             .putExtra("type", type).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         PendingIntent screen = open(c, 1, full);
-        Notification n = new NotificationCompat.Builder(c, "wapchat_ring")
+        Notification n = new NotificationCompat.Builder(c, channelId)
             .setSmallIcon(c.getApplicationInfo().icon)
             .setContentTitle(name)
             .setContentText("Incoming " + type + " call")
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE), AudioManager.STREAM_RING)
             .setOngoing(true)
+            .setOnlyAlertOnce(true)
             .setTimeoutAfter(120000)
             .setFullScreenIntent(screen, true)
             .setContentIntent(screen)
-            .addAction(0, "Decline", open(c, 2, MainActivity.action(c, "decline:" + callId)))
+            .addAction(0, "Decline", PendingIntent.getBroadcast(c, 2,
+                new Intent(c, CallActionReceiver.class).putExtra("callId", callId),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE))
             .addAction(0, "Answer", open(c, 3, MainActivity.action(c, "answer:" + callId)))
             .build();
         n.flags |= Notification.FLAG_INSISTENT;
@@ -173,6 +181,12 @@ public class CallActivity extends Activity {
         p.setMargins(0, 30, 0, 30);
         box.addView(b, p);
         b.setOnClickListener(v -> {
+            if (action.startsWith("decline:")) {
+                String callId = action.substring("decline:".length());
+                sendBroadcast(new android.content.Intent(this, CallActionReceiver.class).putExtra("callId", callId));
+                finish();
+                return;
+            }
             CallExtension.stop(this);
             startActivity(MainActivity.action(this, action));
         });
@@ -192,7 +206,11 @@ import android.content.*;
 import android.net.Uri;
 import android.os.*;
 import android.provider.Settings;
-import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
+import android.provider.MediaStore;
+import android.content.ContentValues;
+import android.util.Base64;
+import java.io.OutputStream;
 import com.getcapacitor.BridgeActivity;
 import org.json.JSONObject;
 
@@ -207,6 +225,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
+        getBridge().getWebView().addJavascriptInterface(new WapchatBridge(this), "WapchatNative");
         if (Build.VERSION.SDK_INT >= 34 && !getSystemService(NotificationManager.class).canUseFullScreenIntent()) {
             SharedPreferences p = getSharedPreferences("wapchat", MODE_PRIVATE);
             if (!p.getBoolean("asked", false)) {
@@ -227,7 +246,6 @@ public class MainActivity extends BridgeActivity {
         super.onResume();
         visible = true;
         CallExtension.stop(this);
-        getSystemService(NotificationManager.class).cancelAll();
         getSharedPreferences("wapchat_msgs", MODE_PRIVATE).edit().clear().apply();
         String a = getIntent().getStringExtra("callAction");
         if (a == null) return;
@@ -238,10 +256,98 @@ public class MainActivity extends BridgeActivity {
         if (a.startsWith("decline")) new Handler(Looper.getMainLooper()).postDelayed(() -> moveTaskToBack(true), 6000);
     }
 
+    public static class WapchatBridge {
+        private final Context context;
+        WapchatBridge(Context c) { context = c.getApplicationContext(); }
+
+        @JavascriptInterface
+        public void setFirebaseToken(String token) {
+            if (token != null && !token.isEmpty())
+                context.getSharedPreferences("wapchat", Context.MODE_PRIVATE).edit()
+                    .putString("firebaseIdToken", token).apply();
+        }
+
+        @JavascriptInterface
+        public void setCallRingtone(String base64, String mime, String name) {
+            try {
+                byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+                if (bytes.length == 0 || bytes.length > 20 * 1024 * 1024) return;
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.Audio.Media.DISPLAY_NAME,
+                    (name == null || name.isEmpty()) ? "WAPCHAT ring.wav" : name.replaceAll("[\\\\/:*?\"<>|]", "_"));
+                values.put(MediaStore.Audio.Media.MIME_TYPE,
+                    (mime == null || mime.isEmpty()) ? "audio/mpeg" : mime);
+                if (Build.VERSION.SDK_INT >= 29)
+                    values.put(MediaStore.Audio.Media.RELATIVE_PATH, Environment.DIRECTORY_RINGTONES + "/WAPCHAT");
+                values.put(MediaStore.Audio.Media.IS_RINGTONE, 1);
+                Uri uri = context.getContentResolver().insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values);
+                if (uri == null) return;
+                try (OutputStream out = context.getContentResolver().openOutputStream(uri)) {
+                    if (out == null) throw new IllegalStateException("Cannot open ringtone file");
+                    out.write(bytes);
+                    out.flush();
+                }
+                SharedPreferences prefs = context.getSharedPreferences("wapchat", Context.MODE_PRIVATE);
+                String previous = prefs.getString("callRingtoneUri", "");
+                prefs.edit().putString("callRingtoneUri", uri.toString()).apply();
+                if (previous != null && !previous.isEmpty() && !previous.equals(uri.toString())) {
+                    try { context.getContentResolver().delete(Uri.parse(previous), null, null); } catch (Exception ignored) { }
+                }
+            } catch (Exception ignored) { }
+        }
+    }
+
     @Override
     public void onPause() {
         visible = false;
         super.onPause();
+    }
+}
+'''
+files['CallActionReceiver'] = '''
+import android.content.*;
+import android.net.Uri;
+import android.app.*;
+import android.os.*;
+import java.net.*;
+import java.io.*;
+import org.json.JSONObject;
+
+public class CallActionReceiver extends BroadcastReceiver {
+    private static final String PROJECT = "wapchat-f6126";
+    private static final String API_KEY = "AIzaSyDc2Yx3c3MtujTck2_lHHUqV0vrbgu6sZY";
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        String callId = intent.getStringExtra("callId");
+        if (callId == null || callId.isEmpty()) return;
+        CallExtension.stop(context);
+        PendingResult pending = goAsync();
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            try {
+                String token = context.getSharedPreferences("wapchat", Context.MODE_PRIVATE)
+                    .getString("firebaseIdToken", "");
+                if (token.isEmpty()) return;
+                String url = "https://firestore.googleapis.com/v1/projects/" + PROJECT
+                    + "/databases/(default)/documents/calls/" + Uri.encode(callId)
+                    + "?updateMask.fieldPaths=status&key=" + API_KEY;
+                connection = (HttpURLConnection) new URL(url).openConnection();
+                connection.setRequestMethod("PATCH");
+                connection.setConnectTimeout(10000);
+                connection.setReadTimeout(10000);
+                connection.setDoOutput(true);
+                connection.setRequestProperty("Authorization", "Bearer " + token);
+                connection.setRequestProperty("Content-Type", "application/json");
+                byte[] body = "{\"fields\":{\"status\":{\"stringValue\":\"rejected\"}}}".getBytes("UTF-8");
+                try (OutputStream out = connection.getOutputStream()) { out.write(body); }
+                connection.getResponseCode();
+            } catch (Exception ignored) {
+            } finally {
+                if (connection != null) connection.disconnect();
+                pending.finish();
+            }
+        }, "WAPCHAT-Decline").start();
     }
 }
 '''
@@ -252,6 +358,7 @@ m = app / 'src/main/AndroidManifest.xml'
 t = m.read_text()
 if 'CallActivity' not in t:
     extra = '''<activity android:name="com.wapchat.app.CallActivity" android:exported="false" android:excludeFromRecents="true" android:launchMode="singleInstance" android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
+        <receiver android:name="com.wapchat.app.CallActionReceiver" android:exported="false" />
         <meta-data android:name="com.onesignal.NotificationServiceExtension" android:value="com.wapchat.app.CallExtension" />
     </application>'''
     m.write_text(t.replace('</application>', extra))
