@@ -22,6 +22,6 @@ jobs:
           echo "$FIREBASE_SERVICE_ACCOUNT" > $HOME/service-account.json
           export GOOGLE_APPLICATION_CREDENTIALS=$HOME/service-account.json
           cd functions
-          npm ci || npm install
+          npm install --no-audit --no-fund
           cd ..
           firebase deploy --only functions --project wapchat-f6126 --non-interactive
