@@ -57,10 +57,13 @@ jobs:
           import pathlib, re
           p = pathlib.Path('android/app/src/main/AndroidManifest.xml')
           t = p.read_text()
-          t, count = re.subn(r'<application\\b([^>]*)>', lambda m: '<application' + re.sub(r'\\s+android:icon="[^"]*"', '', m.group(1)) + ' android:icon="@drawable/wapchat_icon">', t, count=1)
-          if count != 1:
-              raise SystemExit('Could not safely set WAPCHAT launcher icon')
-          p.write_text(t)
+          if '<application' not in t:
+              raise SystemExit('Android application tag not found')
+          before, rest = t.split('<application', 1)
+          tag, after = rest.split('>', 1)
+          attrs = [x for x in tag.split() if not x.startswith('android:icon=')]
+          attrs.append('android:icon="@drawable/wapchat_icon"')
+          p.write_text(before + '<application ' + ' '.join(attrs) + '>' + after)
           print('WAPCHAT launcher icon restored')
           PYEOF
           cp google-services.json android/app/google-services.json
