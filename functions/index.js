@@ -106,8 +106,7 @@ exports.sendCallNotification = onDocumentCreated("calls/{callId}", async (event)
     if (!oneSignalId && fcmToken) {
       await admin.messaging().send({
         token: fcmToken,
-        notification: { title, body },
-        data,
+        data: { ...data, title, body },
         android: { priority: "high", ttl: 60000 },
         apns: {
           headers: { "apns-priority": "10" },
@@ -157,8 +156,7 @@ exports.sendChatNotification = onDocumentCreated("chats/{chatId}/messages/{messa
     if (!oneSignalId && fcmToken) {
       await admin.messaging().send({
         token: fcmToken,
-        notification: { title, body },
-        data,
+        data: { ...data, title, body },
         android: { priority: "high" },
         apns: {
           headers: { "apns-priority": "10" },
