@@ -35,17 +35,19 @@ async function getTokensByEmail(email) {
 async function sendOneSignalPush(oneSignalId, title, body, data) {
   const key = process.env.ONESIGNAL_REST_KEY || "";
   const appId = process.env.ONESIGNAL_APP_ID || "7c1135cb-eefb-4fd5-9eb5-21ae74e09b9b";
-  if (!oneSignalId || !key) return;
+  if (!oneSignalId || !key) return false;
   try {
-    await fetch("https://onesignal.com/api/v1/notifications", {
+    const auth = key.startsWith("os_v2_") ? `Key ${key}` : `Basic ${key}`;
+    const response = await fetch("https://api.onesignal.com/notifications", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Basic ${key}`,
+        Authorization: auth,
       },
       body: JSON.stringify({
         app_id: appId,
-        include_player_ids: [oneSignalId],
+        target_channel: "push",
+        include_subscription_ids: [String(oneSignalId)],
         headings: { en: title },
         contents: { en: body },
         data: data || {},
@@ -53,8 +55,14 @@ async function sendOneSignalPush(oneSignalId, title, body, data) {
         ios_sound: "default",
       }),
     });
+    if (!response.ok) {
+      console.log("OneSignal HTTP error", response.status, await response.text());
+      return false;
+    }
+    return true;
   } catch (e) {
     console.log("OneSignal error", e);
+    return false;
   }
 }
 
@@ -105,7 +113,22 @@ exports.sendCallNotification = onDocumentCreated("calls/{callId}", async (event)
         },
       });
     }
-    if (oneSignalId) await sendOneSignalPush(oneSignalId, title, body, data);
+    const sentByOneSignal = oneSignalId
+      ? await sendOneSignalPush(oneSignalId, title, body, data)
+      : false;
+    // Use FCM only when OneSignal is unavailable or rejects the request.
+    if (!sentByOneSignal && fcmToken) {
+      await admin.messaging().send({
+        token: fcmToken,
+        notification: { title, body },
+        data,
+        android: { priority: "high" },
+        apns: {
+          headers: { "apns-priority": "10" },
+          payload: { aps: { sound: "default", contentAvailable: true, alert: { title, body } } },
+        },
+      });
+    }
 
     console.log("NASEND NA TAWAG KAY:", toEmail);
     return null;
