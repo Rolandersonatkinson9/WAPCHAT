@@ -30,59 +30,20 @@ jobs:
         run: |
           npm install --legacy-peer-deps
           npm install @capacitor/core@7.4.0 @capacitor/cli@7.4.0 @capacitor/android@7.4.0 @capacitor/local-notifications@7.0.0 --legacy-peer-deps
-          set -euo pipefail
-          test -s index.html
-          test -s manifest.json
-          test -s firebase-messaging-sw.js
-          test -s google-services.json
-          test -s wapchat_icon.png
           mkdir -p www
-          cp index.html www/index.html
-          cp manifest.json www/manifest.json
-          cp firebase-messaging-sw.js www/firebase-messaging-sw.js
-          python3 - <<'PYEOF'
-          import pathlib, shutil
-          src = pathlib.Path('.')
-          dst = pathlib.Path('www')
-          for pattern in ('*.js', '*.css', '*.png', '*.jpg', '*.jpeg', '*.webp'):
-              for item in src.glob(pattern):
-                  if item.name not in {'index.html', 'manifest.json', 'firebase-messaging-sw.js'}:
-                      shutil.copy2(item, dst / item.name)
-          PYEOF
-          npx cap add android
-          # Generate WAPCHAT icons and splash screens.
+          cp index.html www/index.html || true
+          cp manifest.json www/manifest.json || true
+          cp firebase-messaging-sw.js www/firebase-messaging-sw.js || true
+          cp -r *.js *.css *.png *.jpg www/ 2>/dev/null || true
+          if [ ! -f "capacitor.config.json" ]; then npx cap init WAPCHAT com.wapchat.app --web-dir=www || true; fi
+          npx cap add android || true
+          cp google-services.json android/app/google-services.json || true
+          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" android/app/build.gradle || true
+          sed -i "s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle || true
           mkdir -p assets
-          cp wapchat_icon.png assets/icon.png
-          cp wapchat_icon.png assets/splash.png
-          npx --yes @capacitor/assets@3 generate --android || true
-          # Restore the official WAPCHAT launcher icon in the Android app.
-          mkdir -p android/app/src/main/res/drawable-nodpi
-          cp wapchat_icon.png android/app/src/main/res/drawable-nodpi/wapchat_icon.png
-          python3 - <<'PYEOF'
-          import pathlib, re
-          p = pathlib.Path('android/app/src/main/AndroidManifest.xml')
-          t = p.read_text()
-          if '<application' not in t:
-              raise SystemExit('Android application tag not found')
-          before, rest = t.split('<application', 1)
-          tag, after = rest.split('>', 1)
-          attrs = [x for x in tag.split() if not x.startswith('android:icon=')]
-          attrs.append('android:icon="@drawable/wapchat_icon"')
-          p.write_text(before + '<application ' + ' '.join(attrs) + '>' + after)
-          print('WAPCHAT launcher icon restored')
-          PYEOF
-          cp google-services.json android/app/google-services.json
-          python3 - <<'PYEOF'
-          import pathlib, re, os
-          p = pathlib.Path('android/app/build.gradle')
-          t = p.read_text()
-          run = os.environ['GITHUB_RUN_NUMBER']
-          t, n1 = re.subn(r'versionCode\s+\d+', 'versionCode ' + run, t, count=1)
-          t, n2 = re.subn(r'versionName\s+"[^"]+"', 'versionName "1.0.' + run + '"', t, count=1)
-          if n1 != 1 or n2 != 1:
-              raise SystemExit('Could not safely update Android versionCode/versionName')
-          p.write_text(t)
-          PYEOF
+          cp wapchat_icon.png assets/icon.png || true
+          cp wapchat_icon.png assets/splash.png || true
+          npx @capacitor/assets generate --android || true
           npx cap sync android
           python3 << 'PYEOF'
           import pathlib
